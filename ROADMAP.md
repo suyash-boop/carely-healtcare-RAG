@@ -4,7 +4,7 @@ Companion to [TECH_STACK.md](TECH_STACK.md) and [ARCHITECTURE.md](ARCHITECTURE.m
 
 **How each phase runs**
 
-1. **Design first.** Any new screen is designed on the prototype canvas and approved before it is built.
+1. **Build in the app.** New screens are built directly in the app with the design system and reviewed as screenshots at phone size.
 2. **Schema as we go.** Each phase adds only the database tables it needs (Alembic migrations), FHIR-aligned.
 3. **Done means demoable.** Every phase ends with something you can run on a phone and try, plus tests for what it added.
 
@@ -12,7 +12,7 @@ Phases are in dependency order. Each builds on the ones before it.
 
 ---
 
-## Phase 0: Foundations
+## Phase 0: Foundations (done)
 
 **Goal:** the app and the API run locally and talk to each other.
 
@@ -28,7 +28,7 @@ Phases are in dependency order. Each builds on the ones before it.
 
 ---
 
-## Phase 1: Design system in code
+## Phase 1: Design system in code (done)
 
 **Goal:** the look from the prototype exists as reusable React Native components.
 
@@ -43,7 +43,7 @@ Phases are in dependency order. Each builds on the ones before it.
 
 ---
 
-## Phase 2: Sign-up, sign-in and onboarding
+## Phase 2: Sign-up, sign-in and onboarding (done)
 
 **Goal:** patients and doctors can create accounts and complete their onboarding.
 

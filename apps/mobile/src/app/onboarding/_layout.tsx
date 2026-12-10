@@ -1,5 +1,11 @@
 import { Stack } from 'expo-router';
 
+import { RequireSignedIn } from '@/features/auth/guard';
+
 export default function OnboardingLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <RequireSignedIn>
+      <Stack screenOptions={{ headerShown: false }} />
+    </RequireSignedIn>
+  );
 }

@@ -1,11 +1,5 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { SettingsScreen } from '@/features/settings/settings-screen';
 
 export default function PatientSettings() {
-  return (
-    <PlaceholderScreen
-      phase="Phase 2"
-      title="Settings"
-      description="Profile, language, consent and sign out."
-    />
-  );
+  return <SettingsScreen withPillBar />;
 }

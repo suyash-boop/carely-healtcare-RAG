@@ -1,0 +1,21 @@
+"""Queue emails for the worker to send. Other modules call these, never the tasks directly."""
+
+from app.modules.notifications import templates
+
+
+def _enqueue(to: str, subject: str, html: str, text: str) -> None:
+    from app.modules.notifications.tasks import send_email_task
+
+    send_email_task.delay(to, subject, html, text)
+
+
+def queue_login_code_email(to: str, code: str, minutes: int) -> None:
+    _enqueue(to, *templates.login_code(code, minutes))
+
+
+def queue_doctor_approved_email(to: str, name: str) -> None:
+    _enqueue(to, *templates.doctor_approved(name))
+
+
+def queue_doctor_rejected_email(to: str, name: str, reason: str) -> None:
+    _enqueue(to, *templates.doctor_rejected(name, reason))

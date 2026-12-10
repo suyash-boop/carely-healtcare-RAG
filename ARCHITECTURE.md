@@ -279,7 +279,7 @@ The API client is generated from FastAPI's OpenAPI schema, so a backend change t
 
 ### 6.7 How the UI quality is checked
 
-1. **Prototype before code.** Each screen is designed on the prototype canvas and approved before it is built.
+1. **Build directly in the app.** New screens use the design system's components and are reviewed as phone-size screenshots; the canvas prototype was only for setting the direction.
 2. **Tokens and components first.** Built and reviewed on an in-app design screen before full screens are assembled.
 3. **Screenshot review every milestone** on iPhone and Android simulators, small and large phones.
 4. **Accessibility floor:** 4.5:1 text contrast, 44pt touch targets, screen-reader labels, Dynamic Type up to large sizes, reduce-motion respected.

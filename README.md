@@ -60,6 +60,13 @@ setup differs, set `EXPO_PUBLIC_API_URL` (for example in `apps/mobile/.env`).
 
 The app's development start screen links to the **design system** screen (`/design`), which shows every UI component for review on a real device.
 
+## Signing in during development
+
+- Sign in with any email. The API returns the 6-digit code in development only, and the app shows it as **Development code: … Tap to fill**; it is also written to the worker log. Set `RESEND_API_KEY` to send real emails.
+- Make an admin (admins approve doctors): `docker compose exec api python -m app.scripts.create_admin you@example.com`, then sign in with that email.
+- Admin review is API-only for now: `GET /admin/doctors?status=pending`, `POST /admin/doctors/{id}/approve` or `/reject` (see http://localhost:8000/docs).
+- Google sign-in: the API side is ready (set `GOOGLE_CLIENT_IDS`); the app button needs Google OAuth client IDs and a development build. See `apps/mobile/src/features/auth/google.ts`.
+
 ## Adding a database change
 
 1. Add or change models in a module's `models.py`, and import that module in `services/api/app/models.py`.

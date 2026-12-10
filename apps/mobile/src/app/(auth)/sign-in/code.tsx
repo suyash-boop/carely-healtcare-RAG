@@ -1,0 +1,107 @@
+import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { FormScreen } from '@/components/layout/form-screen';
+import { Chip } from '@/components/ui/chip';
+import { OtpInput } from '@/components/ui/otp-input';
+import { PressableScale } from '@/components/ui/pressable-scale';
+import { Text } from '@/components/ui/text';
+import { usePendingSignIn } from '@/features/auth/pending-sign-in';
+import { useAuth } from '@/features/auth/use-auth';
+import { api, errorCode, errorMessage } from '@/lib/api/client';
+import { colors } from '@/theme/tokens';
+
+export default function CodeSignIn() {
+  const email = usePendingSignIn((s) => s.email);
+  // Arrived here without an email (e.g. a page reload on web): start again.
+  if (!email) return <Redirect href="/sign-in/email" />;
+  return <CodeForm email={email} />;
+}
+
+function CodeForm({ email }: { email: string }) {
+  const pending = usePendingSignIn.getState();
+  const { startSession } = useAuth();
+
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [devCode, setDevCode] = useState(pending.devCode ?? undefined);
+  const [wait, setWait] = useState(pending.resendAfter);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  const verify = async (value: string) => {
+    if (value.length !== 6 || busy) return;
+    setBusy(true);
+    setError(null);
+    const { data, error: apiError } = await api.POST('/auth/email/verify', { body: { email, code: value } });
+    if (data) {
+      // Don't clear the pending sign-in here: this screen would re-render and redirect back
+      // to the email screen before navigation finishes. Sign-out clears it.
+      await startSession(data);
+      return;
+    }
+    setBusy(false);
+    setCode('');
+    const reason = errorCode(apiError);
+    if (reason === 'code_expired' || reason === 'code_attempts_exceeded') setWait(0);
+    const left = (apiError as { error?: { details?: { attempts_left?: number } } })?.error?.details?.attempts_left;
+    setError(
+      left !== undefined
+        ? `${errorMessage(apiError)} ${left} ${left === 1 ? 'try' : 'tries'} left.`
+        : errorMessage(apiError),
+    );
+  };
+
+  const resend = async () => {
+    setError(null);
+    const { data, error: apiError } = await api.POST('/auth/email/start', { body: { email } });
+    if (data) {
+      setWait(data.resend_after_seconds);
+      setDevCode(data.dev_code ?? undefined);
+      setCode('');
+    } else {
+      setError(errorMessage(apiError));
+    }
+  };
+
+  return (
+    <FormScreen
+      title="Check your email"
+      subtitle={`We sent a 6-digit code to ${email}.`}
+      primary={{ title: 'Continue', onPress: () => verify(code), loading: busy, disabled: code.length !== 6 }}
+      error={error}
+    >
+      <OtpInput value={code} onChange={setCode} onComplete={verify} autoFocus error={!!error} />
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <Text variant="body" color={colors.muted}>Didn&apos;t get it?</Text>
+        {wait > 0 ? (
+          <Text variant="bodyMedium" color={colors.subtle}>Send again in {wait}s</Text>
+        ) : (
+          <PressableScale onPress={resend} accessibilityRole="button" style={{ paddingVertical: 8 }}>
+            <Text variant="bodyMedium" color={colors['blue-deep']}>Send a new code</Text>
+          </PressableScale>
+        )}
+      </View>
+
+      {devCode ? (
+        <Chip
+          tone="ai"
+          size="md"
+          label={`Development code: ${devCode}. Tap to fill.`}
+          onPress={() => {
+            setCode(devCode);
+            verify(devCode);
+          }}
+          style={{ alignSelf: 'center' }}
+        />
+      ) : null}
+    </FormScreen>
+  );
+}

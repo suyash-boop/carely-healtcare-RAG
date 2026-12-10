@@ -31,9 +31,39 @@ class Settings(BaseSettings):
 
     health_check_timeout_seconds: float = 2.0
 
+    # Sign-in
+    jwt_secret: str = Field(
+        default="dev-only-secret-change-me-in-production-0000",
+        description="Signs access tokens and hashes one-time codes. Set a long random value.",
+    )
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    otp_ttl_seconds: int = 600
+    otp_max_attempts: int = 5
+    otp_resend_seconds: int = 30
+    otp_max_sends_per_hour: int = 5
+    # Comma-separated OAuth client IDs (iOS, Android, web) whose Google ID tokens we accept.
+    google_client_ids: str = ""
+
+    # Email (Resend). Without an API key, emails are written to the log instead of sent.
+    resend_api_key: str = ""
+    email_from: str = "Healthcare Assistant <no-reply@example.com>"
+
+    max_upload_bytes: int = 10 * 1024 * 1024
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def google_client_id_list(self) -> list[str]:
+        return [c.strip() for c in self.google_client_ids.split(",") if c.strip()]
+
+    @property
+    def expose_dev_codes(self) -> bool:
+        """In development only, sign-in codes are also returned by the API so you can test
+        on a phone without an email provider."""
+        return self.environment == "development"
 
     @property
     def is_production(self) -> bool:
@@ -42,4 +72,7 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    if settings.is_production and settings.jwt_secret.startswith("dev-only"):
+        raise RuntimeError("Set JWT_SECRET to a long random value before running in production.")
+    return settings

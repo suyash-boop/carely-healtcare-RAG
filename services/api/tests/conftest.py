@@ -1,14 +1,118 @@
-from collections.abc import AsyncIterator
+"""Test setup.
 
+- Unit tests use `client` with no database.
+- Integration tests use `api`: a real Postgres test database (hms_test, created on the local
+  Docker Postgres), each test wrapped in a transaction that is rolled back afterwards.
+  Redis is faked, emails are captured, Google and file storage are stubbed per test.
+  If Postgres isn't running, integration tests are skipped.
+"""
+
+import asyncio
+import os
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
+
+import fakeredis
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
 
+import app.models  # noqa: F401
+from app.core import redis as redis_module
+from app.core.db import Base, get_session
 from app.main import create_app
+
+ADMIN_URL = os.environ.get(
+    "TEST_ADMIN_DATABASE_URL", "postgresql+asyncpg://hms:hms@localhost:5432/hms"
+)
+TEST_DB = "hms_test"
+TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{TEST_DB}"
 
 
 @pytest.fixture
 async def client() -> AsyncIterator[AsyncClient]:
-    # No lifespan: unit tests don't need real Postgres, Redis or MinIO.
+    # No lifespan: unit tests don't need real Postgres, Redis or storage.
     app = create_app()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+async def _prepare_database() -> None:
+    admin = create_async_engine(ADMIN_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    async with admin.connect() as conn:
+        exists = await conn.scalar(
+            text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": TEST_DB}
+        )
+        if not exists:
+            await conn.execute(text(f'CREATE DATABASE "{TEST_DB}"'))
+    await admin.dispose()
+
+    engine = create_async_engine(TEST_URL, poolclass=NullPool)
+    async with engine.begin() as conn:
+        for ext in ("vector", "pgcrypto", "citext"):
+            await conn.execute(text(f"CREATE EXTENSION IF NOT EXISTS {ext}"))
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    await engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def database_ready() -> bool:
+    try:
+        asyncio.run(_prepare_database())
+    except OSError as exc:
+        pytest.skip(f"Postgres isn't reachable for integration tests: {exc}")
+    return True
+
+
+@dataclass
+class Harness:
+    client: AsyncClient
+    session_factory: object
+    emails: list[dict] = field(default_factory=list)
+
+    def last_email_to(self, to: str) -> dict:
+        return next(e for e in reversed(self.emails) if e["to"] == to)
+
+
+@pytest.fixture
+async def api(database_ready: bool, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Harness]:
+    engine = create_async_engine(TEST_URL, poolclass=NullPool)
+    conn = await engine.connect()
+    outer = await conn.begin()
+
+    async def session_override() -> AsyncIterator[AsyncSession]:
+        async with AsyncSession(
+            bind=conn, expire_on_commit=False, join_transaction_mode="create_savepoint"
+        ) as s:
+            yield s
+
+    monkeypatch.setattr(redis_module, "_client", fakeredis.FakeAsyncRedis(decode_responses=True))
+
+    emails: list[dict] = []
+
+    def capture(to: str, subject: str, html: str, text: str) -> None:
+        emails.append({"to": to, "subject": subject, "text": text})
+
+    monkeypatch.setattr("app.modules.notifications.service._enqueue", capture)
+
+    app = create_app()
+    app.dependency_overrides[get_session] = session_override
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield Harness(client=c, session_factory=session_override, emails=emails)
+
+    await outer.rollback()
+    await conn.close()
+    await engine.dispose()
+
+
+async def sign_in(h: Harness, email: str) -> dict[str, str]:
+    """Signs in with an emailed code and returns auth headers."""
+    start = await h.client.post("/auth/email/start", json={"email": email})
+    assert start.status_code == 202, start.text
+    code = start.json()["dev_code"]
+    res = await h.client.post("/auth/email/verify", json={"email": email, "code": code})
+    assert res.status_code == 200, res.text
+    return {"Authorization": f"Bearer {res.json()['access_token']}"}

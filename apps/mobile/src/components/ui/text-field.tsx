@@ -60,6 +60,8 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
           }}
           style={{
             flex: 1,
+            // Lets the input shrink so a trailing unit or button stays visible in narrow fields.
+            minWidth: 0,
             minHeight: 52,
             fontFamily: fonts.regular,
             fontSize: 16,
