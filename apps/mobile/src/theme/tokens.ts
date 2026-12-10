@@ -2,21 +2,37 @@ import { colors as palette } from './palette';
 
 export const colors = palette;
 
-/** Background mesh used behind patient screens (radial washes over the canvas colour). */
+/** Soft colour washes behind patient screens: radial gradients over the canvas colour. */
 export const mesh = {
   base: '#F3F6F5',
-  sky: '#CFE3FB',
-  peach: '#FCEFD6',
-  mint: '#D6F1E2',
-  lilac: '#E6EEFB',
+  washes: [
+    // [colour, centre x %, centre y %, radius x %, radius y %, fade-out stop]
+    { color: '#CFE3FB', cx: 0, cy: 0, rx: 110, ry: 55, stop: 0.62 },
+    { color: '#FCEFD6', cx: 100, cy: 4, rx: 85, ry: 48, stop: 0.64 },
+    { color: '#D6F1E2', cx: 30, cy: 100, rx: 120, ry: 55, stop: 0.62 },
+    { color: '#E4F3EC', cx: 100, cy: 70, rx: 70, ry: 40, stop: 0.7 },
+  ],
 } as const;
 
 export const gradients = {
   assistant: ['#C3B8FF', '#9C8DF8', '#8573F0'],
+  violet: ['#A68CFF', '#6A4BF0'],
   mascotRim: ['#7FE7FF', '#7C6CF2', '#FF8FCF'],
   blue: ['#5B9BFF', '#3D6FE8'],
   emergency: ['#E5485D', '#A3213A'],
+  allergy: ['#F0606F', '#D93A4E'],
+  gaugeFill: ['#E4F4C8', '#D2EEA9', '#C3E890'],
 } as const;
+
+/** Pastel pairs for initials avatars, picked by name so a person always gets the same one. */
+export const avatarTints = [
+  { from: '#FFE3D1', to: '#F7B99C', ink: '#8A3412' },
+  { from: '#D7F2E4', to: '#B5E6CC', ink: '#1D6B45' },
+  { from: '#E8E1FF', to: '#D3C7FF', ink: '#4F35B8' },
+  { from: '#DCEBFF', to: '#BFD7FF', ink: '#2459C2' },
+  { from: '#FFF0C2', to: '#FFE08A', ink: '#8A5A00' },
+  { from: '#FFE0EC', to: '#FFC2D8', ink: '#A3255A' },
+] as const;
 
 export const fonts = {
   regular: 'Inter_400Regular',
@@ -25,21 +41,35 @@ export const fonts = {
   bold: 'Inter_700Bold',
 } as const;
 
-export const radii = { sm: 10, md: 16, lg: 20, xl: 28, pill: 999 } as const;
+export const radii = { sm: 10, md: 16, lg: 20, xl: 28, sheet: 30, pill: 999 } as const;
 
 export const shadows = {
   card: {
     shadowColor: '#1F2D46',
     shadowOpacity: 0.08,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 4,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 6,
   },
-  button: {
+  soft: {
     shadowColor: '#1F2D46',
     shadowOpacity: 0.07,
-    shadowRadius: 12,
+    shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
+    elevation: 3,
+  },
+  raised: {
+    shadowColor: '#0E1320',
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+  violet: {
+    shadowColor: '#8573F0',
+    shadowOpacity: 0.42,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
   },
 } as const;

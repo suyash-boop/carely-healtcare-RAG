@@ -56,7 +56,9 @@ setup differs, set `EXPO_PUBLIC_API_URL` (for example in `apps/mobile/.env`).
 | `pnpm api:seed` | Load sample data (as tables arrive) |
 | `pnpm gen:api` | Regenerate the app's typed API client after changing the API |
 | `pnpm mobile` / `pnpm mobile:web` | Run the app (device or browser) |
-| `pnpm mobile:typecheck` / `pnpm mobile:lint` | Check the app's code |
+| `pnpm mobile:typecheck` / `pnpm mobile:lint` / `pnpm mobile:test` | Check and test the app's code |
+
+The app's development start screen links to the **design system** screen (`/design`), which shows every UI component for review on a real device.
 
 ## Adding a database change
 

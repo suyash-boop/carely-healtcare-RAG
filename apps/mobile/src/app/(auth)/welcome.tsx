@@ -32,6 +32,11 @@ export default function Welcome() {
               <Text className="font-semibold text-[16px] text-ink">Open doctor side</Text>
             </Pressable>
           </Link>
+          <Link href="/design" asChild>
+            <Pressable className="h-14 items-center justify-center rounded-full border border-line bg-surface active:opacity-80">
+              <Text className="font-semibold text-[16px] text-ink">Open design system</Text>
+            </Pressable>
+          </Link>
           <View className="flex-row justify-center gap-6 pt-1">
             <Link href="/onboarding/patient" className="font-medium text-[14px] text-blue-deep">
               Patient onboarding

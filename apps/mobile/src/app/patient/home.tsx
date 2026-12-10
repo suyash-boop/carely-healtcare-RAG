@@ -1,11 +1,7 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { HomeScreen } from '@/features/home/home-screen';
+import { sampleHome } from '@/features/home/sample-data';
 
+// Sample data until Phase 3 connects the home screen to the API.
 export default function PatientHome() {
-  return (
-    <PlaceholderScreen
-      phase="Phase 3"
-      title="Home"
-      description="Greeting, care assistant, health overview and your next visit."
-    />
-  );
+  return <HomeScreen data={sampleHome} />;
 }

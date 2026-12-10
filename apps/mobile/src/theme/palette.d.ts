@@ -1,1 +1,29 @@
-export declare const colors: Record<string, string>;
+type ColorName =
+  | 'ink'
+  | 'ink-soft'
+  | 'muted'
+  | 'subtle'
+  | 'line'
+  | 'canvas'
+  | 'surface'
+  | 'tile'
+  | 'violet'
+  | 'violet-deep'
+  | 'violet-soft'
+  | 'lavender'
+  | 'blue'
+  | 'blue-deep'
+  | 'blue-soft'
+  | 'mint'
+  | 'mint-deep'
+  | 'mint-soft'
+  | 'pink'
+  | 'urgent'
+  | 'urgent-soft'
+  | 'today'
+  | 'today-soft'
+  | 'week'
+  | 'week-soft'
+  | 'emergency';
+
+export declare const colors: Record<ColorName, string>;

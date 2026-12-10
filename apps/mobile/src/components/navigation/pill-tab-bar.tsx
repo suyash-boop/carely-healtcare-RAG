@@ -1,0 +1,126 @@
+import type { Tabs } from 'expo-router';
+import type { ComponentProps } from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon, type IconName } from '@/components/icons/icon';
+import { PressableScale } from '@/components/ui/pressable-scale';
+import { colors, shadows } from '@/theme/tokens';
+
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+const ICONS: Record<string, { icon: IconName; active?: IconName }> = {
+  home: { icon: 'home', active: 'homeFilled' },
+  records: { icon: 'records' },
+  visits: { icon: 'calendar' },
+  settings: { icon: 'settings' },
+};
+
+/** Space screens should leave at the bottom so content isn't hidden behind the bar. */
+export const PILL_TAB_BAR_SPACE = 110;
+
+/**
+ * Split pill navigation from the design: two white pills with a raised violet assistant
+ * button between them. The route named "assistant" becomes the centre button.
+ */
+export function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+  const insets = useSafeAreaInsets();
+  const routes = state.routes;
+  const centreIndex = routes.findIndex((r) => r.name === 'assistant');
+  const left = routes.slice(0, centreIndex === -1 ? 2 : centreIndex);
+  const right = centreIndex === -1 ? routes.slice(2) : routes.slice(centreIndex + 1);
+
+  const go = (routeKey: string, focused: boolean) => {
+    const event = emitter.emit({ type: 'tabPress', target: routeKey, canPreventDefault: true });
+    if (!focused && !event.defaultPrevented) navigateToTab(routeKey);
+  };
+
+  const renderTab = (route: (typeof routes)[number]) => {
+    const index = routes.indexOf(route);
+    const focused = state.index === index;
+    const title = descriptors[route.key]?.options.title ?? route.name;
+    const icons = ICONS[route.name] ?? { icon: 'more' as IconName };
+    return (
+      <PressableScale
+        key={route.key}
+        onPress={() => go(route.key, focused)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: focused }}
+        accessibilityLabel={title}
+        pressedScale={0.9}
+        style={{
+          width: 52,
+          height: 52,
+          borderRadius: 26,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: focused ? colors.ink : 'transparent',
+        }}
+      >
+        <Icon
+          name={focused ? (icons.active ?? icons.icon) : icons.icon}
+          size={21}
+          color={focused ? '#FFFFFF' : colors.ink}
+          strokeWidth={focused ? 2 : 1.8}
+        />
+      </PressableScale>
+    );
+  };
+
+  const pill = {
+    height: 64,
+    borderRadius: 32,
+    paddingHorizontal: 6,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    ...shadows.soft,
+  };
+
+  const centre = centreIndex === -1 ? undefined : routes[centreIndex];
+  const centreFocused = centreIndex === state.index;
+
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={{
+        position: 'absolute',
+        left: 18,
+        right: 18,
+        bottom: Math.max(insets.bottom, 12) + 8,
+        height: 68,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}
+    >
+      <View style={pill}>{left.map(renderTab)}</View>
+      {centre ? (
+        <PressableScale
+          onPress={() => go(centre.key, centreFocused)}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: centreFocused }}
+          accessibilityLabel={descriptors[centre.key]?.options.title ?? 'Assistant'}
+          pressedScale={0.9}
+          style={[
+            {
+              width: 68,
+              height: 68,
+              borderRadius: 34,
+              borderWidth: 4,
+              borderColor: 'rgba(255,255,255,0.95)',
+              backgroundColor: '#9C8DF8',
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            shadows.violet,
+          ]}
+        >
+          <Icon name="sparkle" size={26} color="#FFFFFF" />
+        </PressableScale>
+      ) : null}
+      <View style={pill}>{right.map(renderTab)}</View>
+    </View>
+  );
+}
