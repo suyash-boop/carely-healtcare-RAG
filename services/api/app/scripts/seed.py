@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.models  # noqa: F401  (loads every table, so foreign keys resolve)
+from app.core.config import get_settings
 from app.core.db import dispose_engine, get_session_factory
 from app.modules.identity.models import Role, User
 from app.modules.practitioners.models import Practitioner, VerificationStatus
@@ -67,7 +68,7 @@ async def seed_doctors(session: AsyncSession) -> str:
                 years_experience=d["years_experience"],
                 registration_number="SAMPLE-0000",
                 registration_council="Sample medical council",
-                hospital="[Hospital name]",
+                hospital=get_settings().hospital_name,
                 department=d["department"],
                 consultation_types=["in_person", "video"],
                 weekly_hours=WEEKDAYS_9_TO_1,

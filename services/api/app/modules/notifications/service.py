@@ -13,6 +13,22 @@ def queue_login_code_email(to: str, code: str, minutes: int) -> None:
     _enqueue(to, *templates.login_code(code, minutes))
 
 
+def queue_appointment_booked_email(to: str, doctor: str, when: str, visit_type: str) -> None:
+    _enqueue(to, *templates.appointment_booked(doctor, when, visit_type))
+
+
+def queue_appointment_rescheduled_email(to: str, doctor: str, when: str) -> None:
+    _enqueue(to, *templates.appointment_rescheduled(doctor, when))
+
+
+def queue_appointment_cancelled_email(to: str, doctor: str, when: str) -> None:
+    _enqueue(to, *templates.appointment_cancelled(doctor, when))
+
+
+def queue_appointment_reminder_email(to: str, doctor: str, when: str) -> None:
+    _enqueue(to, *templates.appointment_reminder(doctor, when))
+
+
 def queue_doctor_approved_email(to: str, name: str) -> None:
     _enqueue(to, *templates.doctor_approved(name))
 

@@ -8,7 +8,7 @@ from celery import Celery
 from app.core.config import get_settings
 
 # Modules that own Celery tasks. Add a module here when it gets a tasks.py.
-TASK_MODULES = ["app.modules.system", "app.modules.notifications"]
+TASK_MODULES = ["app.modules.system", "app.modules.notifications", "app.modules.scheduling"]
 
 settings = get_settings()
 
@@ -31,5 +31,10 @@ celery_app.conf.beat_schedule = {
     "system-heartbeat": {
         "task": "system.heartbeat",
         "schedule": 60.0,
+    },
+    # Emails each booked visit's 24-hour reminder; safe to run often (it marks what it sent).
+    "appointment-reminders": {
+        "task": "scheduling.send_reminders",
+        "schedule": 300.0,
     },
 }

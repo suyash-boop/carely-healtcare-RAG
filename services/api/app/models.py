@@ -8,5 +8,7 @@ from app.modules.documents import models as _documents  # noqa: F401
 from app.modules.identity import models as _identity  # noqa: F401
 from app.modules.patients import models as _patients  # noqa: F401
 from app.modules.practitioners import models as _practitioners  # noqa: F401
+from app.modules.scheduling import models as _scheduling  # noqa: F401
+from app.modules.tracking import models as _tracking  # noqa: F401
 
 metadata = Base.metadata

@@ -17,7 +17,9 @@ type Props = {
 
 /** Small grey tile: glossy icon and label on top, a large number with small units below. */
 export function MetricTile({ icon, label, parts, onPress }: Props) {
-  const spoken = `${label}: ${parts.map((p) => `${p.value} ${p.unit ?? ''}`.trim()).join(' ')}`;
+  const empty = parts.every((p) => p.value === '–');
+  const value = empty ? 'no reading yet' : parts.map((p) => `${p.value} ${p.unit ?? ''}`.trim()).join(' ');
+  const spoken = `${label}: ${value}${onPress ? '. Tap to log a reading' : ''}`;
   return (
     <PressableScale
       onPress={onPress}

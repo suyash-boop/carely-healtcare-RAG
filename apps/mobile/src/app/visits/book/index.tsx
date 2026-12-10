@@ -1,0 +1,97 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
+
+import { Icon } from '@/components/icons/icon';
+import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
+import { TextField } from '@/components/ui/text-field';
+import { useDoctors } from '@/features/visits/api';
+import { DoctorRow, EmptyNote, StackScreen } from '@/features/visits/components';
+import { colors } from '@/theme/tokens';
+
+/** Step 1 of booking: pick a specialty (only ones with doctors) and a doctor. */
+export default function ChooseDoctor() {
+  const doctors = useDoctors();
+  const [specialty, setSpecialty] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+
+  const specialties = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const d of doctors.data ?? []) seen.set(d.specialty, d.specialty_name);
+    return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [doctors.data]);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (doctors.data ?? []).filter(
+      (d) =>
+        (!specialty || d.specialty === specialty) &&
+        (!q || `${d.full_name} ${d.specialty_name} ${d.department ?? ''}`.toLowerCase().includes(q)),
+    );
+  }, [doctors.data, specialty, query]);
+
+  return (
+    <StackScreen title="Book a visit" subtitle="Choose who you'd like to see.">
+      <TextField
+        label="Search"
+        placeholder="Doctor or specialty"
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        returnKeyType="search"
+        leading={<Icon name="search" size={19} color={colors.muted} />}
+      />
+
+      {specialties.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginHorizontal: -18 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}
+        >
+          <Chip
+            label="All"
+            size="md"
+            tone={specialty === null ? 'week' : 'glass'}
+            onPress={() => setSpecialty(null)}
+          />
+          {specialties.map(([id, name]) => (
+            <Chip
+              key={id}
+              label={name}
+              size="md"
+              tone={specialty === id ? 'week' : 'glass'}
+              onPress={() => setSpecialty(specialty === id ? null : id)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {doctors.isPending ? (
+        <ActivityIndicator color={colors.violet} style={{ marginTop: 30 }} />
+      ) : doctors.isError ? (
+        <EmptyNote
+          title="Couldn't load doctors"
+          body={doctors.error.message}
+          action={<Button title="Try again" variant="secondary" size="md" onPress={() => doctors.refetch()} />}
+        />
+      ) : shown.length === 0 ? (
+        <EmptyNote
+          title="No doctors match"
+          body={query ? 'Try a different name or specialty.' : 'No doctors are taking bookings yet.'}
+        />
+      ) : (
+        <View style={{ gap: 12 }}>
+          {shown.map((d) => (
+            <DoctorRow
+              key={d.id}
+              doctor={d}
+              onPress={() => router.push({ pathname: '/visits/book/[doctorId]', params: { doctorId: d.id } })}
+            />
+          ))}
+        </View>
+      )}
+    </StackScreen>
+  );
+}

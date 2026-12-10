@@ -51,6 +51,12 @@ class Settings(BaseSettings):
 
     max_upload_bytes: int = 10 * 1024 * 1024
 
+    # Hospital
+    hospital_name: str = "Healthcare Assistant"
+    hospital_timezone: str = "Asia/Kolkata"
+    booking_min_notice_minutes: int = 30
+    booking_max_days_ahead: int = 60
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

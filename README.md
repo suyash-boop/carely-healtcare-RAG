@@ -53,7 +53,7 @@ setup differs, set `EXPO_PUBLIC_API_URL` (for example in `apps/mobile/.env`).
 | `pnpm infra:logs` | Follow API, worker and beat logs |
 | `pnpm api:test` | Run the API tests |
 | `pnpm api:lint` | Lint and format-check the Python code |
-| `pnpm api:seed` | Load sample data (as tables arrive) |
+| `pnpm api:seed` | Load sample data: four approved doctors with weekday hours, so visits can be booked |
 | `pnpm gen:api` | Regenerate the app's typed API client after changing the API |
 | `pnpm mobile` / `pnpm mobile:web` | Run the app (device or browser) |
 | `pnpm mobile:typecheck` / `pnpm mobile:lint` / `pnpm mobile:test` | Check and test the app's code |
@@ -66,6 +66,12 @@ The app's development start screen links to the **design system** screen (`/desi
 - Make an admin (admins approve doctors): `docker compose exec api python -m app.scripts.create_admin you@example.com`, then sign in with that email.
 - Admin review is API-only for now: `GET /admin/doctors?status=pending`, `POST /admin/doctors/{id}/approve` or `/reject` (see http://localhost:8000/docs).
 - Google sign-in: the API side is ready (set `GOOGLE_CLIENT_IDS`); the app button needs Google OAuth client IDs and a development build. See `apps/mobile/src/features/auth/google.ts`.
+
+## Appointments
+
+- Free times come from each doctor's weekly hours (set in doctor onboarding), shown in the hospital's timezone: `HOSPITAL_TIMEZONE`, default `Asia/Kolkata`. `HOSPITAL_NAME` is the clinic name the seed data uses.
+- Patients can book from 30 minutes ahead (`BOOKING_MIN_NOTICE_MINUTES`) up to 60 days ahead (`BOOKING_MAX_DAYS_AHEAD`).
+- Celery beat runs the reminder job every 5 minutes. It emails each visit once, when it's within 24 hours. A visit booked less than a day ahead gets only the confirmation.
 
 ## Adding a database change
 

@@ -20,6 +20,8 @@ from app.modules.identity.router import router as identity_router
 from app.modules.patients.router import router as patients_router
 from app.modules.practitioners.router import admin_router as doctors_admin_router
 from app.modules.practitioners.router import router as practitioners_router
+from app.modules.scheduling.router import router as scheduling_router
+from app.modules.tracking.router import router as tracking_router
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +68,8 @@ def create_app() -> FastAPI:
     app.include_router(practitioners_router)
     app.include_router(documents_router)
     app.include_router(doctors_admin_router)
+    app.include_router(scheduling_router)
+    app.include_router(tracking_router)
     return app
 
 

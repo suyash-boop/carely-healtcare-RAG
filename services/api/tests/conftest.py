@@ -51,7 +51,7 @@ async def _prepare_database() -> None:
 
     engine = create_async_engine(TEST_URL, poolclass=NullPool)
     async with engine.begin() as conn:
-        for ext in ("vector", "pgcrypto", "citext"):
+        for ext in ("vector", "pgcrypto", "citext", "btree_gist"):
             await conn.execute(text(f"CREATE EXTENSION IF NOT EXISTS {ext}"))
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)

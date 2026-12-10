@@ -22,6 +22,47 @@ def login_code(code: str, minutes: int) -> tuple[str, str, str]:
     return subject, html, text
 
 
+_VISIT_TYPE = {"in_person": "In person", "video": "Video call"}
+
+
+def appointment_booked(doctor: str, when: str, visit_type: str) -> tuple[str, str, str]:
+    subject = f"Booked: {doctor}, {when}"
+    kind = _VISIT_TYPE.get(visit_type, visit_type)
+    line = f"Your visit with {escape(doctor)} is on {when} ({kind.lower()})."
+    change = "You can reschedule or cancel it in the app."
+    html = _WRAP.format(body=_H1.format("Your visit is booked") + f"<p>{line}</p><p>{change}</p>")
+    text = f"Your visit with {doctor} is on {when} ({kind.lower()}).\n{change}"
+    return subject, html, text
+
+
+def appointment_rescheduled(doctor: str, when: str) -> tuple[str, str, str]:
+    subject = f"Moved: {doctor}, now {when}"
+    line = f"Your visit with {escape(doctor)} is now on {when}."
+    html = _WRAP.format(body=_H1.format("Your visit has moved") + f"<p>{line}</p>")
+    text = f"Your visit with {doctor} is now on {when}."
+    return subject, html, text
+
+
+def appointment_cancelled(doctor: str, when: str) -> tuple[str, str, str]:
+    subject = f"Cancelled: {doctor}, {when}"
+    line = f"Your visit with {escape(doctor)} on {when} is cancelled."
+    rebook = "You can book a new time in the app whenever you're ready."
+    html = _WRAP.format(
+        body=_H1.format("Your visit is cancelled") + f"<p>{line}</p><p>{rebook}</p>"
+    )
+    text = f"Your visit with {doctor} on {when} is cancelled.\n{rebook}"
+    return subject, html, text
+
+
+def appointment_reminder(doctor: str, when: str) -> tuple[str, str, str]:
+    subject = f"Tomorrow: {doctor}, {when}"
+    line = f"A reminder that you're seeing {escape(doctor)} on {when}."
+    change = "Can't make it? Reschedule or cancel in the app so someone else can have the slot."
+    html = _WRAP.format(body=_H1.format("See you soon") + f"<p>{line}</p><p>{change}</p>")
+    text = f"A reminder that you're seeing {doctor} on {when}.\n{change}"
+    return subject, html, text
+
+
 def doctor_approved(name: str) -> tuple[str, str, str]:
     subject = "Your doctor account is approved"
     line = "Your registration has been checked. Open the app to see your patient queue."

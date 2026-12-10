@@ -57,7 +57,7 @@ Phases are in dependency order. Each builds on the ones before it.
 
 ---
 
-## Phase 3: Appointments and the patient home
+## Phase 3: Appointments and the patient home (done)
 
 **Goal:** patients can see their health at a glance and book, move and cancel visits.
 
@@ -65,7 +65,9 @@ Phases are in dependency order. Each builds on the ones before it.
 - Doctor availability to bookable slots; booking, rescheduling, cancelling, with conflict checks.
 - Patient home on real data: greeting, health overview gauge and metric tiles, next visit.
 - Emails through Resend: booking confirmation, 24-hour reminder (Celery beat), changes.
-- **Tables:** departments, schedules, slots, appointments, notifications.
+- **Tables:** appointments, readings, dose logs.
+
+**As built:** slots aren't stored. They're worked out from each doctor's weekly hours, minus booked visits, in the hospital's timezone (`HOSPITAL_TIMEZONE`). Two booked visits can't overlap for the same doctor or the same patient: PostgreSQL exclusion constraints enforce this even when two people confirm at the same moment. Patients log heart rate, sleep and blood sugar from the home tiles and tick off medicine doses from the gauge. Departments and a notifications table weren't needed yet: the doctor's department is a field, and emails go straight to the Celery queue.
 
 **Done when:** a patient books a visit from the app, gets a confirmation email and a reminder, and can reschedule or cancel it.
 
