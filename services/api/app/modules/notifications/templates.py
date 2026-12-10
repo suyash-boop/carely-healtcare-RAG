@@ -78,3 +78,21 @@ def doctor_rejected(name: str, reason: str) -> tuple[str, str, str]:
     html = _WRAP.format(body=_H1.format(heading) + f"<p>{escape(reason)}</p><p>{next_step}</p>")
     text = f"We couldn't verify your account yet, {name}.\n{reason}\n{next_step}"
     return subject, html, text
+
+
+def visit_summary(doctor: str, medicines: int, tests: int) -> tuple[str, str, str]:
+    # No clinical details by email: the summary itself is only in the app.
+    subject = f"Your visit summary from {doctor}"
+    parts = []
+    if medicines:
+        parts.append(f"{medicines} medicine{'s' if medicines != 1 else ''} prescribed")
+    if tests:
+        parts.append(f"{tests} test{'s' if tests != 1 else ''} ordered")
+    extra = f" ({', '.join(parts)})" if parts else ""
+    line = f"{escape(doctor)} has finished your visit notes{extra}."
+    see = "Open the app to see your advice, medicines and tests."
+    html = _WRAP.format(
+        body=_H1.format("Your visit summary is ready") + f"<p>{line}</p><p>{see}</p>"
+    )
+    text = f"{doctor} has finished your visit notes{extra}.\n{see}"
+    return subject, html, text

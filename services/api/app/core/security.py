@@ -80,3 +80,31 @@ def hash_otp(email: str, code: str) -> str:
 
 def otp_matches(email: str, code: str, stored_hash: str) -> bool:
     return hmac.compare_digest(hash_otp(email, code), stored_hash)
+
+
+DOCUMENT_LINK_MINUTES = 5
+
+
+def create_document_token(document_id: uuid.UUID, user_id: uuid.UUID) -> str:
+    """A short-lived link token for opening one document in a browser or viewer, which can't
+    send the Authorization header."""
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(user_id),
+        "doc": str(document_id),
+        "type": "document",
+        "iat": now,
+        "exp": now + timedelta(minutes=DOCUMENT_LINK_MINUTES),
+    }
+    return jwt.encode(payload, get_settings().jwt_secret, algorithm=ALGORITHM)
+
+
+def check_document_token(token: str, document_id: uuid.UUID) -> uuid.UUID:
+    """Returns the user the link was made for."""
+    try:
+        payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[ALGORITHM])
+    except jwt.PyJWTError as exc:
+        raise UnauthorizedError("This link has expired. Open the document again.") from exc
+    if payload.get("type") != "document" or payload.get("doc") != str(document_id):
+        raise UnauthorizedError("This link isn't valid.")
+    return uuid.UUID(payload["sub"])

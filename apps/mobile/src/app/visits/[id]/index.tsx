@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { ChoiceChips } from '@/components/ui/choice-chips';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { VisitSummaryCard } from '@/features/records/visit-summary';
 import { useAppointment, useCancel, type Appointment } from '@/features/visits/api';
 import { ErrorNote, StackScreen, VisitTicket } from '@/features/visits/components';
 import { relativeDay, STATUS_LABEL, to12h, VISIT_TYPE_LABEL } from '@/features/visits/format';
@@ -166,6 +167,8 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
           <DetailRow icon="close" label="Why it was cancelled" value={a.cancel_reason} />
         ) : null}
       </Card>
+
+      {a.status === 'completed' ? <VisitSummaryCard appointmentId={a.id} doctorName={a.doctor.full_name} /> : null}
 
       <Sheet visible={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel this visit?">
         <Text variant="body" color={colors.muted}>

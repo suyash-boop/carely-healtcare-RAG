@@ -14,6 +14,10 @@ const ICONS: Record<string, { icon: IconName; active?: IconName }> = {
   records: { icon: 'records' },
   visits: { icon: 'calendar' },
   settings: { icon: 'settings' },
+  // Doctor tabs
+  queue: { icon: 'queue' },
+  patients: { icon: 'users' },
+  schedule: { icon: 'calendar' },
 };
 
 /** Space screens should leave at the bottom so content isn't hidden behind the bar. */
@@ -21,12 +25,13 @@ export const PILL_TAB_BAR_SPACE = 110;
 
 /**
  * Split pill navigation from the design: two white pills with a raised violet assistant
- * button between them. The route named "assistant" becomes the centre button.
+ * button between them. The route named "assistant" (patients) or "copilot" (doctors) becomes
+ * the centre button: violet, because it's the AI.
  */
 export function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const routes = state.routes;
-  const centreIndex = routes.findIndex((r) => r.name === 'assistant');
+  const centreIndex = routes.findIndex((r) => r.name === 'assistant' || r.name === 'copilot');
   const left = routes.slice(0, centreIndex === -1 ? 2 : centreIndex);
   const right = centreIndex === -1 ? routes.slice(2) : routes.slice(centreIndex + 1);
 

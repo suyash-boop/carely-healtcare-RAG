@@ -14,6 +14,16 @@ export const mesh = {
   ],
 } as const;
 
+/** The doctor side: a cooler, quieter wash (a calm triage workspace). */
+export const clinicMesh = {
+  base: '#EDF1F7',
+  washes: [
+    { color: '#D5E4FB', cx: 0, cy: 0, rx: 120, ry: 45, stop: 0.66 },
+    { color: '#DDF3EA', cx: 100, cy: 0, rx: 80, ry: 38, stop: 0.62 },
+    { color: '#E4EAF6', cx: 50, cy: 100, rx: 120, ry: 50, stop: 0.7 },
+  ],
+} as const;
+
 export const gradients = {
   assistant: ['#C3B8FF', '#9C8DF8', '#8573F0'],
   violet: ['#A68CFF', '#6A4BF0'],

@@ -14,10 +14,14 @@ from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.redis import close_redis
 from app.core.storage import ensure_bucket
+from app.modules.clinical.router import doctor_router as clinical_doctor_router
+from app.modules.clinical.router import lab_router
+from app.modules.clinical.router import patient_router as clinical_patient_router
 from app.modules.documents.router import router as documents_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
 from app.modules.patients.router import router as patients_router
+from app.modules.pharmacy.router import router as pharmacy_router
 from app.modules.practitioners.router import admin_router as doctors_admin_router
 from app.modules.practitioners.router import router as practitioners_router
 from app.modules.scheduling.router import router as scheduling_router
@@ -70,6 +74,10 @@ def create_app() -> FastAPI:
     app.include_router(doctors_admin_router)
     app.include_router(scheduling_router)
     app.include_router(tracking_router)
+    app.include_router(clinical_doctor_router)
+    app.include_router(clinical_patient_router)
+    app.include_router(lab_router)
+    app.include_router(pharmacy_router)
     return app
 
 

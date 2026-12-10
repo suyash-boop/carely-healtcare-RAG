@@ -16,6 +16,8 @@ import app.models  # noqa: F401  (loads every table, so foreign keys resolve)
 from app.core.config import get_settings
 from app.core.db import dispose_engine, get_session_factory
 from app.modules.identity.models import Role, User
+from app.modules.pharmacy.models import Medicine
+from app.modules.pharmacy.sample_catalogue import SAMPLE_MEDICINES
 from app.modules.practitioners.models import Practitioner, VerificationStatus
 
 Seeder = Callable[[AsyncSession], Awaitable[str]]
@@ -83,7 +85,43 @@ async def seed_doctors(session: AsyncSession) -> str:
     return f"{added} sample doctors added"
 
 
-SEEDERS: list[tuple[str, Seeder]] = [("doctors", seed_doctors)]
+async def seed_medicines(session: AsyncSession) -> str:
+    added = 0
+    for name, generic, strength, form, pack, rx_only, drug_class, colour in SAMPLE_MEDICINES:
+        if await session.scalar(select(Medicine).where(Medicine.name == name)):
+            continue
+        session.add(
+            Medicine(
+                name=name,
+                generic_name=generic,
+                strength=strength,
+                form=form,
+                pack=pack,
+                prescription_only=rx_only,
+                drug_class=drug_class,
+                colour=colour,
+            )
+        )
+        added += 1
+    return f"{added} catalogue medicines added"
+
+
+SAMPLE_ADMIN = "lab.admin@example.com"
+
+
+async def seed_admin(session: AsyncSession) -> str:
+    """An admin account that verifies doctors and stands in for the lab (sign in by email)."""
+    if await session.scalar(select(User).where(User.email == SAMPLE_ADMIN)):
+        return "admin already there"
+    session.add(User(email=SAMPLE_ADMIN, role=Role.ADMIN, is_active=True))
+    return f"admin added ({SAMPLE_ADMIN})"
+
+
+SEEDERS: list[tuple[str, Seeder]] = [
+    ("doctors", seed_doctors),
+    ("medicines", seed_medicines),
+    ("admin", seed_admin),
+]
 
 
 async def run() -> None:

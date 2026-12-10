@@ -1,11 +1,27 @@
 """Shared setup for integration tests: patients who finished onboarding, approved doctors."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.timefmt import hospital_tz, today
 from app.modules.identity.models import User
 from app.modules.practitioners.models import Practitioner
 from tests.conftest import Harness, sign_in
+
+
+@asynccontextmanager
+async def db(h: Harness) -> AsyncIterator[AsyncSession]:
+    """A session on the test's transaction, closed properly so several can run in a row."""
+    sessions = h.session_factory()  # type: ignore[operator]
+    session = await sessions.__anext__()
+    try:
+        yield session
+    finally:
+        await sessions.aclose()
+
 
 ALL_WEEK_9_TO_5 = [{"weekday": d, "start": "09:00", "end": "17:00"} for d in range(7)]
 
@@ -50,7 +66,7 @@ async def approved_doctor(
     slot_minutes: int = 30,
     weekly_hours: list[dict] | None = None,
 ) -> str:
-    async for session in h.session_factory():  # type: ignore[operator]
+    async with db(h) as session:
         user = User(email=email, role="doctor", is_active=True)
         session.add(user)
         await session.flush()
@@ -73,7 +89,6 @@ async def approved_doctor(
         session.add(doctor)
         await session.commit()
         return str(doctor.id)
-    raise AssertionError("no session")
 
 
 def slot_at(days_ahead: int, hour: int, minute: int = 0) -> str:

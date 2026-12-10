@@ -35,3 +35,7 @@ def queue_doctor_approved_email(to: str, name: str) -> None:
 
 def queue_doctor_rejected_email(to: str, name: str, reason: str) -> None:
     _enqueue(to, *templates.doctor_rejected(name, reason))
+
+
+def queue_visit_summary_email(to: str, doctor: str, medicines: int, tests: int) -> None:
+    _enqueue(to, *templates.visit_summary(doctor, medicines, tests))

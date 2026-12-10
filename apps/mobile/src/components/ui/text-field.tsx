@@ -68,6 +68,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
             color: colors.ink,
             // Web draws its own focus outline; the border colour already shows focus.
             outlineStyle: 'none',
+            ...(input.multiline ? { minHeight: 92, paddingVertical: 14, textAlignVertical: 'top' } : null),
           } as object}
           {...input}
         />

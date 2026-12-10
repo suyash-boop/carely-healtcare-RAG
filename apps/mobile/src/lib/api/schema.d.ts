@@ -514,6 +514,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents/{document_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A short-lived link for opening a document in a browser or viewer */
+        post: operations["get_document_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{document_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open a document from a link */
+        get: operations["open_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/doctors": {
         parameters: {
             query?: never;
@@ -770,6 +804,421 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/doctor/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Doctor Today
+         * @description Today's visits, the rest of the week, and lab results waiting to be seen.
+         */
+        get: operations["get_doctor_today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Doctor Schedule */
+        get: operations["get_doctor_schedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Patients
+         * @description Patients who have booked with this doctor.
+         */
+        get: operations["list_my_patients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/patients/{patient_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Patient Chart */
+        get: operations["get_patient_chart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/lab-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Lab Tests */
+        get: operations["list_lab_tests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/appointments/{appointment_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start (or reopen) the visit for a booked appointment today */
+        post: operations["start_visit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/encounters/{encounter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Visit */
+        get: operations["get_visit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Visit Notes */
+        patch: operations["update_visit_notes"];
+        trace?: never;
+    };
+    "/doctor/encounters/{encounter_id}/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Vitals */
+        post: operations["record_vitals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/encounters/{encounter_id}/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign Prescription */
+        post: operations["sign_prescription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/encounters/{encounter_id}/lab-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Order Lab Tests */
+        post: operations["order_lab_tests"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/lab-orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Lab Test */
+        post: operations["cancel_lab_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/encounters/{encounter_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish Visit */
+        post: operations["finish_visit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/lab-orders/{order_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Lab Result */
+        post: operations["record_lab_result"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/lab-results/{result_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Result Seen */
+        post: operations["mark_result_seen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patient/medicines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Medicines */
+        get: operations["list_my_medicines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patient/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Prescriptions */
+        get: operations["list_my_prescriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patient/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Lab Tests */
+        get: operations["list_my_lab_tests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patient/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Reports */
+        get: operations["list_my_reports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patient/visits/{appointment_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Visit Summary */
+        get: operations["get_visit_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/lab/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pending Lab Tests */
+        get: operations["list_pending_lab_tests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/lab/orders/{order_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lab Records Result */
+        post: operations["lab_records_result"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/medicines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the pharmacy catalogue by name, generic name or class */
+        get: operations["search_medicines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/medicines/{medicine_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A medicine's product photo (public: it's catalogue data, not patient data) */
+        get: operations["get_medicine_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pharmacy/medicines/{medicine_id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a product photo to a medicine (admin) */
+        post: operations["upload_medicine_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -805,6 +1254,17 @@ export interface components {
             no_known_allergies: boolean;
             /** Allergies */
             allergies?: components["schemas"]["AllergyIn"][];
+        };
+        /** AllergyBrief */
+        AllergyBrief: {
+            /** Substance */
+            substance: string;
+            /** Category */
+            category: string;
+            /** Severity */
+            severity: string;
+            /** Reaction */
+            reaction: string | null;
         };
         /** AllergyIn */
         AllergyIn: {
@@ -894,6 +1354,14 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** Body_upload_medicine_image */
+        Body_upload_medicine_image: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** BookIn */
         BookIn: {
             /**
@@ -962,6 +1430,15 @@ export interface components {
              * @enum {string}
              */
             kind: "condition" | "surgery" | "family";
+        };
+        /** ConditionOut */
+        ConditionOut: {
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Kind */
+            kind: string;
         };
         /** ConsentIn */
         ConsentIn: {
@@ -1148,6 +1625,54 @@ export interface components {
             /** Submitted At */
             submitted_at: string | null;
         };
+        /** DoctorSchedule */
+        DoctorSchedule: {
+            /** Days */
+            days: components["schemas"]["ScheduleDay"][];
+        };
+        /** DoctorToday */
+        DoctorToday: {
+            /** Doctor Name */
+            doctor_name: string;
+            /** Date Label */
+            date_label: string;
+            /** Hours Label */
+            hours_label: string | null;
+            /** Visits */
+            visits: components["schemas"]["QueueVisit"][];
+            /** Week */
+            week: components["schemas"]["QueueVisit"][];
+            /** Results */
+            results: components["schemas"]["QueueResult"][];
+        };
+        /** DocumentBrief */
+        DocumentBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Date Label */
+            date_label: string;
+        };
+        /** DocumentLinkOut */
+        DocumentLinkOut: {
+            /** Url */
+            url: string;
+            /** Expires In */
+            expires_in: number;
+        };
         /** DocumentOut */
         DocumentOut: {
             /**
@@ -1220,6 +1745,97 @@ export interface components {
             /** Phone */
             phone: string;
         };
+        /** EmergencyContactOut */
+        EmergencyContactOut: {
+            /** Name */
+            name: string;
+            /** Relationship */
+            relationship: string;
+            /** Phone */
+            phone: string;
+        };
+        /** EncounterBrief */
+        EncounterBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "finished";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Date Label */
+            date_label: string;
+            /** Complaint */
+            complaint: string | null;
+            /** Diagnosis */
+            diagnosis: string | null;
+            /** Doctor Name */
+            doctor_name: string;
+        };
+        /** EncounterNotesIn */
+        EncounterNotesIn: {
+            /** Complaint */
+            complaint?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Diagnosis */
+            diagnosis?: string | null;
+            /** Advice */
+            advice?: string | null;
+        };
+        /** EncounterOut */
+        EncounterOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "finished";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Complaint */
+            complaint: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Diagnosis */
+            diagnosis: string | null;
+            /** Advice */
+            advice: string | null;
+            /** Appointment Id */
+            appointment_id: string | null;
+            /** Time Label */
+            time_label: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Consultation Type */
+            consultation_type: ("in_person" | "video") | null;
+            patient: components["schemas"]["PatientBrief"];
+            /** Medicines */
+            medicines: components["schemas"]["MedicineOnList"][];
+            /** Vitals */
+            vitals: components["schemas"]["VitalsOut"][];
+            /** Prescriptions */
+            prescriptions: components["schemas"]["PrescriptionOut"][];
+            /** Lab Orders */
+            lab_orders: components["schemas"]["LabOrderOut"][];
+        };
         /** GoogleSignInIn */
         GoogleSignInIn: {
             /** Id Token */
@@ -1264,6 +1880,122 @@ export interface components {
                 [key: string]: components["schemas"]["ReadingOut"] | null;
             };
         };
+        /** HomeReading */
+        HomeReading: {
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: number;
+            /** Value2 */
+            value2: number | null;
+            /** Context */
+            context: string | null;
+            /** When Label */
+            when_label: string;
+        };
+        /** LabOrderIn */
+        LabOrderIn: {
+            /** Tests */
+            tests: string[];
+            /**
+             * Priority
+             * @default routine
+             * @enum {string}
+             */
+            priority: "routine" | "urgent";
+            /** Note */
+            note?: string | null;
+        };
+        /** LabOrderOut */
+        LabOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Test Code */
+            test_code: string;
+            /** Test Name */
+            test_name: string;
+            /** Group */
+            group: string | null;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "routine" | "urgent";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ordered" | "resulted" | "cancelled";
+            /** Note */
+            note: string | null;
+            /**
+             * Ordered At
+             * Format: date-time
+             */
+            ordered_at: string;
+            /** Ordered Label */
+            ordered_label: string;
+            /** Doctor Name */
+            doctor_name: string;
+            result: components["schemas"]["LabResultOut"] | null;
+        };
+        /** LabResultIn */
+        LabResultIn: {
+            /** Value */
+            value: number;
+            /** Comment */
+            comment?: string | null;
+        };
+        /** LabResultOut */
+        LabResultOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            /** Range Low */
+            range_low: number | null;
+            /** Range High */
+            range_high: number | null;
+            /**
+             * Flag
+             * @enum {string}
+             */
+            flag: "low" | "normal" | "high";
+            /** Comment */
+            comment: string | null;
+            /**
+             * Resulted At
+             * Format: date-time
+             */
+            resulted_at: string;
+            /** Resulted Label */
+            resulted_label: string;
+            /** Reviewed */
+            reviewed: boolean;
+        };
+        /** LabTestOut */
+        LabTestOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Group */
+            group: string;
+            /** Unit */
+            unit: string;
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+        };
         /** LifestyleIn */
         LifestyleIn: {
             /** Smoking */
@@ -1282,6 +2014,45 @@ export interface components {
              */
             status: "ok";
         };
+        /** MedicationRequestOut */
+        MedicationRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Medicine Id */
+            medicine_id: string | null;
+            /** Name */
+            name: string;
+            /** Generic Name */
+            generic_name: string | null;
+            /** Strength */
+            strength: string | null;
+            /** Form */
+            form: string | null;
+            /** Colour */
+            colour: string | null;
+            /** Image Url */
+            image_url: string | null;
+            /** Prescription Only */
+            prescription_only: boolean;
+            /** Dose */
+            dose: string;
+            /** Frequency */
+            frequency: string;
+            /** Duration Days */
+            duration_days: number | null;
+            /** Instructions */
+            instructions: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Ends On */
+            ends_on: string | null;
+        };
         /** MedicineIn */
         MedicineIn: {
             /** Name */
@@ -1290,6 +2061,68 @@ export interface components {
             dose?: string | null;
             /** Frequency */
             frequency?: string | null;
+        };
+        /**
+         * MedicineOnList
+         * @description A medicine the patient takes now: their own or prescribed.
+         */
+        MedicineOnList: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Dose */
+            dose: string | null;
+            /** Frequency */
+            frequency: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "self" | "prescribed";
+            /** Prescribed By */
+            prescribed_by: string | null;
+            /** Instructions */
+            instructions: string | null;
+            /** Form */
+            form: string | null;
+            /** Colour */
+            colour: string | null;
+            /** Image Url */
+            image_url: string | null;
+            /** Ends On */
+            ends_on: string | null;
+            /** Ends Label */
+            ends_label: string | null;
+        };
+        /** MedicineOut */
+        MedicineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Generic Name */
+            generic_name: string;
+            /** Strength */
+            strength: string | null;
+            /** Form */
+            form: string;
+            /** Pack */
+            pack: string | null;
+            /** Prescription Only */
+            prescription_only: boolean;
+            /** Drug Class */
+            drug_class: string | null;
+            /** Colour */
+            colour: string | null;
+            /** Image Url */
+            image_url: string | null;
         };
         /** MedicineToday */
         MedicineToday: {
@@ -1321,6 +2154,77 @@ export interface components {
             no_current_medicines: boolean;
             /** Medicines */
             medicines?: components["schemas"]["MedicineIn"][];
+        };
+        /** MyPatient */
+        MyPatient: {
+            patient: components["schemas"]["PatientBrief"];
+            /** Last Visit Label */
+            last_visit_label: string | null;
+            /** Next Visit Label */
+            next_visit_label: string | null;
+            /** Visits */
+            visits: number;
+        };
+        /**
+         * PatientBrief
+         * @description Enough to tell two patients apart at a glance: name, age, sex and allergies.
+         */
+        PatientBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** Age */
+            age: number | null;
+            /** Sex */
+            sex: string | null;
+            /** Blood Group */
+            blood_group: string | null;
+            /** Allergies */
+            allergies: components["schemas"]["AllergyBrief"][];
+            /** No Known Allergies */
+            no_known_allergies: boolean;
+            /** Conditions */
+            conditions: string[];
+        };
+        /** PatientChart */
+        PatientChart: {
+            patient: components["schemas"]["PatientBrief"];
+            /** Date Of Birth */
+            date_of_birth: string | null;
+            /** Height Cm */
+            height_cm: number | null;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Smoking */
+            smoking: string | null;
+            /** Alcohol */
+            alcohol: string | null;
+            /** Activity */
+            activity: string | null;
+            emergency_contact: components["schemas"]["EmergencyContactOut"] | null;
+            /** Conditions */
+            conditions: components["schemas"]["ConditionOut"][];
+            /** Medicines */
+            medicines: components["schemas"]["MedicineOnList"][];
+            /** Vitals */
+            vitals: components["schemas"]["VitalsOut"][];
+            /** Home Readings */
+            home_readings: components["schemas"]["HomeReading"][];
+            /** Labs */
+            labs: components["schemas"]["LabOrderOut"][];
+            /** Prescriptions */
+            prescriptions: components["schemas"]["PrescriptionOut"][];
+            /** Encounters */
+            encounters: components["schemas"]["EncounterBrief"][];
+            /** Reports */
+            reports: components["schemas"]["DocumentBrief"][];
+            today_visit: components["schemas"]["QueueVisit"] | null;
+            /** Next Visit Label */
+            next_visit_label: string | null;
         };
         /** PatientOnboardingOut */
         PatientOnboardingOut: {
@@ -1391,6 +2295,126 @@ export interface components {
             department: string;
             /** Consultation Types */
             consultation_types: ("in_person" | "video")[];
+        };
+        /** PrescriptionIn */
+        PrescriptionIn: {
+            /** Items */
+            items: components["schemas"]["PrescriptionItemIn"][];
+            /** Note */
+            note?: string | null;
+        };
+        /** PrescriptionItemIn */
+        PrescriptionItemIn: {
+            /** Medicine Id */
+            medicine_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Dose */
+            dose: string;
+            /** Frequency */
+            frequency: string;
+            /** Duration Days */
+            duration_days?: number | null;
+            /** Instructions */
+            instructions?: string | null;
+        };
+        /** PrescriptionOut */
+        PrescriptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Signed At
+             * Format: date-time
+             */
+            signed_at: string;
+            /** Date Label */
+            date_label: string;
+            /** Doctor Name */
+            doctor_name: string;
+            /** Doctor Specialty */
+            doctor_specialty: string | null;
+            /** Diagnosis */
+            diagnosis: string | null;
+            /** Note */
+            note: string | null;
+            /** Items */
+            items: components["schemas"]["MedicationRequestOut"][];
+        };
+        /** QueueResult */
+        QueueResult: {
+            /**
+             * Result Id
+             * Format: uuid
+             */
+            result_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Test Name */
+            test_name: string;
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            /**
+             * Flag
+             * @enum {string}
+             */
+            flag: "low" | "normal" | "high";
+            /** Range Low */
+            range_low: number | null;
+            /** Range High */
+            range_high: number | null;
+            /**
+             * Resulted At
+             * Format: date-time
+             */
+            resulted_at: string;
+            /** Resulted Label */
+            resulted_label: string;
+            patient: components["schemas"]["PatientBrief"];
+        };
+        /** QueueVisit */
+        QueueVisit: {
+            /**
+             * Appointment Id
+             * Format: uuid
+             */
+            appointment_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Date Label */
+            date_label: string;
+            /** Time Label */
+            time_label: string;
+            /**
+             * Consultation Type
+             * @enum {string}
+             */
+            consultation_type: "in_person" | "video";
+            /** Reason */
+            reason: string | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "upcoming" | "now" | "late" | "in_visit" | "done" | "no_show";
+            /** Encounter Id */
+            encounter_id: string | null;
+            patient: components["schemas"]["PatientBrief"];
         };
         /** ReadingIn */
         ReadingIn: {
@@ -1464,6 +2488,24 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+        };
+        /** ScheduleDay */
+        ScheduleDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Label */
+            label: string;
+            /** Weekday */
+            weekday: string;
+            /** Day */
+            day: number;
+            /** Hours Label */
+            hours_label: string | null;
+            /** Visits */
+            visits: components["schemas"]["QueueVisit"][];
         };
         /** SessionOut */
         SessionOut: {
@@ -1562,6 +2604,73 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VisitSummary */
+        VisitSummary: {
+            /**
+             * Appointment Id
+             * Format: uuid
+             */
+            appointment_id: string;
+            /** Finished */
+            finished: boolean;
+            /** Finished Label */
+            finished_label: string | null;
+            /** Diagnosis */
+            diagnosis: string | null;
+            /** Advice */
+            advice: string | null;
+            vitals: components["schemas"]["VitalsOut"] | null;
+            /** Prescriptions */
+            prescriptions: components["schemas"]["PrescriptionOut"][];
+            /** Lab Orders */
+            lab_orders: components["schemas"]["LabOrderOut"][];
+        };
+        /** VitalsIn */
+        VitalsIn: {
+            /** Systolic */
+            systolic?: number | null;
+            /** Diastolic */
+            diastolic?: number | null;
+            /** Heart Rate */
+            heart_rate?: number | null;
+            /** Temperature C */
+            temperature_c?: number | null;
+            /** Spo2 */
+            spo2?: number | null;
+            /** Respiratory Rate */
+            respiratory_rate?: number | null;
+            /** Weight Kg */
+            weight_kg?: number | null;
+        };
+        /** VitalsOut */
+        VitalsOut: {
+            /** Systolic */
+            systolic?: number | null;
+            /** Diastolic */
+            diastolic?: number | null;
+            /** Heart Rate */
+            heart_rate?: number | null;
+            /** Temperature C */
+            temperature_c?: number | null;
+            /** Spo2 */
+            spo2?: number | null;
+            /** Respiratory Rate */
+            respiratory_rate?: number | null;
+            /** Weight Kg */
+            weight_kg?: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** When Label */
+            when_label: string;
         };
         /** WeeklyHours */
         WeeklyHours: {
@@ -2479,6 +3588,70 @@ export interface operations {
             };
         };
     };
+    get_document_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_document: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_doctors_for_review: {
         parameters: {
             query?: {
@@ -2960,6 +4133,730 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MedicineToday"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_doctor_today: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorToday"];
+                };
+            };
+        };
+    };
+    get_doctor_schedule: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorSchedule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_patients: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPatient"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_patient_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientChart"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_lab_tests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTestOut"][];
+                };
+            };
+        };
+    };
+    start_visit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_visit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_visit_notes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncounterNotesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_vitals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VitalsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_prescription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    order_lab_tests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_lab_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_visit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_lab_result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabResultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_result_seen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_medicines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicineOnList"][];
+                };
+            };
+        };
+    };
+    list_my_prescriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionOut"][];
+                };
+            };
+        };
+    };
+    list_my_lab_tests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrderOut"][];
+                };
+            };
+        };
+    };
+    list_my_reports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentBrief"][];
+                };
+            };
+        };
+    };
+    get_visit_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pending_lab_tests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrderOut"][];
+                };
+            };
+        };
+    };
+    lab_records_result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabResultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_medicines: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                form?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicineOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_medicine_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medicine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_medicine_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medicine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_medicine_image"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicineOut"];
                 };
             };
             /** @description Validation Error */

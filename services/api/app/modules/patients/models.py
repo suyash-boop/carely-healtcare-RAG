@@ -85,6 +85,14 @@ class MedicationStatement(_PatientChild, Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     dose: Mapped[str | None] = mapped_column(String(60))
     frequency: Mapped[str | None] = mapped_column(String(60))
+    # Set when the medicine came from a signed prescription rather than the patient's own list.
+    medication_request_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("medication_requests.id", ondelete="CASCADE")
+    )
+    ends_on: Mapped[date | None] = mapped_column(Date)
+
+    def active_on(self, day: date) -> bool:
+        return self.ends_on is None or self.ends_on >= day
 
 
 class EmergencyContact(_PatientChild, Base):

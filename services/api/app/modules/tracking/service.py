@@ -92,11 +92,14 @@ async def medicines_today(session: AsyncSession, patient: Patient) -> list[Medic
             taken_today=counts.get(m.id, 0),
         )
         for m in patient.medicines
+        if m.active_on(day)
     ]
 
 
 async def _medicine(patient: Patient, medication_id: uuid.UUID) -> MedicationStatement:
-    med = next((m for m in patient.medicines if m.id == medication_id), None)
+    med = next(
+        (m for m in patient.medicines if m.id == medication_id and m.active_on(today())), None
+    )
     if med is None:
         raise NotFoundError("Medicine not found.")
     return med
@@ -165,7 +168,8 @@ async def doses_summary(
         if not per_day:
             continue
         first = max(window_start, local(med.created_at).date())
-        days = (end - first).days + 1
+        last = min(end, med.ends_on) if med.ends_on else end
+        days = (last - first).days + 1
         if days > 0:
             planned += per_day * days
             days_counted = max(days_counted, days)

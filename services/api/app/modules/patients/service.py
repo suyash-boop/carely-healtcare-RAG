@@ -84,7 +84,9 @@ def to_out(patient: Patient) -> PatientOnboardingOut:
         ],
         no_current_medicines=patient.no_current_medicines,
         medicines=[
-            MedicineIn(name=m.name, dose=m.dose, frequency=m.frequency) for m in patient.medicines
+            MedicineIn(name=m.name, dose=m.dose, frequency=m.frequency)
+            for m in patient.medicines
+            if m.medication_request_id is None
         ],
         smoking=patient.smoking,
         alcohol=patient.alcohol,
@@ -164,7 +166,9 @@ async def save_medicines(
     session: AsyncSession, patient: Patient, data: MedicinesIn
 ) -> PatientOnboardingOut:
     patient.no_current_medicines = data.no_current_medicines
-    patient.medicines = [
+    # Only the patient's own list is replaced; medicines a doctor prescribed stay.
+    prescribed = [m for m in patient.medicines if m.medication_request_id]
+    patient.medicines = prescribed + [
         MedicationStatement(name=m.name.strip(), dose=m.dose, frequency=m.frequency)
         for m in data.medicines
     ]

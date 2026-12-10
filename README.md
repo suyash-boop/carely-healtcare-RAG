@@ -53,7 +53,7 @@ setup differs, set `EXPO_PUBLIC_API_URL` (for example in `apps/mobile/.env`).
 | `pnpm infra:logs` | Follow API, worker and beat logs |
 | `pnpm api:test` | Run the API tests |
 | `pnpm api:lint` | Lint and format-check the Python code |
-| `pnpm api:seed` | Load sample data: four approved doctors with weekday hours, so visits can be booked |
+| `pnpm api:seed` | Load sample data: four approved doctors with weekday hours, a pharmacy catalogue of 37 generic medicines, and a lab admin account (`lab.admin@example.com`) |
 | `pnpm gen:api` | Regenerate the app's typed API client after changing the API |
 | `pnpm mobile` / `pnpm mobile:web` | Run the app (device or browser) |
 | `pnpm mobile:typecheck` / `pnpm mobile:lint` / `pnpm mobile:test` | Check and test the app's code |
@@ -72,6 +72,14 @@ The app's development start screen links to the **design system** screen (`/desi
 - Free times come from each doctor's weekly hours (set in doctor onboarding), shown in the hospital's timezone: `HOSPITAL_TIMEZONE`, default `Asia/Kolkata`. `HOSPITAL_NAME` is the clinic name the seed data uses.
 - Patients can book from 30 minutes ahead (`BOOKING_MIN_NOTICE_MINUTES`) up to 60 days ahead (`BOOKING_MAX_DAYS_AHEAD`).
 - Celery beat runs the reminder job every 5 minutes. It emails each visit once, when it's within 24 hours. A visit booked less than a day ahead gets only the confirmation.
+
+## Doctor side and clinical records
+
+- Sign in as a sample doctor (for example `rohan.mehta@example.com`) to see the queue, patients and schedule. A doctor can open a patient's records only once the patient has booked with them, and only after the doctor is verified.
+- Start a visit from the patient screen on the day it's booked. Notes save when you leave a field. **Notes** stay with the care team; the **diagnosis**, **advice**, vitals, prescription and tests are shown to the patient once you finish the visit, and they get an email (with no clinical details) saying the summary is ready.
+- Signed prescriptions join the patient's medicine list, so the home dose tracker includes them until their last day.
+- Lab results: the sample lab account (`lab.admin@example.com`) enters them with `GET /admin/lab/orders` and `POST /admin/lab/orders/{id}/result`. They wait in the ordering doctor's queue (high or low ones under **Urgent**) until marked as seen. A doctor can also type in a result from a report the patient brought.
+- Medicine photos: `POST /admin/pharmacy/medicines/{id}/images` (admin). Until a medicine has a photo, the app draws its pack (blister strip, bottle, inhaler and so on) in the medicine's colour.
 
 ## Adding a database change
 

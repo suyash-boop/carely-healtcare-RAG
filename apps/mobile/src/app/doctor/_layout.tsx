@@ -1,21 +1,13 @@
 import { Tabs } from 'expo-router';
 
+import { PillTabBar } from '@/components/navigation/pill-tab-bar';
 import { RequireRole } from '@/features/auth/guard';
-import { colors, fonts } from '@/theme/tokens';
 
-// Plain tab bar until the doctor screens are redesigned for phones in Phase 4.
+/** Doctor tabs: the same split pill bar as patients, with the copilot as the violet centre. */
 export default function DoctorLayout() {
   return (
     <RequireRole role="doctor">
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: colors.ink,
-          tabBarInactiveTintColor: colors.subtle,
-          tabBarLabelStyle: { fontFamily: fonts.medium },
-          tabBarIcon: () => null,
-        }}
-      >
+      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <PillTabBar {...props} />}>
         <Tabs.Screen name="queue" options={{ title: 'Queue' }} />
         <Tabs.Screen name="patients" options={{ title: 'Patients' }} />
         <Tabs.Screen name="copilot" options={{ title: 'Copilot' }} />

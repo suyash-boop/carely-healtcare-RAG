@@ -73,7 +73,7 @@ Phases are in dependency order. Each builds on the ones before it.
 
 ---
 
-## Phase 4: Doctor side and clinical records
+## Phase 4: Doctor side and clinical records (done)
 
 **Goal:** doctors can run their day from the app.
 
@@ -86,6 +86,8 @@ Phases are in dependency order. Each builds on the ones before it.
 - **Tables:** encounters, notes, vital signs, prescriptions, medication requests, lab orders, lab results, medicine catalogue, medicine images.
 
 **Done when:** a doctor sees a booked patient in the queue, opens them, records vitals, writes a prescription, and the patient sees it in their app.
+
+**As built:** a doctor sees a patient's records only after the patient books with them. Visit notes are fields on the encounter rather than a separate notes table: the private notes stay with the care team, and the diagnosis and advice reach the patient when the visit is finished. A prescription is created only by signing it, and each medicine also joins the patient's medicine list (with an end date) so the home dose tracker includes it. Lab tests come from a fixed list of 15 with typical adult ranges; results are flagged high or low against them. There's no lab staff role yet: an admin account enters results through the API, and those wait in the doctor's queue until marked as seen. "Assigned to me" is every item, since each item belongs to one doctor. Allergy warnings in the prescription writer match the allergy against the medicine's name and class; the full allergy and interaction check comes with the copilot in Phase 8. No real medicine photos are seeded: the app draws each pack until the pharmacy uploads a photo.
 
 ---
 
@@ -164,5 +166,5 @@ Phases are in dependency order. Each builds on the ones before it.
 
 - Which compliance rules apply (HIPAA, India's DPDP Act or GDPR), before Phase 2's consent screens are final.
 - Launch languages for Phase 7.
-- Where medicine images and drug data come from beyond the hospital's own catalogue (Phase 4).
+- Where medicine images and drug data come from beyond the hospital's own catalogue (open: the upload endpoint is ready, no source chosen).
 - The final care assistant character asset (Phase 1).

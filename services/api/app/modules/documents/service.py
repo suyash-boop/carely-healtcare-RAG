@@ -62,9 +62,15 @@ async def get_for(session: AsyncSession, user: User, document_id: uuid.UUID) -> 
     doc = await session.get(Document, document_id)
     if doc is None:
         raise NotFoundError("Document not found.")
-    if doc.owner_user_id != user.id and user.role != Role.ADMIN:
-        raise PermissionDeniedError("You can't open this document.")
-    return doc
+    if doc.owner_user_id == user.id or user.role == Role.ADMIN:
+        return doc
+    if user.role == Role.DOCTOR and doc.kind == "report":
+        # A patient's reports are open to doctors they've booked with.
+        from app.modules.clinical.service import user_in_care_of
+
+        if await user_in_care_of(session, user, doc.owner_user_id):
+            return doc
+    raise PermissionDeniedError("You can't open this document.")
 
 
 def stream(doc: Document) -> Iterator[bytes]:
