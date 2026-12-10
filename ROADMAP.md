@@ -1,0 +1,166 @@
+# Build Roadmap
+
+Companion to [TECH_STACK.md](TECH_STACK.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+
+**How each phase runs**
+
+1. **Design first.** Any new screen is designed on the prototype canvas and approved before it is built.
+2. **Schema as we go.** Each phase adds only the database tables it needs (Alembic migrations), FHIR-aligned.
+3. **Done means demoable.** Every phase ends with something you can run on a phone and try, plus tests for what it added.
+
+Phases are in dependency order. Each builds on the ones before it.
+
+---
+
+## Phase 0: Foundations
+
+**Goal:** the app and the API run locally and talk to each other.
+
+- Monorepo: `apps/mobile`, `services/api`, `services/worker`, `packages/agents`, `infra/`; git, pnpm and uv workspaces, linting and formatting.
+- Docker Compose: Postgres 16 with pgvector, Redis, RustFS (S3-compatible storage), Caddy.
+- FastAPI skeleton: settings, database session, Alembic, module layout (`router`, `schemas`, `service`, `repository`, `models`), error format, health endpoint.
+- Celery worker and beat wired to Redis.
+- Expo app skeleton: Expo Router, NativeWind, Inter, theme tokens, route groups for auth, onboarding, patient and doctor.
+- Typed API client generated from FastAPI's OpenAPI schema.
+- Seed command scaffold; sample data is added as its tables arrive (Phases 2 and 3).
+
+**Done when:** `docker compose up` plus `pnpm start` shows the app on a phone, calling the API's health endpoint.
+
+---
+
+## Phase 1: Design system in code
+
+**Goal:** the look from the prototype exists as reusable React Native components.
+
+- Tokens: colours, gradients, type scale, radii, shadows.
+- Custom icon set (duotone metric icons, thin navigation icons) in react-native-svg.
+- Care assistant character: the final asset (a rendered 3D image or an animated SVG) with its float animation.
+- Components: Button, IconButton, GlassCard, Card, Chip, TextField, OTP input, Stepper, Sheet, Avatar, Gauge, MetricTile, pill tab bar.
+- Background mesh gradient and frosted glass (expo-blur).
+- An in-app design screen showing every component, for review.
+
+**Done when:** the design screen matches the prototype on iPhone and Android, light mode, with reduce-motion respected.
+
+---
+
+## Phase 2: Sign-up, sign-in and onboarding
+
+**Goal:** patients and doctors can create accounts and complete their onboarding.
+
+- **Design:** welcome, sign-in, email code, choose role, all patient onboarding steps, all doctor onboarding steps, verification pending.
+- **Identity module:** Google ID-token check, email one-time codes through Resend (10-minute, single-use, rate-limited), access tokens and rotating refresh tokens, roles, secure token storage in the app.
+- **Patient onboarding:** about you, body, health history, allergies, current medicines, lifestyle, emergency contact, consent. Progress saved after each step.
+- **Doctor onboarding:** about you, specialty, registration and certificate upload, practice, availability, verification pending; admin-only endpoint to approve or reject.
+- **Tables:** users, sessions and refresh tokens, one-time codes, patients, conditions, allergies, medication statements, observations, consents, emergency contacts, practitioners, practitioner roles, specialties, documents.
+
+**Done when:** a new patient can sign up with Google or email and finish onboarding; a new doctor can sign up, reach "verification pending", and see the doctor home once approved.
+
+---
+
+## Phase 3: Appointments and the patient home
+
+**Goal:** patients can see their health at a glance and book, move and cancel visits.
+
+- **Design:** visits list, booking flow (specialty, doctor, date, slot), visit details, reschedule and cancel.
+- Doctor availability to bookable slots; booking, rescheduling, cancelling, with conflict checks.
+- Patient home on real data: greeting, health overview gauge and metric tiles, next visit.
+- Emails through Resend: booking confirmation, 24-hour reminder (Celery beat), changes.
+- **Tables:** departments, schedules, slots, appointments, notifications.
+
+**Done when:** a patient books a visit from the app, gets a confirmation email and a reminder, and can reschedule or cancel it.
+
+---
+
+## Phase 4: Doctor side and clinical records
+
+**Goal:** doctors can run their day from the app.
+
+- **Design:** the doctor screens redesigned for phones: triage queue, patient screen, prescription writer, lab orders, schedule.
+- Doctor queue: today's appointments and items needing a doctor, urgency tabs, "assigned to me".
+- Patient screen: profile with pinned allergy pill, vitals, conditions, medicines, labs, timeline.
+- Encounters and notes, vitals, prescriptions, lab orders and results.
+- Pharmacy catalogue with medicine images (object storage), generic name, strength, form, prescription or over the counter.
+- Patient side: medicines list, reports and uploaded documents, prescriptions.
+- **Tables:** encounters, notes, vital signs, prescriptions, medication requests, lab orders, lab results, medicine catalogue, medicine images.
+
+**Done when:** a doctor sees a booked patient in the queue, opens them, records vitals, writes a prescription, and the patient sees it in their app.
+
+---
+
+## Phase 5: Knowledge base and retrieval (RAG foundation)
+
+**Goal:** the hospital's knowledge is searchable with sources, and retrieval quality is measured.
+
+- Admin endpoints to upload guidelines, drug references and hospital documents.
+- Ingestion worker: object storage, Docling parsing, section-aware chunking, Presidio redaction for patient documents, Voyage embeddings, pgvector.
+- Hybrid retrieval: vector plus full-text search, rank fusion, Voyage rerank, results with source IDs.
+- Patient documents searchable only by that patient and their care team (row-level security).
+- Langfuse tracing; first evaluation question sets per collection.
+- **Tables:** knowledge collections, source documents, chunks with embeddings, ingestion jobs, evaluation sets and runs.
+
+**Done when:** uploading a guideline PDF makes it searchable within minutes, and retrieval scores are recorded for the evaluation set.
+
+---
+
+## Phase 6: Multi-agent care assistant
+
+**Goal:** patients can ask health questions and get personalized, cited, verified answers, and book through chat.
+
+- LangGraph graph: input guard and emergency rules, Triage/Router (Haiku), Patient Context, Medical Knowledge, answer synthesis (Sonnet), Safety/Verifier, Scheduling with a confirm step.
+- Rules: agents act as the user, no citation no claim, abstain rather than guess, emergencies bypass the LLM, actions wait for confirmation.
+- Medicine product cards from the pharmacy catalogue, filtered by the verifier against allergies, medicines and conditions, tagged "prescription needed" or "over the counter".
+- Streaming answers over SSE; chat UI with source cards, citation sheet, medicine cards, booking card, abstain and emergency screens.
+- Every answer audited: sources, verifier verdict, model, latency.
+- Red-flag test set (must reach 100% escalation) and faithfulness evaluation.
+- **Tables:** chat sessions, messages, answer sources, verifier results, feedback, audit events, LangGraph checkpoints.
+
+**Done when:** the chat prototype works for real: a question gets a streamed answer with sources, a red-flag message triggers the emergency screen, and a booking made in chat appears in Visits.
+
+---
+
+## Phase 7: Voice and regional languages
+
+**Goal:** patients can speak to the assistant and hear answers in their language.
+
+- Sarvam speech-to-text for the mic button and text-to-speech for read aloud, called through FastAPI.
+- Answers in the patient's preferred language; voice questions run through the same agents and safety rules.
+- App text translated for the launch languages.
+
+**Done when:** a patient asks a question by voice in Hindi (or another launch language) and hears a cited answer read back.
+
+---
+
+## Phase 8: Doctor copilot
+
+**Goal:** the AI saves doctors time without acting on its own.
+
+- Patient summary with citations (Opus for long histories).
+- Prescription safety checks: allergy and interaction conflicts flagged before signing.
+- AI escalations from patient chats appear in the doctor queue.
+- Drafts for doctors to sign off: replies to patients, discharge summaries, shift handover.
+
+**Done when:** a doctor opens a patient and sees a cited summary, writing a conflicting prescription shows the warning, and a patient escalation lands in the queue.
+
+---
+
+## Phase 9: Hardening and release
+
+**Goal:** safe, tested and installable.
+
+- Security review: row-level security, append-only audit log, rate limits, token rotation and revocation, secrets handling, PHI kept out of logs.
+- Accessibility pass: contrast, 44pt targets, screen-reader labels, large text sizes.
+- Performance: list virtualization, image caching, API query review.
+- Evaluation gates: red-flag escalation 100%, faithfulness above an agreed threshold.
+- Maestro end-to-end flows: sign-up, onboarding, booking, asking a question, emergency.
+- Deployment: Docker Compose on a server behind Caddy, database backups, EAS builds for Android and iOS.
+
+**Done when:** installable builds run against the deployed server and all end-to-end flows and evaluation gates pass.
+
+---
+
+## Open decisions to settle along the way
+
+- Which compliance rules apply (HIPAA, India's DPDP Act or GDPR), before Phase 2's consent screens are final.
+- Launch languages for Phase 7.
+- Where medicine images and drug data come from beyond the hospital's own catalogue (Phase 4).
+- The final care assistant character asset (Phase 1).

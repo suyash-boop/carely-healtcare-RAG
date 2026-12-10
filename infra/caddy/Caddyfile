@@ -1,0 +1,13 @@
+# Local development: plain HTTP on port 8080, forwarding to the API.
+# The mobile app on your phone talks to http://<your computer's LAN IP>:8080.
+#
+# In production, replace ":8080" with the API's domain (for example api.example.com)
+# and Caddy fetches and renews a TLS certificate automatically.
+{
+	admin off
+}
+
+:8080 {
+	encode gzip
+	reverse_proxy api:8000
+}

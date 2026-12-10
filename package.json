@@ -1,0 +1,19 @@
+{
+  "name": "healthcare-multi-agent-rag",
+  "private": true,
+  "packageManager": "pnpm@10.28.2",
+  "scripts": {
+    "infra:up": "docker compose up -d --build",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f api worker beat",
+    "api:migrate": "docker compose exec api alembic upgrade head",
+    "api:seed": "docker compose exec api python -m app.scripts.seed",
+    "api:test": "uv run --package api pytest services/api/tests",
+    "api:lint": "uv run ruff check . && uv run ruff format --check .",
+    "mobile": "pnpm --filter mobile start",
+    "mobile:web": "pnpm --filter mobile web",
+    "mobile:typecheck": "pnpm --filter mobile typecheck",
+    "mobile:lint": "pnpm --filter mobile lint",
+    "gen:api": "node scripts/gen-api.mjs"
+  }
+}
