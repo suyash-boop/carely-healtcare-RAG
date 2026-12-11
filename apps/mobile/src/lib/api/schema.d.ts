@@ -157,6 +157,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["get_preferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save Preferences */
+        patch: operations["save_preferences"];
+        trace?: never;
+    };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A copy of everything the app holds */
+        get: operations["export_my_data"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Account */
+        post: operations["close_account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patient/onboarding": {
         parameters: {
             query?: never;
@@ -456,6 +508,43 @@ export interface paths {
         get?: never;
         /** Save Doctor Availability */
         put: operations["save_doctor_availability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/profile/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Doctor Hours
+         * @description Weekly hours and slot length, any time (verified doctors included).
+         */
+        put: operations["update_doctor_hours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/profile/visit-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Visit Types */
+        put: operations["update_visit_types"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1126,6 +1215,23 @@ export interface paths {
         };
         /** Get Visit Summary */
         get: operations["get_visit_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/copilot/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage */
+        get: operations["usage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2072,6 +2178,14 @@ export interface components {
              */
             role: "patient" | "doctor";
         };
+        /**
+         * CloseIn
+         * @description Typed by the person, so an account isn't closed by a stray tap.
+         */
+        CloseIn: {
+            /** Confirm */
+            confirm: string;
+        };
         /** CollectionOut */
         CollectionOut: {
             /**
@@ -2193,6 +2307,16 @@ export interface components {
              * @enum {string}
              */
             code: "ok" | "no_key" | "limit" | "no_consent";
+        };
+        /**
+         * CopilotUsage
+         * @description The hospital's copilot spending today (shared by all doctors) and its cap.
+         */
+        CopilotUsage: {
+            /** Today Usd */
+            today_usd: number;
+            /** Daily Budget Usd */
+            daily_budget_usd: number;
         };
         /** DaySlots */
         DaySlots: {
@@ -3251,6 +3375,36 @@ export interface components {
             /** Consultation Types */
             consultation_types: ("in_person" | "video")[];
         };
+        /**
+         * Preferences
+         * @description Email choices. Patients see reminders and messages; doctors messages and alerts.
+         */
+        Preferences: {
+            /**
+             * Email Reminders
+             * @default true
+             */
+            email_reminders: boolean;
+            /**
+             * Email Messages
+             * @default true
+             */
+            email_messages: boolean;
+            /**
+             * Email Alerts
+             * @default true
+             */
+            email_alerts: boolean;
+        };
+        /** PreferencesIn */
+        PreferencesIn: {
+            /** Email Reminders */
+            email_reminders?: boolean | null;
+            /** Email Messages */
+            email_messages?: boolean | null;
+            /** Email Alerts */
+            email_alerts?: boolean | null;
+        };
         /** PrescriptionIn */
         PrescriptionIn: {
             /** Items */
@@ -3886,6 +4040,11 @@ export interface components {
             /** Lab Orders */
             lab_orders: components["schemas"]["LabOrderOut"][];
         };
+        /** VisitTypesIn */
+        VisitTypesIn: {
+            /** Consultation Types */
+            consultation_types: ("in_person" | "video")[];
+        };
         /** VitalsIn */
         VitalsIn: {
             /** Systolic */
@@ -4231,6 +4390,112 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+        };
+    };
+    save_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_my_data: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    close_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4760,6 +5025,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AvailabilityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorOnboardingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_doctor_hours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorOnboardingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_visit_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitTypesIn"];
             };
         };
         responses: {
@@ -5992,6 +6323,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotUsage"];
                 };
             };
         };

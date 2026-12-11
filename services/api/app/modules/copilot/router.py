@@ -26,6 +26,25 @@ router = APIRouter(prefix="/copilot", tags=["copilot"])
 DoctorUser = Annotated[User, Depends(require_role("doctor"))]
 
 
+class CopilotUsage(BaseModel):
+    """The hospital's copilot spending today (shared by all doctors) and its cap."""
+
+    today_usd: float
+    daily_budget_usd: float
+
+
+@router.get("/usage", response_model=CopilotUsage)
+async def usage(user: DoctorUser, session: DbSession) -> CopilotUsage:
+    from app.core.config import get_settings
+    from app.modules.assistant.service import spent_today
+
+    await doctor_for(session, user)
+    return CopilotUsage(
+        today_usd=round(await spent_today(session, "copilot"), 4),
+        daily_budget_usd=get_settings().copilot_daily_budget_usd,
+    )
+
+
 class Inbox(BaseModel):
     status: CopilotStatus
     escalations: list[EscalationOut]

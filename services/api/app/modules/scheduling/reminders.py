@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.timefmt import friendly_when
-from app.modules.identity.models import User
+from app.modules.identity.models import User, wants
 from app.modules.notifications.service import queue_appointment_reminder_email
 from app.modules.patients.models import Patient
 from app.modules.practitioners.models import Practitioner
@@ -19,7 +19,7 @@ async def send_due_reminders(session: AsyncSession, now: datetime | None = None)
     now = now or datetime.now(UTC)
     rows = (
         await session.execute(
-            select(Appointment, User.email, Practitioner.full_name)
+            select(Appointment, User, Practitioner.full_name)
             .join(Patient, Patient.id == Appointment.patient_id)
             .join(User, User.id == Patient.user_id)
             .join(Practitioner, Practitioner.id == Appointment.practitioner_id)
@@ -32,10 +32,11 @@ async def send_due_reminders(session: AsyncSession, now: datetime | None = None)
             .with_for_update(of=Appointment, skip_locked=True)
         )
     ).all()
-    for appt, email, doctor_name in rows:
-        appt.reminder_sent_at = now
-        queue_appointment_reminder_email(
-            email, doctor_name or "your doctor", friendly_when(appt.starts_at)
-        )
+    for appt, user, doctor_name in rows:
+        appt.reminder_sent_at = now  # marked either way, so turning it back on doesn't flood
+        if wants(user, "email_reminders"):
+            queue_appointment_reminder_email(
+                user.email, doctor_name or "your doctor", friendly_when(appt.starts_at)
+            )
     await session.commit()
     return len(rows)

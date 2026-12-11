@@ -31,7 +31,7 @@ function Unit({ children }: { children: string }) {
 export default function Body() {
   const { data } = usePatientOnboarding();
   const { t } = useTranslation(['onboarding', 'common']);
-  const { run, busy, error, progress } = usePatientStep('body');
+  const { run, busy, error, progress, editing } = usePatientStep('body');
   const schema = useMemo(
     () =>
       z.object({
@@ -68,6 +68,7 @@ export default function Body() {
       title={t('body.title')}
       subtitle={t('body.subtitle')}
       step={progress}
+      editing={editing}
       primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
       error={error}
     >

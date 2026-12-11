@@ -1,5 +1,5 @@
-import { SettingsScreen } from '@/features/settings/settings-screen';
+import { DoctorSettings } from '@/features/settings/doctor-settings';
 
-export default function DoctorSettings() {
-  return <SettingsScreen />;
+export default function DoctorSettingsScreen() {
+  return <DoctorSettings />;
 }

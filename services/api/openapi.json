@@ -381,6 +381,143 @@
         ]
       }
     },
+    "/me/preferences": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Get Preferences",
+        "operationId": "get_preferences",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Save Preferences",
+        "operationId": "save_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/me/export": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "A copy of everything the app holds",
+        "operationId": "export_my_data",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Export My Data"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/me/close": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Close Account",
+        "operationId": "close_account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/patient/onboarding": {
       "get": {
         "tags": [
@@ -1100,6 +1237,99 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AvailabilityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorOnboardingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/doctor/profile/hours": {
+      "put": {
+        "tags": [
+          "doctor onboarding"
+        ],
+        "summary": "Update Doctor Hours",
+        "description": "Weekly hours and slot length, any time (verified doctors included).",
+        "operationId": "update_doctor_hours",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorOnboardingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/doctor/profile/visit-types": {
+      "put": {
+        "tags": [
+          "doctor onboarding"
+        ],
+        "summary": "Update Visit Types",
+        "operationId": "update_visit_types",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitTypesIn"
               }
             }
           },
@@ -3096,6 +3326,32 @@
             }
           }
         }
+      }
+    },
+    "/copilot/usage": {
+      "get": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Usage",
+        "operationId": "usage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotUsage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/copilot/inbox": {
@@ -5676,6 +5932,20 @@
         ],
         "title": "ChooseRoleIn"
       },
+      "CloseIn": {
+        "properties": {
+          "confirm": {
+            "type": "string",
+            "title": "Confirm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "confirm"
+        ],
+        "title": "CloseIn",
+        "description": "Typed by the person, so an account isn't closed by a stray tap."
+      },
       "CollectionOut": {
         "properties": {
           "id": {
@@ -5944,6 +6214,25 @@
         ],
         "title": "CopilotStatus",
         "description": "Whether the copilot can help with this patient, and why not."
+      },
+      "CopilotUsage": {
+        "properties": {
+          "today_usd": {
+            "type": "number",
+            "title": "Today Usd"
+          },
+          "daily_budget_usd": {
+            "type": "number",
+            "title": "Daily Budget Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today_usd",
+          "daily_budget_usd"
+        ],
+        "title": "CopilotUsage",
+        "description": "The hospital's copilot spending today (shared by all doctors) and its cap."
       },
       "DaySlots": {
         "properties": {
@@ -9371,6 +9660,67 @@
         ],
         "title": "PracticeIn"
       },
+      "Preferences": {
+        "properties": {
+          "email_reminders": {
+            "type": "boolean",
+            "title": "Email Reminders",
+            "default": true
+          },
+          "email_messages": {
+            "type": "boolean",
+            "title": "Email Messages",
+            "default": true
+          },
+          "email_alerts": {
+            "type": "boolean",
+            "title": "Email Alerts",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "Preferences",
+        "description": "Email choices. Patients see reminders and messages; doctors messages and alerts."
+      },
+      "PreferencesIn": {
+        "properties": {
+          "email_reminders": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Reminders"
+          },
+          "email_messages": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Messages"
+          },
+          "email_alerts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Alerts"
+          }
+        },
+        "type": "object",
+        "title": "PreferencesIn"
+      },
       "PrescriptionIn": {
         "properties": {
           "items": {
@@ -11111,6 +11461,28 @@
           "lab_orders"
         ],
         "title": "VisitSummary"
+      },
+      "VisitTypesIn": {
+        "properties": {
+          "consultation_types": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "in_person",
+                "video"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Consultation Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consultation_types"
+        ],
+        "title": "VisitTypesIn"
       },
       "VitalsIn": {
         "properties": {

@@ -35,7 +35,7 @@ export default function Allergies() {
 
 function AllergiesForm({ data }: { data: PatientOnboarding }) {
   const { t } = useTranslation(['onboarding', 'common']);
-  const { run, busy, error, setError, progress } = usePatientStep('allergies');
+  const { run, busy, error, setError, progress, editing } = usePatientStep('allergies');
   const [none, setNone] = useState(data.no_known_allergies);
   const [items, setItems] = useState<Allergy[]>(data.allergies);
   const [customCategory, setCustomCategory] = useState<Category>('medicine');
@@ -66,6 +66,7 @@ function AllergiesForm({ data }: { data: PatientOnboarding }) {
       title={t('allergies.title')}
       subtitle={t('allergies.subtitle')}
       step={progress}
+      editing={editing}
       primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
       error={error}
     >

@@ -25,7 +25,7 @@ export default function Medicines() {
 
 function MedicinesForm({ data }: { data: PatientOnboarding }) {
   const { t } = useTranslation(['onboarding', 'common']);
-  const { run, busy, error, setError, progress } = usePatientStep('medicines');
+  const { run, busy, error, setError, progress, editing } = usePatientStep('medicines');
   const howOften = savedInEnglish(en.frequency, (k) => t(`frequency.${k}`));
   const [none, setNone] = useState(data.no_current_medicines);
   const [items, setItems] = useState<Medicine[]>(data.medicines);
@@ -59,6 +59,7 @@ function MedicinesForm({ data }: { data: PatientOnboarding }) {
       title={t('medicines.title')}
       subtitle={t('medicines.subtitle')}
       step={progress}
+      editing={editing}
       primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
       error={error}
     >

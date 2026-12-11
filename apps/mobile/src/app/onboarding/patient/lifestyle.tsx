@@ -17,7 +17,7 @@ export default function LifestyleStep() {
 
 function LifestyleForm({ data }: { data: PatientOnboarding }) {
   const { t } = useTranslation(['onboarding', 'common']);
-  const { run, skip, busy, error, progress } = usePatientStep('lifestyle');
+  const { run, skip, busy, error, progress, editing } = usePatientStep('lifestyle');
   const [answers, setAnswers] = useState<Lifestyle>({
     smoking: data.smoking as Lifestyle['smoking'],
     alcohol: data.alcohol as Lifestyle['alcohol'],
@@ -29,6 +29,7 @@ function LifestyleForm({ data }: { data: PatientOnboarding }) {
       title={t('lifestyle.title')}
       subtitle={t('lifestyle.subtitle')}
       step={progress}
+      editing={editing}
       primary={{ title: t('common:continue'), onPress: () => run(() => api.PUT('/patient/onboarding/lifestyle', { body: answers })), loading: busy }}
       secondary={{ title: t('skipForNow'), onPress: skip }}
       error={error}

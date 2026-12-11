@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -37,9 +37,15 @@ export function usePatientOnboarding(options: { enabled?: boolean } = {}) {
 
 type Result = { data?: PatientOnboarding; error?: unknown };
 
-/** Saves one step, stores the new progress and moves to the next step. */
+/**
+ * Saves one step, stores the new progress and moves to the next step.
+ * Opened with `?edit=1` (from Settings), it goes back after saving instead, and the screen
+ * shows no progress or skip (pass `editing` to FormScreen).
+ */
 export function usePatientStep(step: PatientStepKey) {
   const { t } = useTranslation('onboarding');
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const editing = edit === '1';
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,12 +64,15 @@ export function usePatientStep(step: PatientStepKey) {
         }
         queryClient.setQueryData(PATIENT_ONBOARDING_KEY, data);
         if (after) await after(data);
-        else router.push(PATIENT_STEPS[index + 1]?.route ?? '/onboarding/patient/consent');
+        else if (editing) {
+          if (router.canGoBack()) router.back();
+          else router.replace('/patient/settings');
+        } else router.push(PATIENT_STEPS[index + 1]?.route ?? '/onboarding/patient/consent');
       } finally {
         setBusy(false);
       }
     },
-    [index, queryClient, t],
+    [editing, index, queryClient, t],
   );
 
   const skip = useCallback(
@@ -80,6 +89,7 @@ export function usePatientStep(step: PatientStepKey) {
     busy,
     error,
     setError,
-    progress: { current: index + 1, total: PATIENT_STEPS.length, label: t(`steps.${meta.key}`) },
+    editing,
+    progress: editing ? undefined : { current: index + 1, total: PATIENT_STEPS.length, label: t(`steps.${meta.key}`) },
   };
 }

@@ -244,3 +244,21 @@ async def list_one(session: AsyncSession, practitioner_id: uuid.UUID) -> DoctorR
         verification_status=p.verification_status,
         submitted_at=p.submitted_at,
     )
+
+
+async def update_schedule(
+    session: AsyncSession, p: Practitioner, data: AvailabilityIn
+) -> DoctorOnboardingOut:
+    """Hours and slot length, for approved doctors too. Visits already booked stay."""
+    p.weekly_hours = [h.model_dump() for h in data.weekly_hours]
+    p.slot_minutes = data.slot_minutes
+    await session.commit()
+    return to_out(p)
+
+
+async def update_visit_types(
+    session: AsyncSession, p: Practitioner, types: list[str]
+) -> DoctorOnboardingOut:
+    p.consultation_types = list(dict.fromkeys(types))
+    await session.commit()
+    return to_out(p)

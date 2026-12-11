@@ -26,6 +26,7 @@ import { MAX_SECONDS, useReadAloud, useVoiceQuestion, type VoiceState } from '@/
 import { usePatientHome } from '@/features/visits/api';
 import { ErrorNote } from '@/features/visits/components';
 import { dateLocale } from '@/lib/i18n';
+import { useDevicePreference } from '@/lib/preferences';
 import { colors, fonts, gradients, shadows } from '@/theme/tokens';
 
 const SUGGESTIONS: { icon: IconName; key: 'cholesterol' | 'sideEffects' | 'book' | 'visiting'; tint: string; ink: string }[] = [
@@ -65,11 +66,16 @@ export default function AssistantScreen() {
     });
   });
 
+  // Settings can ask for every answer to be read out, typed questions included.
+  const readAloudAll = useDevicePreference('readAloud');
+
   const submit = (text = draft) => {
     if (!text.trim() || busy || unavailable) return;
     setDraft('');
     speech.stop();
-    void chat.send(text);
+    void chat.send(text).then((reply) => {
+      if (reply && readAloudAll && voiceOn) void speech.play(reply);
+    });
   };
 
   return (

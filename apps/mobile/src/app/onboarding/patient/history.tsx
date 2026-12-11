@@ -21,7 +21,7 @@ export default function History() {
 
 function HistoryForm({ initial }: { initial: Condition[] }) {
   const { t } = useTranslation(['onboarding', 'common']);
-  const { run, skip, busy, error, progress } = usePatientStep('history');
+  const { run, skip, busy, error, progress, editing } = usePatientStep('history');
   const [items, setItems] = useState<Condition[]>(initial);
   const common = savedInEnglish(en.conditions, (k) => t(`conditions.${k}`));
 
@@ -40,6 +40,7 @@ function HistoryForm({ initial }: { initial: Condition[] }) {
       title={t('history.title')}
       subtitle={t('history.subtitle')}
       step={progress}
+      editing={editing}
       primary={{ title: items.length ? t('common:continue') : t('history.noneOfThese'), onPress: submit, loading: busy }}
       secondary={{ title: t('skipForNow'), onPress: skip }}
       error={error}

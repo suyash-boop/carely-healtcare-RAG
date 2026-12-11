@@ -2,6 +2,7 @@ import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
 
 from app.modules.identity.deps import CurrentUser, DbSession, require_role
 from app.modules.identity.models import User
@@ -85,6 +86,27 @@ async def availability(
     body: AvailabilityIn, p: DoctorRow, session: DbSession
 ) -> DoctorOnboardingOut:
     return await service.save_availability(session, p, body)
+
+
+class VisitTypesIn(BaseModel):
+    consultation_types: list[Literal["in_person", "video"]] = Field(min_length=1, max_length=2)
+
+
+@router.put("/doctor/profile/hours", response_model=DoctorOnboardingOut, name="update_doctor_hours")
+async def update_hours(
+    body: AvailabilityIn, p: DoctorRow, session: DbSession
+) -> DoctorOnboardingOut:
+    """Weekly hours and slot length, any time (verified doctors included)."""
+    return await service.update_schedule(session, p, body)
+
+
+@router.put(
+    "/doctor/profile/visit-types", response_model=DoctorOnboardingOut, name="update_visit_types"
+)
+async def update_visit_types(
+    body: VisitTypesIn, p: DoctorRow, session: DbSession
+) -> DoctorOnboardingOut:
+    return await service.update_visit_types(session, p, body.consultation_types)
 
 
 @router.post(

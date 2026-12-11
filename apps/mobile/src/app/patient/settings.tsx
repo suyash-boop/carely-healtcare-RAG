@@ -1,5 +1,5 @@
-import { SettingsScreen } from '@/features/settings/settings-screen';
+import { PatientSettings } from '@/features/settings/patient-settings';
 
-export default function PatientSettings() {
-  return <SettingsScreen withPillBar />;
+export default function PatientSettingsScreen() {
+  return <PatientSettings />;
 }

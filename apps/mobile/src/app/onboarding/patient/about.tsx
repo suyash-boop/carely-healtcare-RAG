@@ -44,7 +44,7 @@ export default function About() {
   const { data } = usePatientOnboarding();
   const { signOut } = useAuth();
   const { t } = useTranslation(['onboarding', 'common']);
-  const { run, busy, error, progress } = usePatientStep('about');
+  const { run, busy, error, progress, editing } = usePatientStep('about');
   const schema = useMemo(
     () =>
       z.object({
@@ -91,6 +91,7 @@ export default function About() {
       title={t('about.title')}
       subtitle={t('about.subtitle')}
       step={progress}
+      editing={editing}
       primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
       secondary={{ title: t('signOut'), onPress: signOut }}
       error={error}

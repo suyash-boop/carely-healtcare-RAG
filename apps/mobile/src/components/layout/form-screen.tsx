@@ -26,6 +26,11 @@ type Props = {
   showBack?: boolean;
   /** Extra content in the header's right side (e.g. sign out). */
   headerRight?: ReactNode;
+  /**
+   * Opened from Settings to change one answer: no progress or skip, a back button,
+   * and the main button says "Save".
+   */
+  editing?: boolean;
 };
 
 /**
@@ -42,6 +47,7 @@ export function FormScreen({
   error,
   showBack = true,
   headerRight,
+  editing = false,
 }: Props) {
   const { t } = useTranslation('common', { i18n });
   const insets = useSafeAreaInsets();
@@ -53,8 +59,8 @@ export function FormScreen({
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 20, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
-            {showBack ? <IconButton icon="back" label={t('back')} size={44} onPress={back} /> : null}
-            <View style={{ flex: 1 }}>{step ? <Stepper current={step.current} total={step.total} label={step.label} /> : null}</View>
+            {showBack || editing ? <IconButton icon="back" label={t('back')} size={44} onPress={back} /> : null}
+            <View style={{ flex: 1 }}>{step && !editing ? <Stepper current={step.current} total={step.total} label={step.label} /> : null}</View>
             {headerRight}
           </View>
         </View>
@@ -89,13 +95,13 @@ export function FormScreen({
             </View>
           ) : null}
           <Button
-            title={primary.title}
+            title={editing ? t('save') : primary.title}
             onPress={primary.onPress}
             loading={primary.loading}
             disabled={primary.disabled}
             fullWidth
           />
-          {secondary ? (
+          {secondary && !editing ? (
             <PressableScale
               onPress={secondary.onPress}
               accessibilityRole="button"

@@ -96,3 +96,26 @@ def visit_summary(doctor: str, medicines: int, tests: int) -> tuple[str, str, st
     )
     text = f"{doctor} has finished your visit notes{extra}.\n{see}"
     return subject, html, text
+
+
+def new_message(sender: str) -> tuple[str, str, str]:
+    # No message text in the email: health details stay in the app.
+    subject = f"New message from {sender}"
+    line = f"{escape(sender)} sent you a message. Open the app to read and reply."
+    html = _WRAP.format(body=_H1.format("You have a new message") + f"<p>{line}</p>")
+    text = f"{sender} sent you a message. Open the app to read and reply."
+    return subject, html, text
+
+
+def patient_alert(kind: str) -> tuple[str, str, str]:
+    subject = (
+        "A patient's chat needs you" if kind != "emergency" else "Emergency in a patient's chat"
+    )
+    line = (
+        "The care assistant flagged a possible emergency in a patient's chat."
+        if kind == "emergency"
+        else "A patient asked the care assistant to speak to you."
+    )
+    rest = "Open the copilot tab in the app to see it."
+    html = _WRAP.format(body=_H1.format(escape(subject)) + f"<p>{line}</p><p>{rest}</p>")
+    return subject, html, f"{line} {rest}"

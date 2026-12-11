@@ -19,7 +19,7 @@ type Form = { name: string; relationship: string; phone: string };
 export default function EmergencyContact() {
   const { t } = useTranslation(['onboarding', 'common']);
   const { data } = usePatientOnboarding();
-  const { run, skip, busy, error, progress } = usePatientStep('emergency_contact');
+  const { run, skip, busy, error, progress, editing } = usePatientStep('emergency_contact');
   // The relationship is saved in English; the chips show it in the screen's language.
   const relationships = savedInEnglish(en.relationships, (k) => t(`relationships.${k}`));
   const schema = useMemo(
@@ -50,6 +50,7 @@ export default function EmergencyContact() {
       title={t('emergency.title')}
       subtitle={t('emergency.subtitle')}
       step={progress}
+      editing={editing}
       primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
       secondary={{ title: t('skipForNow'), onPress: skip }}
       error={error}

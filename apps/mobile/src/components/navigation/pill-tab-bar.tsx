@@ -29,7 +29,7 @@ const ICONS: Record<string, { icon: IconName; active?: IconName }> = {
 export const PILL_TAB_BAR_SPACE = 110;
 
 /**
- * Split pill navigation from the design: two white pills with a raised violet assistant
+ * Split pill navigation from the design: two dark pills with a raised violet assistant
  * button between them. The route named "assistant" (patients) or "copilot" (doctors) becomes
  * the centre button: violet, because it's the AI.
  */
@@ -65,13 +65,13 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBa
           borderRadius: 26,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: focused ? colors.ink : 'transparent',
+          backgroundColor: focused ? '#FFFFFF' : 'transparent',
         }}
       >
         <Icon
           name={focused ? (icons.active ?? icons.icon) : icons.icon}
           size={21}
-          color={focused ? '#FFFFFF' : colors.ink}
+          color={focused ? colors.ink : 'rgba(255,255,255,0.72)'}
           strokeWidth={focused ? 2 : 1.8}
         />
       </PressableScale>
@@ -85,8 +85,14 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBa
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.94)',
-    ...shadows.soft,
+    backgroundColor: 'rgba(19,26,43,0.94)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    shadowColor: '#0B1020',
+    shadowOpacity: 0.28,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 12,
   };
 
   const centre = centreIndex === -1 ? undefined : routes[centreIndex];
@@ -121,7 +127,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBa
               borderRadius: 34,
               borderWidth: 4,
               borderColor: 'rgba(255,255,255,0.95)',
-              backgroundColor: '#9C8DF8',
+              backgroundColor: colors.violet,
               alignItems: 'center',
               justifyContent: 'center',
             },

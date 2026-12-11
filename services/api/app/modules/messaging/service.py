@@ -16,7 +16,7 @@ from app.core.errors import AppError, NotFoundError, PermissionDeniedError
 from app.core.timefmt import date_label, local, time_label, today, when_label
 from app.modules.audit.service import record
 from app.modules.clinical.service import CARE_STATUSES, doctor_for, full_name, in_care
-from app.modules.identity.models import User
+from app.modules.identity.models import User, wants
 from app.modules.messaging.models import MessageThread, ThreadMessage
 from app.modules.messaging.schemas import (
     Contact,
@@ -26,6 +26,7 @@ from app.modules.messaging.schemas import (
     ThreadDetail,
     ThreadOut,
 )
+from app.modules.notifications.service import queue_new_message_email
 from app.modules.patients.models import Patient
 from app.modules.patients.service import get_or_create_patient
 from app.modules.practitioners.models import Practitioner
@@ -273,6 +274,15 @@ async def send(session: AsyncSession, user: User, thread_id: uuid.UUID, data: Se
     if not body:
         raise AppError("Write a message first.")
     now = _now()
+    # Email the other person once per unread conversation, not for every message.
+    other_read = t.doctor_read_at if v.side == "patient" else t.patient_read_at
+    already_waiting = (
+        t.last_sender == v.side
+        and t.last_message_at is not None
+        and (other_read is None or other_read < t.last_message_at)
+    )
+    if not already_waiting:
+        await _email_other_side(session, t, v)
     m = ThreadMessage(
         thread_id=t.id,
         sender=v.side,
@@ -299,3 +309,17 @@ async def send(session: AsyncSession, user: User, thread_id: uuid.UUID, data: Se
     await session.commit()
     await session.refresh(m)
     return _message_out(m, v)
+
+
+async def _email_other_side(session: AsyncSession, t: MessageThread, v: Viewer) -> None:
+    if v.side == "patient":
+        doc = await session.get(Practitioner, t.practitioner_id)
+        to = await session.get(User, doc.user_id) if doc else None
+        patient = v.patient
+        sender = full_name(patient) if patient else "A patient"
+    else:
+        p = await session.get(Patient, t.patient_id)
+        to = await session.get(User, p.user_id) if p else None
+        sender = (v.doctor.full_name if v.doctor else None) or "Your doctor"
+    if to is not None and to.is_active and wants(to, "email_messages"):
+        queue_new_message_email(to.email, sender)

@@ -39,3 +39,11 @@ def queue_doctor_rejected_email(to: str, name: str, reason: str) -> None:
 
 def queue_visit_summary_email(to: str, doctor: str, medicines: int, tests: int) -> None:
     _enqueue(to, *templates.visit_summary(doctor, medicines, tests))
+
+
+def queue_new_message_email(to: str, sender: str) -> None:
+    _enqueue(to, *templates.new_message(sender))
+
+
+def queue_patient_alert_email(to: str, kind: str) -> None:
+    _enqueue(to, *templates.patient_alert(kind))

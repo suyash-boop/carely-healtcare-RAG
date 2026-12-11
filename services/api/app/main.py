@@ -14,6 +14,7 @@ from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.redis import close_redis
 from app.core.storage import ensure_bucket
+from app.modules.account.router import router as account_router
 from app.modules.assistant.admin import router as assistant_admin_router
 from app.modules.assistant.router import router as assistant_router
 from app.modules.clinical.router import doctor_router as clinical_doctor_router
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(health_router)
     app.include_router(identity_router)
+    app.include_router(account_router)
     app.include_router(patients_router)
     app.include_router(practitioners_router)
     app.include_router(documents_router)

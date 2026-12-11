@@ -1,5 +1,6 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, View } from 'react-native';
 
 import { Icon } from '@/components/icons/icon';
@@ -31,10 +32,61 @@ import {
 } from '@/features/clinical/components';
 import { bpLabel, fileSize } from '@/features/clinical/format';
 import { ResultSheet } from '@/features/clinical/sheets';
-import { CopilotSummaryCard } from '@/features/copilot/components';
+import { isUnavailable, useMakeSummary, usePatientSummary } from '@/features/copilot/api';
+import { CopilotMark, CopilotSummaryCard, ThinkingDots } from '@/features/copilot/components';
 import { EmptyNote, ErrorNote, whenLabel12h } from '@/features/visits/components';
 import { to12h } from '@/features/visits/format';
-import { colors } from '@/theme/tokens';
+import { useDevicePreference } from '@/lib/preferences';
+import { colors, shadows } from '@/theme/tokens';
+
+/**
+ * The copilot summary card. With "Summarise patients when I open them" on in Settings, asks for
+ * a summary straight away when there's no up-to-date one and the copilot can be used.
+ */
+function CopilotSummary({ patientId }: { patientId: string }) {
+  const auto = useDevicePreference('autoSummary');
+  const state = usePatientSummary(patientId);
+  const { mutate, isPending, error } = useMakeSummary(patientId);
+  const asked = useRef(false);
+
+  useEffect(() => {
+    if (!auto || asked.current || !state.data) return;
+    const { status, summary } = state.data;
+    if (!status.available || (summary && !summary.stale)) return;
+    asked.current = true;
+    mutate();
+  }, [auto, state.data, mutate]);
+
+  if (isPending) return <AutoSummaryWorking />;
+  return (
+    <>
+      {error && !isUnavailable(error) ? <ErrorNote message={error.message} /> : null}
+      <CopilotSummaryCard patientId={patientId} />
+    </>
+  );
+}
+
+function AutoSummaryWorking() {
+  return (
+    <View style={[{ backgroundColor: '#FFFFFF', borderRadius: 26 }, shadows.soft]}>
+      <LinearGradient
+        colors={['#EFEBFF', 'rgba(255,255,255,0)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 26 }}
+      >
+        <CopilotMark size={34} />
+        <View style={{ flex: 1, gap: 4 }} accessibilityLiveRegion="polite">
+          <Text variant="subheading" color={colors['violet-deep']}>
+            Summarising this patient
+          </Text>
+          <Text variant="caption">This takes about 15 seconds</Text>
+        </View>
+        <ThinkingDots />
+      </LinearGradient>
+    </View>
+  );
+}
 
 const READING_LABEL: Record<string, (v: number, v2: number | null | undefined) => string> = {
   blood_pressure: (v, v2) => `${v}/${v2 ?? '?'} mmHg`,
@@ -114,7 +166,7 @@ export default function PatientScreen() {
         <Chip label={`Next visit ${whenLabel12h(c.next_visit_label)}`} tone="week" dot size="md" />
       ) : null}
 
-      <CopilotSummaryCard patientId={c.patient.id} />
+      <CopilotSummary patientId={c.patient.id} />
 
       <Section title="Vitals" icon="pulse">
         {c.vitals[0] ? (

@@ -3,7 +3,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, func
-from sqlalchemy.dialects.postgresql import CITEXT, UUID
+from sqlalchemy.dialects.postgresql import CITEXT, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, Timestamps, UUIDPrimaryKey
@@ -24,6 +24,19 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     role: Mapped[str | None] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Email choices from Settings; a missing key means the default (on).
+    preferences: Mapped[dict] = mapped_column(
+        JSONB, default=dict, server_default="{}", nullable=False
+    )
+    # Set when the person closes their account; it can't be signed in to after that.
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+EMAIL_PREFERENCES = ("email_reminders", "email_messages", "email_alerts")
+
+
+def wants(user: User, preference: str) -> bool:
+    return bool((user.preferences or {}).get(preference, True))
 
 
 class RefreshToken(UUIDPrimaryKey, Base):

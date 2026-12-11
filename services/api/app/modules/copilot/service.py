@@ -45,6 +45,7 @@ from app.modules.copilot.models import (
     CopilotSummary,
     DraftKind,
     Escalation,
+    EscalationKind,
     PrescriptionCheck,
 )
 from app.modules.copilot.schemas import (
@@ -63,10 +64,11 @@ from app.modules.copilot.schemas import (
     TextDraftOut,
     VisitDraftOut,
 )
-from app.modules.identity.models import User
+from app.modules.identity.models import User, wants
 from app.modules.knowledge.retrieval import Scope, public_collections, retrieve
 from app.modules.messaging import service as messaging
 from app.modules.messaging.models import MessageThread
+from app.modules.notifications.service import queue_patient_alert_email
 from app.modules.patients.models import Patient
 from app.modules.pharmacy.models import Medicine
 from app.modules.practitioners.models import Practitioner, VerificationStatus
@@ -681,6 +683,10 @@ async def escalate(
         )
     )
     if dup is None or chat_session_id is None:
+        if kind in (EscalationKind.EMERGENCY, EscalationKind.ASKED_DOCTOR):
+            to = await session.get(User, doctor.user_id)
+            if to is not None and to.is_active and wants(to, "email_alerts"):
+                queue_patient_alert_email(to.email, kind)
         session.add(
             Escalation(
                 patient_id=patient.id,
