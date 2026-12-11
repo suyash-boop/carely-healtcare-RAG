@@ -140,7 +140,7 @@ Phases are in dependency order. Each builds on the ones before it.
 
 ---
 
-## Phase 8: Doctor copilot
+## Phase 8: Doctor copilot (done)
 
 **Goal:** the AI saves doctors time without acting on its own.
 
@@ -150,6 +150,8 @@ Phases are in dependency order. Each builds on the ones before it.
 - Drafts for doctors to sign off: replies to patients, discharge summaries, shift handover.
 
 **Done when:** a doctor opens a patient and sees a cited summary, writing a conflicting prescription shows the warning, and a patient escalation lands in the queue.
+
+**As built:** a `copilot` module (summaries, prescription checks, drafts, alerts) and a `messaging` module (one thread per patient and doctor in their care). Interaction and allergy checks come from Claude reading the patient's records and the hospital's drug documents, not from a hand-written rules table; the Phase 4 allergy name match stays underneath. Summaries are structured (headline, sections, watch-outs), every point cites a record, and a Sonnet checker removes points the records don't back up; watch-outs may draw a reasoned inference from the facts they cite. Sonnet 5.5 does the work, Opus 5.5 only summarises long histories. The copilot uses the patients' existing consent for AI use of their records (wording widened, and the switch is now in Settings); without it, doctors see the records but no AI help. Signing past a serious warning needs an explicit go-ahead, and a check only counts for the exact medicines it checked. Alerts are made from the patient's chat: emergencies, unanswered questions and requests for a person; they go to the doctor last seen, else the next booked one. Patient–doctor messaging was added in this phase, with AI reply drafts the doctor edits; it refreshes by polling, and push notifications come later. The copilot has its own daily spending cap. While building it, the assistant was fixed so the emergency rules run even after the daily Claude budget is spent. Tried with real calls: a summary of a short history took about 15 seconds and 1.7 US cents, the check of an amoxicillin prescription for a patient with penicillin anaphylaxis raised a serious allergy warning with sources (0.6 cents), and a reply draft and a handover cost under a cent each.
 
 ---
 

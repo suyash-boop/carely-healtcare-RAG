@@ -95,6 +95,25 @@ TEXTS: dict[str, dict[str, str]] = {
         "en": "{doctor} ({specialty}) is free on {when}, for {kind}. Shall I book it?",
         "hi": "{doctor} ({specialty}) {when} को खाली हैं, {kind} के लिए। क्या मैं यह समय बुक कर दूँ?",
     },
+    "asked_doctor": {
+        "en": (
+            "I've let {doctor} know you'd like to talk to them. You can also send them a "
+            "message here, and they'll reply when they can. If it's urgent, call 108 or 112."
+        ),
+        "hi": (
+            "मैंने {doctor} को बता दिया है कि आप उनसे बात करना चाहते हैं। आप यहाँ उन्हें संदेश भी भेज "
+            "सकते हैं, वे समय मिलते ही जवाब देंगे। अगर बात ज़रूरी है, तो 108 या 112 पर कॉल करें।"
+        ),
+    },
+    "no_doctor": {
+        "en": (
+            "You don't have a doctor at this hospital yet. Book a visit, and you'll be able to "
+            "message your doctor afterwards."
+        ),
+        "hi": (
+            "इस अस्पताल में अभी आपका कोई डॉक्टर नहीं है। मुलाक़ात बुक करें, फिर आप अपने डॉक्टर को संदेश भेज पाएँगे।"
+        ),
+    },
     "in_person": {"en": "an in-person visit", "hi": "अस्पताल में मुलाक़ात"},
     "video": {"en": "a video call", "hi": "वीडियो कॉल"},
     "no_times": {

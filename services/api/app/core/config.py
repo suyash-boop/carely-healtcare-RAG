@@ -83,6 +83,13 @@ class Settings(BaseSettings):
     # Hard stop on spending: the assistant pauses for the day once Claude calls (estimated
     # from the token counts Claude returns) reach this many US dollars.
     claude_daily_budget_usd: float = 1.0
+    # Doctor copilot: Sonnet for most work, Opus for summaries of long histories.
+    copilot_model: str = "claude-sonnet-5-5"
+    copilot_long_model: str = "claude-opus-5-5"
+    copilot_effort: str = "medium"
+    # A history whose records run longer than this (characters) counts as long.
+    copilot_long_chars: int = 12_000
+    copilot_daily_budget_usd: float = 2.0
     # A source must score at least this with the reranker to be given to the answer writer.
     min_source_score: float = 0.25
 

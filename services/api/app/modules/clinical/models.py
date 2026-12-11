@@ -86,6 +86,12 @@ class Prescription(UUIDPrimaryKey, Timestamps, Base):
     encounter_id: Mapped[uuid.UUID | None] = _fk("encounters", nullable=True)
     signed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     note: Mapped[str | None] = mapped_column(String(500))
+    # The copilot's check of this prescription, and whether the doctor signed past its
+    # serious warnings.
+    check_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    warnings_acknowledged: Mapped[bool] = mapped_column(
+        default=False, server_default="false", nullable=False
+    )
 
     items: Mapped[list["MedicationRequest"]] = relationship(
         cascade="all, delete-orphan", order_by="MedicationRequest.position", lazy="selectin"

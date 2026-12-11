@@ -121,6 +121,10 @@ class LlmUsage(UUIDPrimaryKey, Timestamps, Base):
         UUID(as_uuid=True), ForeignKey("chat_messages.id", ondelete="SET NULL"), index=True
     )
     step: Mapped[str] = mapped_column(String(20), nullable=False)  # route, answer, verify
+    # assistant (patients' chat) or copilot (doctors' tools): each has its own daily cap.
+    feature: Mapped[str] = mapped_column(
+        String(20), default="assistant", server_default="assistant", nullable=False, index=True
+    )
     model: Mapped[str] = mapped_column(String(60), nullable=False)
     input_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

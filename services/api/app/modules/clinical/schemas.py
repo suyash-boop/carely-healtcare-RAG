@@ -326,6 +326,10 @@ class PrescriptionItemIn(BaseModel):
 class PrescriptionIn(BaseModel):
     items: list[PrescriptionItemIn] = Field(min_length=1, max_length=15)
     note: str | None = Field(default=None, max_length=500)
+    # The copilot's check of exactly these items, and the doctor's go-ahead past any
+    # serious warnings it raised.
+    check_id: uuid.UUID | None = None
+    acknowledged: bool = False
 
 
 class LabOrderIn(BaseModel):

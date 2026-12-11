@@ -51,6 +51,9 @@ class Spending(BaseModel):
     daily_budget_usd: float
     answers_today: int
     configured: bool
+    # The doctor copilot, capped separately.
+    copilot_today_usd: float = 0.0
+    copilot_daily_budget_usd: float = 0.0
 
 
 @router.get("/spending", response_model=Spending, name="assistant_spending")
@@ -58,24 +61,26 @@ async def spending(_: AdminUser, session: DbSession) -> Spending:
     today = datetime.combine(datetime.now(UTC).date(), time.min, tzinfo=UTC)
     week = today - timedelta(days=6)
 
-    async def total(since: datetime) -> float:
-        value = await session.scalar(
-            select(func.coalesce(func.sum(LlmUsage.cost_usd), 0.0)).where(
-                LlmUsage.created_at >= since
-            )
+    async def total(since: datetime, feature: str | None = None) -> float:
+        q = select(func.coalesce(func.sum(LlmUsage.cost_usd), 0.0)).where(
+            LlmUsage.created_at >= since
         )
-        return round(float(value or 0.0), 4)
+        if feature is not None:
+            q = q.where(LlmUsage.feature == feature)
+        return round(float(await session.scalar(q) or 0.0), 4)
 
     answers = await session.scalar(
         select(func.count()).where(ChatMessage.role == "assistant", ChatMessage.created_at >= today)
     )
     s = get_settings()
     return Spending(
-        today_usd=await total(today),
+        today_usd=await total(today, "assistant"),
         last_7_days_usd=await total(week),
         daily_budget_usd=s.claude_daily_budget_usd,
         answers_today=answers or 0,
         configured=bool(s.anthropic_api_key),
+        copilot_today_usd=await total(today, "copilot"),
+        copilot_daily_budget_usd=s.copilot_daily_budget_usd,
     )
 
 

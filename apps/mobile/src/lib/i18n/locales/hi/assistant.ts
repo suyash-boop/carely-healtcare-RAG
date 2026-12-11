@@ -60,6 +60,7 @@ const hi: Translation<typeof en> = {
   abstainNote: 'मैं सिर्फ़ अस्पताल की जाँची हुई जानकारी और आपके रिकॉर्ड से जवाब देता हूँ। इसमें डॉक्टर मदद कर सकते हैं।',
   bookDoctor: 'डॉक्टर से समय लें',
   chooseTime: 'समय चुनें',
+  messageDoctor: '{{name}} को मैसेज करें',
   chooseAnotherTime: 'कोई और समय चुनें',
   confirmBooking: 'बुकिंग पक्की करें',
   booked: 'बुक हो गया। हमने आपको पुष्टि का ईमेल भेज दिया है।',

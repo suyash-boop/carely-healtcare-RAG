@@ -21,9 +21,11 @@ import {
   VitalsGrid,
 } from '@/features/clinical/components';
 import { FinishSheet, LabOrderSheet, VitalsSheet } from '@/features/clinical/sheets';
+import { isUnavailable, useVisitDraft } from '@/features/copilot/api';
+import { CopilotMark, CopilotUnavailableNote, ThinkingDots } from '@/features/copilot/components';
 import { EmptyNote, ErrorNote } from '@/features/visits/components';
 import { to12h } from '@/features/visits/format';
-import { colors } from '@/theme/tokens';
+import { colors, fonts, shadows } from '@/theme/tokens';
 
 type NoteField = 'complaint' | 'notes' | 'diagnosis' | 'advice';
 
@@ -160,6 +162,9 @@ const FIELDS: { key: NoteField; label: string; placeholder: string; helper?: str
 /** Notes save when you leave a field, so nothing is lost if the doctor is called away. */
 function Notes({ encounter: e, editable }: { encounter: Encounter; editable: boolean }) {
   const save = useSaveNotes(e.id);
+  const writeUp = useVisitDraft(e.id);
+  /** The copilot's write-up while the doctor reviews it: what it replaced, and its clinical summary. */
+  const [drafted, setDrafted] = useState<{ before: Record<NoteField, string>; fields: NoteField[]; summary: string } | null>(null);
   const [draft, setDraft] = useState<Record<NoteField, string>>({
     complaint: e.complaint ?? '',
     notes: e.notes ?? '',
@@ -179,6 +184,39 @@ function Notes({ encounter: e, editable }: { encounter: Encounter; editable: boo
     const t = setTimeout(() => setSavedAt(null), 2500);
     return () => clearTimeout(t);
   }, [savedAt]);
+
+  const draftWriteUp = () =>
+    writeUp.mutate(undefined, {
+      onSuccess: (v) => {
+        const fields: NoteField[] = [...(v.diagnosis ? (['diagnosis'] as const) : []), ...(v.advice ? (['advice'] as const) : [])];
+        setDrafted({ before: drafted?.before ?? draft, fields, summary: v.summary });
+        setDraft((d) => ({ ...d, diagnosis: v.diagnosis ?? d.diagnosis, advice: v.advice || d.advice }));
+      },
+    });
+
+  /** Saves whatever the doctor kept of the draft (and the summary, if added to the notes). */
+  const keepDraft = () => {
+    const body: Partial<Record<NoteField, string | null>> = {};
+    for (const key of ['diagnosis', 'advice', 'notes'] as const) {
+      const value = draft[key].trim();
+      if (value !== (e[key] ?? '')) body[key] = value || null;
+    }
+    if (!Object.keys(body).length) {
+      setDrafted(null);
+      return;
+    }
+    save.mutate(body, {
+      onSuccess: () => {
+        setSavedAt(Date.now());
+        setDrafted(null);
+      },
+    });
+  };
+
+  const undoDraft = () => {
+    if (drafted) setDraft((d) => ({ ...d, diagnosis: drafted.before.diagnosis, advice: drafted.before.advice, notes: drafted.before.notes }));
+    setDrafted(null);
+  };
 
   if (!editable) {
     const filled = FIELDS.filter((f) => (e[f.key] ?? '').trim());
@@ -212,19 +250,133 @@ function Notes({ encounter: e, editable }: { encounter: Encounter; editable: boo
         ) : undefined
       }
     >
-      {FIELDS.map((f) => (
-        <TextField
-          key={f.key}
-          label={f.label}
-          placeholder={f.placeholder}
-          helper={f.helper}
-          value={draft[f.key]}
-          onChangeText={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
-          onBlur={() => commit(f.key)}
-          multiline={f.multiline}
+      <View style={{ gap: 8 }}>
+        {writeUp.isPending ? (
+          <View
+            accessibilityLiveRegion="polite"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors['violet-soft'], borderRadius: 18, paddingHorizontal: 14, height: 44 }}
+          >
+            <ThinkingDots />
+            <Text variant="label" color={colors['violet-deep']}>
+              Drafting from this visit…
+            </Text>
+          </View>
+        ) : (
+          <Button
+            title={drafted ? 'Draft again' : 'Draft write-up'}
+            variant="assistant"
+            size="md"
+            style={{ alignSelf: 'flex-start' }}
+            icon={<Icon name="sparkle" size={16} color="#FFFFFF" />}
+            accessibilityHint="The copilot drafts the diagnosis and advice from this visit for you to edit"
+            onPress={draftWriteUp}
+          />
+        )}
+        {writeUp.error ? (
+          isUnavailable(writeUp.error) ? (
+            <CopilotUnavailableNote reason={writeUp.error.message} code={(writeUp.error as { code?: string }).code} />
+          ) : (
+            <ErrorNote message={writeUp.error.message} />
+          )
+        ) : null}
+      </View>
+
+      {FIELDS.map((f) => {
+        const fromCopilot = drafted?.fields.includes(f.key);
+        const field = (
+          <TextField
+            key={f.key}
+            label={fromCopilot ? `${f.label} (copilot draft)` : f.label}
+            placeholder={f.placeholder}
+            helper={fromCopilot ? 'Drafted by the copilot. Edit it, then save below.' : f.helper}
+            value={draft[f.key]}
+            onChangeText={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
+            onBlur={() => {
+              // While the copilot's draft is under review, its fields (and the notes) save with "Save".
+              if (drafted && (fromCopilot || f.key === 'notes')) return;
+              commit(f.key);
+            }}
+            multiline={f.multiline}
+          />
+        );
+        return fromCopilot ? (
+          <View key={f.key} style={{ borderLeftWidth: 3, borderLeftColor: colors.violet, paddingLeft: 10 }}>
+            {field}
+          </View>
+        ) : (
+          field
+        );
+      })}
+
+      {drafted ? (
+        <DraftReview
+          summary={drafted.summary}
+          saving={save.isPending}
+          onAddToNotes={() =>
+            setDraft((d) => ({ ...d, notes: d.notes.trim() ? `${d.notes.trim()}\n\n${drafted.summary}` : drafted.summary }))
+          }
+          addedToNotes={draft.notes.includes(drafted.summary)}
+          onKeep={keepDraft}
+          onUndo={undoDraft}
         />
-      ))}
+      ) : null}
       <ErrorNote message={save.error?.message} />
     </Section>
+  );
+}
+
+/** The copilot's clinical summary, and the choice to keep or undo its draft. Nothing saves until the doctor says so. */
+function DraftReview({
+  summary,
+  saving,
+  addedToNotes,
+  onAddToNotes,
+  onKeep,
+  onUndo,
+}: {
+  summary: string;
+  saving: boolean;
+  addedToNotes: boolean;
+  onAddToNotes: () => void;
+  onKeep: () => void;
+  onUndo: () => void;
+}) {
+  return (
+    <View style={[{ backgroundColor: '#FBFAFF', borderRadius: 22, padding: 14, gap: 12, borderWidth: 1, borderColor: '#E4DEFF' }, shadows.soft]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <CopilotMark size={28} />
+        <View style={{ flex: 1 }}>
+          <Text variant="label" color={colors['violet-deep']} style={{ fontFamily: fonts.semibold }}>
+            Clinical summary
+          </Text>
+          <Text variant="caption">Drafted from this visit’s notes, vitals, tests and prescription</Text>
+        </View>
+      </View>
+      <View style={{ backgroundColor: '#F3F0FF', borderRadius: 16, padding: 12 }}>
+        <Text variant="body" color={colors['ink-soft']} selectable>
+          {summary}
+        </Text>
+      </View>
+      {addedToNotes ? (
+        <Chip label="Added to your notes" tone="ai" check />
+      ) : (
+        <Button title="Add to notes" variant="secondary" size="md" style={{ alignSelf: 'flex-start' }} icon={<Icon name="plus" size={16} color={colors.ink} />} onPress={onAddToNotes} />
+      )}
+      <View style={{ height: 1, backgroundColor: '#E9E5FA' }} />
+      <Text variant="caption" color={colors.muted}>
+        Not saved yet. Check the copilot’s draft, change what you need, then save.
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button title="Undo draft" variant="ghost" size="md" style={{ flex: 1 }} onPress={onUndo} />
+        <Button
+          title="Save"
+          size="md"
+          style={{ flex: 1 }}
+          loading={saving}
+          icon={<Icon name="check" size={16} color="#FFFFFF" strokeWidth={2.4} />}
+          onPress={onKeep}
+        />
+      </View>
+    </View>
   );
 }

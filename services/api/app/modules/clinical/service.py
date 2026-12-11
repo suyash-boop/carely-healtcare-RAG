@@ -5,6 +5,8 @@ Access rule: a doctor sees a patient's records only if the patient has booked a 
 them (and the doctor is verified). Patients see only their own records.
 """
 
+import hashlib
+import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
@@ -46,6 +48,7 @@ from app.modules.clinical.schemas import (
     PatientBrief,
     PatientChart,
     PrescriptionIn,
+    PrescriptionItemIn,
     PrescriptionOut,
     QueueResult,
     QueueVisit,
@@ -782,12 +785,52 @@ async def add_vitals(
     return await _encounter_out(session, enc)
 
 
+def items_fingerprint(items: list[PrescriptionItemIn]) -> str:
+    """Identifies a prescription's medicines, so a check can be matched to what's signed."""
+    rows = [
+        [
+            str(i.medicine_id) if i.medicine_id else (i.name or "").strip().lower(),
+            i.dose.strip().lower(),
+            i.frequency,
+            i.duration_days,
+        ]
+        for i in items
+    ]
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+
+async def _checked(
+    session: AsyncSession, data: PrescriptionIn, doctor: Practitioner, enc: Encounter
+) -> tuple[uuid.UUID | None, bool]:
+    """The copilot's check for these exact items, and whether the doctor accepted its
+    serious warnings. Signing past a serious warning needs an explicit go-ahead."""
+    if data.check_id is None:
+        return None, False
+    from app.modules.copilot.models import PrescriptionCheck
+
+    check = await session.get(PrescriptionCheck, data.check_id)
+    if check is None or check.practitioner_id != doctor.id or check.patient_id != enc.patient_id:
+        raise NotFoundError("Prescription check not found.")
+    if check.items_hash != items_fingerprint(data.items):
+        raise ConflictError(
+            "The medicines changed since they were checked. Check them again.",
+            code="check_outdated",
+        )
+    serious = any(w.get("severity") == "serious" for w in check.warnings)
+    if serious and not data.acknowledged:
+        raise ConflictError(
+            "Review the serious warnings before signing.", code="warnings_unacknowledged"
+        )
+    return check.id, serious
+
+
 async def prescribe(
     session: AsyncSession, user: User, encounter_id: uuid.UUID, data: PrescriptionIn
 ) -> EncounterOut:
     enc, doctor = await _own_encounter(session, user, encounter_id, editable=True)
     patient = await session.get(Patient, enc.patient_id)
     assert patient is not None
+    check_id, overridden = await _checked(session, data, doctor, enc)
     starts = today()
     rx = Prescription(
         patient_id=enc.patient_id,
@@ -795,6 +838,8 @@ async def prescribe(
         encounter_id=enc.id,
         signed_at=_now(),
         note=(data.note or "").strip() or None,
+        check_id=check_id,
+        warnings_acknowledged=overridden,
     )
     for i, item in enumerate(data.items):
         med = None

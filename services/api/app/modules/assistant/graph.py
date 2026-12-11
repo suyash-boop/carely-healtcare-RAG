@@ -143,6 +143,9 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
         if decision.urgency == "emergency":
             ctx.flag = check(ctx.search_query) or GENERIC
             return {"next": "emergency"}
+        if decision.wants_doctor and decision.intent != "booking":
+            ctx.route_intent = "doctor"
+            return {"next": "info"}
         if decision.intent in ("greeting", "other"):
             return {"next": "info"}
         if decision.intent == "booking":
@@ -168,6 +171,20 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
 
     async def info(_: State) -> State:
         ctx.kind = MessageKind.INFO
+        if ctx.route_intent == "doctor":
+            # The patient wants a person: their doctor hears about it (an escalation is
+            # added when the reply is saved) and they can message them directly.
+            from app.modules.copilot.service import doctor_for_patient
+
+            doctor = await doctor_for_patient(ctx.db, ctx.patient.id) if ctx.patient else None
+            if doctor is not None:
+                name = doctor.full_name or "your doctor"
+                ctx.content = await lang_text.text("asked_doctor", ctx.language, doctor=name)
+                ctx.meta["message_doctor"] = {"practitioner_id": str(doctor.id), "name": name}
+            else:
+                ctx.content = await lang_text.text("no_doctor", ctx.language)
+                ctx.meta["open_booking"] = True
+            return {}
         key = "greeting" if ctx.route_intent == "greeting" else "out_of_scope"
         ctx.content = await lang_text.text(key, ctx.language)
         return {}

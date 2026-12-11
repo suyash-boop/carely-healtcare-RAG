@@ -19,11 +19,13 @@ from app.modules.assistant.router import router as assistant_router
 from app.modules.clinical.router import doctor_router as clinical_doctor_router
 from app.modules.clinical.router import lab_router
 from app.modules.clinical.router import patient_router as clinical_patient_router
+from app.modules.copilot.router import router as copilot_router
 from app.modules.documents.router import router as documents_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
 from app.modules.knowledge.router import admin_router as knowledge_admin_router
 from app.modules.knowledge.router import router as knowledge_router
+from app.modules.messaging.router import router as messaging_router
 from app.modules.patients.router import router as patients_router
 from app.modules.pharmacy.router import router as pharmacy_router
 from app.modules.practitioners.router import admin_router as doctors_admin_router
@@ -80,6 +82,8 @@ def create_app() -> FastAPI:
     app.include_router(tracking_router)
     app.include_router(clinical_doctor_router)
     app.include_router(clinical_patient_router)
+    app.include_router(copilot_router)
+    app.include_router(messaging_router)
     app.include_router(lab_router)
     app.include_router(pharmacy_router)
     app.include_router(knowledge_router)

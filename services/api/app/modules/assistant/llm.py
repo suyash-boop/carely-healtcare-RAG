@@ -71,6 +71,7 @@ class RouteDecision(BaseModel):
     use_records: bool
     collections: list[Literal["hospital", "drugs", "guidelines"]]
     booking: BookingRequest | None
+    wants_doctor: bool = False
 
 
 class MedicineConcern(BaseModel):

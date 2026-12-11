@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icons/icon';
+import { Icon, type IconName } from '@/components/icons/icon';
 import { PILL_TAB_BAR_SPACE } from '@/components/navigation/pill-tab-bar';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -264,13 +264,42 @@ function SpendingCard() {
   const spend = useSpending();
   if (!spend.data) return null;
   const d = spend.data;
-  const share = Math.min(1, d.today_usd / (d.daily_budget_usd || 1));
   return (
-    <View style={[{ backgroundColor: '#FFFFFF', borderRadius: 24, padding: 16, gap: 10 }, shadows.soft]}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-        <Text variant="subheading">Claude spending today</Text>
+    <View style={[{ backgroundColor: '#FFFFFF', borderRadius: 24, padding: 16, gap: 14 }, shadows.soft]}>
+      <Text variant="subheading">Claude spending today</Text>
+      <SpendLine
+        icon="chat"
+        label="Patient assistant"
+        today={d.today_usd}
+        budget={d.daily_budget_usd}
+        note={`${d.answers_today} ${d.answers_today === 1 ? 'reply' : 'replies'} today, ${usd(d.last_7_days_usd)} in the last 7 days. Pauses for the day at the limit (CLAUDE_DAILY_BUDGET_USD).`}
+      />
+      <View style={{ height: 1, backgroundColor: colors.line }} />
+      <SpendLine
+        icon="stethoscope"
+        label="Doctor copilot"
+        today={d.copilot_today_usd}
+        budget={d.copilot_daily_budget_usd}
+        note="Summaries, prescription checks and drafts. Has its own daily limit (COPILOT_DAILY_BUDGET_USD)."
+      />
+      {d.configured ? null : <Text variant="caption">Claude isn’t set up yet: add ANTHROPIC_API_KEY.</Text>}
+    </View>
+  );
+}
+
+function SpendLine({ icon, label, today, budget, note }: { icon: IconName; label: string; today: number; budget: number; note: string }) {
+  const share = Math.min(1, today / (budget || 1));
+  return (
+    <View style={{ gap: 8 }} accessible accessibilityLabel={`${label}: ${usd(today)} of ${usd(budget, 2)} today. ${note}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ width: 28, height: 28, borderRadius: 10, backgroundColor: colors['violet-soft'], alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={icon} size={15} color={colors['violet-deep']} />
+        </View>
+        <Text variant="label" color={colors.ink} style={{ flex: 1, fontFamily: fonts.semibold }}>
+          {label}
+        </Text>
         <Text variant="label" color={colors.ink}>
-          {usd(d.today_usd)} of {usd(d.daily_budget_usd, 2)}
+          {usd(today)} of {usd(budget, 2)}
         </Text>
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: '#EEF1F5' }}>
@@ -283,10 +312,7 @@ function SpendingCard() {
           }}
         />
       </View>
-      <Text variant="caption">
-        {`${d.answers_today} ${d.answers_today === 1 ? 'reply' : 'replies'} today, ${usd(d.last_7_days_usd)} in the last 7 days. The assistant pauses for the day at the limit (CLAUDE_DAILY_BUDGET_USD).`}
-        {d.configured ? '' : ' Claude isn’t set up yet: add ANTHROPIC_API_KEY.'}
-      </Text>
+      <Text variant="caption">{note}</Text>
     </View>
   );
 }

@@ -13,6 +13,8 @@ const hi: Translation<typeof en> = {
   loadError: 'होम स्क्रीन नहीं खुल सकी',
   settings: 'सेटिंग्स',
   notifications: 'सूचनाएँ',
+  messages: 'मैसेज',
+  messagesUnread: 'मैसेज, आपके लिए नए जवाब हैं',
   careAssistant: 'केयर असिस्टेंट',
   greetingNamed: 'नमस्ते {{name}}, आज आप कैसा महसूस कर रहे हैं?',
   greeting: 'नमस्ते, आज आप कैसा महसूस कर रहे हैं?',

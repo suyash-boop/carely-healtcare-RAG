@@ -1134,6 +1134,255 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/copilot/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbox
+         * @description Open alerts from patients' chats and unread messages, for the doctor's queue.
+         */
+        get: operations["inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/copilot/patients/{patient_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary"];
+        put?: never;
+        /**
+         * Make Summary
+         * @description Writes (or returns the up-to-date) cited summary of the patient's records.
+         */
+        post: operations["make_summary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/copilot/encounters/{encounter_id}/prescription-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Prescription */
+        post: operations["check_prescription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/copilot/encounters/{encounter_id}/visit-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Visit Draft */
+        post: operations["visit_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/copilot/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handover */
+        post: operations["handover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/copilot/threads/{thread_id}/reply-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply Draft */
+        post: operations["reply_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/copilot/escalations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Escalations */
+        get: operations["escalations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/copilot/escalations/{escalation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Escalation */
+        get: operations["escalation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/copilot/escalations/{escalation_id}/handle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handle */
+        post: operations["handle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Threads */
+        get: operations["threads"];
+        put?: never;
+        /** Start */
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unread */
+        get: operations["unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contacts
+         * @description Who the viewer can message: patients see their doctors, doctors their patients.
+         */
+        get: operations["contacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open Thread */
+        get: operations["open_thread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/threads/{thread_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send */
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/lab/orders": {
         parameters: {
             query?: never;
@@ -1757,6 +2006,20 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** ChatLine */
+        ChatLine: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /** When Label */
+            when_label: string;
+        };
         /** ChatMessageOut */
         ChatMessageOut: {
             /**
@@ -1898,6 +2161,38 @@ export interface components {
              * @description I agree to the terms of use.
              */
             terms: boolean;
+        };
+        /**
+         * Contact
+         * @description Someone the viewer may start a thread with.
+         */
+        Contact: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Detail */
+            detail: string | null;
+            /** Thread Id */
+            thread_id: string | null;
+        };
+        /**
+         * CopilotStatus
+         * @description Whether the copilot can help with this patient, and why not.
+         */
+        CopilotStatus: {
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "ok" | "no_key" | "limit" | "no_consent";
         };
         /** DaySlots */
         DaySlots: {
@@ -2277,6 +2572,46 @@ export interface components {
             /** Lab Orders */
             lab_orders: components["schemas"]["LabOrderOut"][];
         };
+        /** EscalationDetail */
+        EscalationDetail: {
+            escalation: components["schemas"]["EscalationOut"];
+            /** Transcript */
+            transcript: components["schemas"]["ChatLine"][];
+            /** Transcript Hidden */
+            transcript_hidden: boolean;
+        };
+        /** EscalationOut */
+        EscalationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "emergency" | "unanswered" | "asked_doctor";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "handled";
+            /** Excerpt */
+            excerpt: string;
+            /** Detail */
+            detail: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** When Label */
+            when_label: string;
+            patient: components["schemas"]["PatientBrief"];
+            /** Thread Id */
+            thread_id: string | null;
+        };
         /** EvalRunOut */
         EvalRunOut: {
             /**
@@ -2394,6 +2729,14 @@ export interface components {
             context: string | null;
             /** When Label */
             when_label: string;
+        };
+        /** Inbox */
+        Inbox: {
+            status: components["schemas"]["CopilotStatus"];
+            /** Escalations */
+            escalations: components["schemas"]["EscalationOut"][];
+            /** Unread Threads */
+            unread_threads: number;
         };
         /** JobOut */
         JobOut: {
@@ -2731,6 +3074,30 @@ export interface components {
             /** Medicines */
             medicines?: components["schemas"]["MedicineIn"][];
         };
+        /** MessageOut */
+        MessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Sender
+             * @enum {string}
+             */
+            sender: "patient" | "doctor";
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Time Label */
+            time_label: string;
+            /** Mine */
+            mine: boolean;
+        };
         /** MyPatient */
         MyPatient: {
             patient: components["schemas"]["PatientBrief"];
@@ -2863,6 +3230,18 @@ export interface components {
             emergency_contact?: components["schemas"]["EmergencyContactIn"] | null;
             consent?: components["schemas"]["ConsentIn"] | null;
         };
+        /** PatientSummaryState */
+        PatientSummaryState: {
+            status: components["schemas"]["CopilotStatus"];
+            summary: components["schemas"]["SummaryOut"] | null;
+        };
+        /** PointOut */
+        PointOut: {
+            /** Text */
+            text: string;
+            /** Cites */
+            cites: string[];
+        };
         /** PracticeIn */
         PracticeIn: {
             /** Hospital */
@@ -2878,6 +3257,13 @@ export interface components {
             items: components["schemas"]["PrescriptionItemIn"][];
             /** Note */
             note?: string | null;
+            /** Check Id */
+            check_id?: string | null;
+            /**
+             * Acknowledged
+             * @default false
+             */
+            acknowledged: boolean;
         };
         /** PrescriptionItemIn */
         PrescriptionItemIn: {
@@ -3065,6 +3451,41 @@ export interface components {
              */
             starts_at: string;
         };
+        /** RxCheckIn */
+        RxCheckIn: {
+            /** Items */
+            items: components["schemas"]["PrescriptionItemIn"][];
+        };
+        /** RxCheckOut */
+        RxCheckOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Warnings */
+            warnings: components["schemas"]["RxWarningOut"][];
+            /** Sources */
+            sources: components["schemas"]["SourceRef"][];
+            /** Serious */
+            serious: boolean;
+        };
+        /** RxWarningOut */
+        RxWarningOut: {
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "serious" | "caution";
+            /** Kind */
+            kind: string;
+            /** Medicines */
+            medicines: string[];
+            /** Message */
+            message: string;
+            /** Cites */
+            cites: string[];
+        };
         /** SafetyCheck */
         SafetyCheck: {
             /** Escalated */
@@ -3163,17 +3584,12 @@ export interface components {
                 [key: string]: number;
             };
         };
-        /** SendIn */
-        SendIn: {
-            /** Text */
-            text: string;
-            /** Language */
-            language?: string | null;
-            /**
-             * Voice
-             * @default false
-             */
-            voice: boolean;
+        /** SectionOut */
+        SectionOut: {
+            /** Title */
+            title: string;
+            /** Points */
+            points: components["schemas"]["PointOut"][];
         };
         /** SessionOut */
         SessionOut: {
@@ -3241,6 +3657,15 @@ export interface components {
             /** Cited */
             cited: boolean;
         };
+        /** SourceRef */
+        SourceRef: {
+            /** Label */
+            label: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
         /** Specialty */
         Specialty: {
             /** Id */
@@ -3278,6 +3703,110 @@ export interface components {
             answers_today: number;
             /** Configured */
             configured: boolean;
+            /**
+             * Copilot Today Usd
+             * @default 0
+             */
+            copilot_today_usd: number;
+            /**
+             * Copilot Daily Budget Usd
+             * @default 0
+             */
+            copilot_daily_budget_usd: number;
+        };
+        /**
+         * StartThreadIn
+         * @description Patients name a doctor; doctors name a patient.
+         */
+        StartThreadIn: {
+            /** Practitioner Id */
+            practitioner_id?: string | null;
+            /** Patient Id */
+            patient_id?: string | null;
+        };
+        /** SummaryOut */
+        SummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Headline */
+            headline: string;
+            /** Sections */
+            sections: components["schemas"]["SectionOut"][];
+            /** Watch Outs */
+            watch_outs: components["schemas"]["PointOut"][];
+            /** Sources */
+            sources: components["schemas"]["SourceRef"][];
+            /** Removed */
+            removed: number;
+            /** Model */
+            model: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /** Stale */
+            stale: boolean;
+        };
+        /** TextDraftOut */
+        TextDraftOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "handover" | "reply";
+            /** Text */
+            text: string;
+            /** Sources */
+            sources: components["schemas"]["SourceRef"][];
+        };
+        /** ThreadDetail */
+        ThreadDetail: {
+            thread: components["schemas"]["ThreadOut"];
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+        };
+        /** ThreadOut */
+        ThreadOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Practitioner Id
+             * Format: uuid
+             */
+            practitioner_id: string;
+            /** Other Name */
+            other_name: string;
+            /** Other Detail */
+            other_detail: string | null;
+            /** Last Preview */
+            last_preview: string | null;
+            /** Last Sender */
+            last_sender: ("patient" | "doctor") | null;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Last Label */
+            last_label: string | null;
+            /** Unread */
+            unread: boolean;
         };
         /** TranscriptOut */
         TranscriptOut: {
@@ -3285,6 +3814,11 @@ export interface components {
             text: string;
             /** Language */
             language: string | null;
+        };
+        /** UnreadCount */
+        UnreadCount: {
+            /** Threads */
+            threads: number;
         };
         /** UserOut */
         UserOut: {
@@ -3316,6 +3850,20 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VisitDraftOut */
+        VisitDraftOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Diagnosis */
+            diagnosis: string | null;
+            /** Advice */
+            advice: string;
+            /** Summary */
+            summary: string;
         };
         /** VisitSummary */
         VisitSummary: {
@@ -3395,6 +3943,25 @@ export interface components {
             start: string;
             /** End */
             end: string;
+        };
+        /** SendIn */
+        app__modules__assistant__schemas__SendIn: {
+            /** Text */
+            text: string;
+            /** Language */
+            language?: string | null;
+            /**
+             * Voice
+             * @default false
+             */
+            voice: boolean;
+        };
+        /** SendIn */
+        app__modules__messaging__schemas__SendIn: {
+            /** Body */
+            body: string;
+            /** Draft Id */
+            draft_id?: string | null;
         };
     };
     responses: never;
@@ -5429,6 +5996,457 @@ export interface operations {
             };
         };
     };
+    inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inbox"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientSummaryState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_prescription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RxCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RxCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    visit_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextDraftOut"];
+                };
+            };
+        };
+    };
+    reply_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    escalations: {
+        parameters: {
+            query?: {
+                include_handled?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    escalation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                escalation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                escalation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    threads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"][];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartThreadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+        };
+    };
+    contacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"][];
+                };
+            };
+        };
+    };
+    open_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__messaging__schemas__SendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_pending_lab_tests: {
         parameters: {
             query?: never;
@@ -5976,7 +6994,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SendIn"];
+                "application/json": components["schemas"]["app__modules__assistant__schemas__SendIn"];
             };
         };
         responses: {

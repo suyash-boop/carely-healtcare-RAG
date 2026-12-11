@@ -3098,6 +3098,693 @@
         }
       }
     },
+    "/copilot/inbox": {
+      "get": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Inbox",
+        "description": "Open alerts from patients' chats and unread messages, for the doctor's queue.",
+        "operationId": "inbox",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/copilot/patients/{patient_id}/summary": {
+      "get": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Summary",
+        "operationId": "summary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientSummaryState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Make Summary",
+        "description": "Writes (or returns the up-to-date) cited summary of the patient's records.",
+        "operationId": "make_summary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/copilot/encounters/{encounter_id}/prescription-check": {
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Check Prescription",
+        "operationId": "check_prescription",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "encounter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RxCheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RxCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/copilot/encounters/{encounter_id}/visit-draft": {
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Visit Draft",
+        "operationId": "visit_draft",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "encounter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitDraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/copilot/handover": {
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Handover",
+        "operationId": "handover",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextDraftOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/copilot/threads/{thread_id}/reply-draft": {
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Reply Draft",
+        "operationId": "reply_draft",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextDraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/copilot/escalations": {
+      "get": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Escalations",
+        "operationId": "escalations",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "include_handled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Handled"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EscalationOut"
+                  },
+                  "title": "Response Escalations"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/copilot/escalations/{escalation_id}": {
+      "get": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Escalation",
+        "operationId": "escalation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "escalation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Escalation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/copilot/escalations/{escalation_id}/handle": {
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "summary": "Handle",
+        "operationId": "handle",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "escalation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Escalation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/threads": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Threads",
+        "operationId": "threads",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ThreadOut"
+                  },
+                  "type": "array",
+                  "title": "Response Threads"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Start",
+        "operationId": "start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartThreadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThreadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/messages/unread": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Unread",
+        "operationId": "unread",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/messages/contacts": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Contacts",
+        "description": "Who the viewer can message: patients see their doctors, doctors their patients.",
+        "operationId": "contacts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Contact"
+                  },
+                  "type": "array",
+                  "title": "Response Contacts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/messages/threads/{thread_id}": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Open Thread",
+        "operationId": "open_thread",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThreadDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/threads/{thread_id}/messages": {
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Send",
+        "operationId": "send",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__messaging__schemas__SendIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/lab/orders": {
       "get": {
         "tags": [
@@ -3958,7 +4645,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SendIn"
+                "$ref": "#/components/schemas/app__modules__assistant__schemas__SendIn"
               }
             }
           }
@@ -4834,6 +5521,38 @@
         "type": "object",
         "title": "CancelIn"
       },
+      "ChatLine": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "when_label": {
+            "type": "string",
+            "title": "When Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "kind",
+          "text",
+          "when_label"
+        ],
+        "title": "ChatLine"
+      },
       "ChatMessageOut": {
         "properties": {
           "id": {
@@ -5143,6 +5862,88 @@
           "terms"
         ],
         "title": "ConsentIn"
+      },
+      "Contact": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "detail",
+          "thread_id"
+        ],
+        "title": "Contact",
+        "description": "Someone the viewer may start a thread with."
+      },
+      "CopilotStatus": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "no_key",
+              "limit",
+              "no_consent"
+            ],
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "reason",
+          "code"
+        ],
+        "title": "CopilotStatus",
+        "description": "Whether the copilot can help with this patient, and why not."
       },
       "DaySlots": {
         "properties": {
@@ -6346,6 +7147,109 @@
         ],
         "title": "EncounterOut"
       },
+      "EscalationDetail": {
+        "properties": {
+          "escalation": {
+            "$ref": "#/components/schemas/EscalationOut"
+          },
+          "transcript": {
+            "items": {
+              "$ref": "#/components/schemas/ChatLine"
+            },
+            "type": "array",
+            "title": "Transcript"
+          },
+          "transcript_hidden": {
+            "type": "boolean",
+            "title": "Transcript Hidden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "escalation",
+          "transcript",
+          "transcript_hidden"
+        ],
+        "title": "EscalationDetail"
+      },
+      "EscalationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "unanswered",
+              "asked_doctor"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "handled"
+            ],
+            "title": "Status"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "when_label": {
+            "type": "string",
+            "title": "When Label"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/PatientBrief"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "excerpt",
+          "detail",
+          "created_at",
+          "when_label",
+          "patient",
+          "thread_id"
+        ],
+        "title": "EscalationOut"
+      },
       "EvalRunOut": {
         "properties": {
           "id": {
@@ -6721,6 +7625,31 @@
           "when_label"
         ],
         "title": "HomeReading"
+      },
+      "Inbox": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/CopilotStatus"
+          },
+          "escalations": {
+            "items": {
+              "$ref": "#/components/schemas/EscalationOut"
+            },
+            "type": "array",
+            "title": "Escalations"
+          },
+          "unread_threads": {
+            "type": "integer",
+            "title": "Unread Threads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "escalations",
+          "unread_threads"
+        ],
+        "title": "Inbox"
       },
       "JobOut": {
         "properties": {
@@ -7814,6 +8743,50 @@
         "type": "object",
         "title": "MedicinesIn"
       },
+      "MessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "sender": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "doctor"
+            ],
+            "title": "Sender"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "time_label": {
+            "type": "string",
+            "title": "Time Label"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sender",
+          "body",
+          "created_at",
+          "time_label",
+          "mine"
+        ],
+        "title": "MessageOut"
+      },
       "MyPatient": {
         "properties": {
           "patient": {
@@ -8318,6 +9291,50 @@
         ],
         "title": "PatientOnboardingOut"
       },
+      "PatientSummaryState": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/CopilotStatus"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "summary"
+        ],
+        "title": "PatientSummaryState"
+      },
+      "PointOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "cites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cites"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "cites"
+        ],
+        "title": "PointOut"
+      },
       "PracticeIn": {
         "properties": {
           "hospital": {
@@ -8376,6 +9393,23 @@
               }
             ],
             "title": "Note"
+          },
+          "check_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Id"
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "title": "Acknowledged",
+            "default": false
           }
         },
         "type": "object",
@@ -8895,6 +9929,102 @@
         ],
         "title": "RescheduleIn"
       },
+      "RxCheckIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionItemIn"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RxCheckIn"
+      },
+      "RxCheckOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/RxWarningOut"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRef"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "serious": {
+            "type": "boolean",
+            "title": "Serious"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "warnings",
+          "sources",
+          "serious"
+        ],
+        "title": "RxCheckOut"
+      },
+      "RxWarningOut": {
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "serious",
+              "caution"
+            ],
+            "title": "Severity"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "medicines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Medicines"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "cites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cites"
+          }
+        },
+        "type": "object",
+        "required": [
+          "severity",
+          "kind",
+          "medicines",
+          "message",
+          "cites"
+        ],
+        "title": "RxWarningOut"
+      },
       "SafetyCheck": {
         "properties": {
           "escalated": {
@@ -9173,37 +10303,26 @@
         ],
         "title": "SearchOut"
       },
-      "SendIn": {
+      "SectionOut": {
         "properties": {
-          "text": {
+          "title": {
             "type": "string",
-            "maxLength": 2000,
-            "minLength": 1,
-            "title": "Text"
+            "title": "Title"
           },
-          "language": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 5
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Language"
-          },
-          "voice": {
-            "type": "boolean",
-            "title": "Voice",
-            "default": false
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointOut"
+            },
+            "type": "array",
+            "title": "Points"
           }
         },
         "type": "object",
         "required": [
-          "text"
+          "title",
+          "points"
         ],
-        "title": "SendIn"
+        "title": "SectionOut"
       },
       "SessionOut": {
         "properties": {
@@ -9349,6 +10468,29 @@
         ],
         "title": "SourceOut"
       },
+      "SourceRef": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "title",
+          "text"
+        ],
+        "title": "SourceRef"
+      },
       "Specialty": {
         "properties": {
           "id": {
@@ -9445,6 +10587,16 @@
           "configured": {
             "type": "boolean",
             "title": "Configured"
+          },
+          "copilot_today_usd": {
+            "type": "number",
+            "title": "Copilot Today Usd",
+            "default": 0.0
+          },
+          "copilot_daily_budget_usd": {
+            "type": "number",
+            "title": "Copilot Daily Budget Usd",
+            "default": 0.0
           }
         },
         "type": "object",
@@ -9456,6 +10608,263 @@
           "configured"
         ],
         "title": "Spending"
+      },
+      "StartThreadIn": {
+        "properties": {
+          "practitioner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practitioner Id"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          }
+        },
+        "type": "object",
+        "title": "StartThreadIn",
+        "description": "Patients name a doctor; doctors name a patient."
+      },
+      "SummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOut"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "watch_outs": {
+            "items": {
+              "$ref": "#/components/schemas/PointOut"
+            },
+            "type": "array",
+            "title": "Watch Outs"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRef"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_label": {
+            "type": "string",
+            "title": "Created Label"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "headline",
+          "sections",
+          "watch_outs",
+          "sources",
+          "removed",
+          "model",
+          "created_at",
+          "created_label",
+          "stale"
+        ],
+        "title": "SummaryOut"
+      },
+      "TextDraftOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "handover",
+              "reply"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRef"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "sources"
+        ],
+        "title": "TextDraftOut"
+      },
+      "ThreadDetail": {
+        "properties": {
+          "thread": {
+            "$ref": "#/components/schemas/ThreadOut"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread",
+          "messages"
+        ],
+        "title": "ThreadDetail"
+      },
+      "ThreadOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "practitioner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Practitioner Id"
+          },
+          "other_name": {
+            "type": "string",
+            "title": "Other Name"
+          },
+          "other_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Detail"
+          },
+          "last_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Preview"
+          },
+          "last_sender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "patient",
+                  "doctor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sender"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          },
+          "last_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Label"
+          },
+          "unread": {
+            "type": "boolean",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patient_id",
+          "practitioner_id",
+          "other_name",
+          "other_detail",
+          "last_preview",
+          "last_sender",
+          "last_message_at",
+          "last_label",
+          "unread"
+        ],
+        "title": "ThreadOut"
       },
       "TranscriptOut": {
         "properties": {
@@ -9481,6 +10890,19 @@
           "language"
         ],
         "title": "TranscriptOut"
+      },
+      "UnreadCount": {
+        "properties": {
+          "threads": {
+            "type": "integer",
+            "title": "Threads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threads"
+        ],
+        "title": "UnreadCount"
       },
       "UserOut": {
         "properties": {
@@ -9571,6 +10993,42 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VisitDraftOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnosis"
+          },
+          "advice": {
+            "type": "string",
+            "title": "Advice"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "diagnosis",
+          "advice",
+          "summary"
+        ],
+        "title": "VisitDraftOut"
       },
       "VisitSummary": {
         "properties": {
@@ -9892,6 +11350,65 @@
           "end"
         ],
         "title": "WeeklyHours"
+      },
+      "app__modules__assistant__schemas__SendIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "voice": {
+            "type": "boolean",
+            "title": "Voice",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SendIn"
+      },
+      "app__modules__messaging__schemas__SendIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "draft_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "SendIn"
       }
     },
     "securitySchemes": {

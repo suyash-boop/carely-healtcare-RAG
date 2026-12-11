@@ -185,7 +185,8 @@ export default {
     subtitle: "You're in control of how your information is used. You can change these in settings.",
     finish: 'Finish',
     aiTitle: 'Personalised answers',
-    aiBody: 'Let the care assistant read your allergies, medicines and records so its answers are about you. Recommended.',
+    aiBody:
+      'Let the care assistant and your doctors’ AI copilot read your allergies, medicines and records, so answers are about you and your doctors get help with summaries and prescription checks. Recommended. You can change this in Settings.',
     privacyTitle: 'Privacy notice',
     privacyBody: "I've read how my health information is stored, who can see it and how to delete it.",
     termsTitle: 'Terms of use',

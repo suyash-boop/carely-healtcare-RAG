@@ -106,6 +106,17 @@ The app's development start screen links to the **design system** screen (`/desi
 - App text: patient screens are in English and Hindi (Settings, then **App language**; the phone's language until a patient picks one). Doctor and admin screens are English only. Text lives in `apps/mobile/src/lib/i18n/locales/`; the Hindi files must have every English key, which TypeScript checks.
 - Tests never call Sarvam: speech, read-aloud and translation are faked, even when `.env` has a key.
 
+## Doctor copilot and messages
+
+- Uses the same `ANTHROPIC_API_KEY`. Its spending has its own daily cap, `COPILOT_DAILY_BUDGET_USD` (default 2.0), separate from the patients' assistant; admins see both under **Search quality**.
+- **Patient summary** (patient screen): Sonnet 5.5 writes a cited summary of the records (Opus 5.5 when the history is long), then a checker reads every point against the records and removes what they don't back up. It's reused until the records change. Roughly 1 to 2 US cents.
+- **Prescription check** (before signing): Claude reads the patient's allergies, medicines, conditions and results plus the hospital's drug documents, and lists serious and caution warnings with their sources. Signing past a serious warning needs an explicit "Sign anyway", which is recorded on the prescription. The simple allergy name match from Phase 4 still runs underneath.
+- **Drafts** the doctor edits: visit write-ups (diagnosis, advice for the patient, clinical summary), shift handovers, and replies to patients' messages. Nothing is sent or saved without the doctor.
+- **Messages**: patients can message any doctor they've booked with; doctors their patients. The list refreshes every few seconds (no push notifications yet).
+- **Alerts**: emergencies, questions the assistant couldn't answer, and requests to talk to a doctor go to the doctor the patient last saw (or has booked) and show in their queue.
+- The copilot only works for patients who allowed AI use of their records (the same switch as the care assistant, now in Settings too).
+- Tests never call Claude: the copilot is faked like the assistant.
+
 ## Adding a database change
 
 1. Add or change models in a module's `models.py`, and import that module in `services/api/app/models.py`.

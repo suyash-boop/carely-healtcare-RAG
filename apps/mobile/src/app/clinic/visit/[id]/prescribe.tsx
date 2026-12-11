@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import { MedicineArt } from '@/components/health/medicine-art';
 import { Icon } from '@/components/icons/icon';
@@ -16,12 +16,21 @@ import {
   absoluteUrl,
   useEncounter,
   useMedicineSearch,
-  useSignPrescription,
   type Medicine,
   type PatientBrief,
+  type PrescriptionItemIn,
 } from '@/features/clinical/api';
 import { ClinicScreen, MedicineLine, PatientStrip } from '@/features/clinical/components';
 import { allergyMatch, doseOptions, DURATIONS, durationLabel, FREQUENCIES, INSTRUCTIONS } from '@/features/clinical/format';
+import {
+  CopilotRequestError,
+  isUnavailable,
+  useCheckPrescription,
+  useCopilotInbox,
+  useSignChecked,
+  type RxCheck,
+} from '@/features/copilot/api';
+import { CopilotMark, CopilotUnavailableNote, WarningCard } from '@/features/copilot/components';
 import { EmptyNote, ErrorNote, SectionTitle } from '@/features/visits/components';
 import { colors, shadows } from '@/theme/tokens';
 
@@ -41,7 +50,14 @@ type Draft = {
 export default function PrescriptionWriter() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const enc = useEncounter(id);
-  const sign = useSignPrescription(id);
+  const sign = useSignChecked(id);
+  const check = useCheckPrescription(id);
+  const inbox = useCopilotInbox();
+  /** The check's findings, shown before signing when there are any. */
+  const [review, setReview] = useState<RxCheck | null>(null);
+  /** Why the copilot check was skipped (it couldn't run); signing carries on without it. */
+  const [skipped, setSkipped] = useState<string | null>(null);
+  const [checkFailed, setCheckFailed] = useState<string | null>(null);
   const [items, setItems] = useState<Draft[]>([]);
   const [editing, setEditing] = useState<Draft | null>(null);
   const nextKey = useRef(0);
@@ -80,20 +96,56 @@ export default function PrescriptionWriter() {
       instructions: null,
     });
 
-  const signNow = () =>
+  const payload = (): PrescriptionItemIn[] =>
+    items.map((d) => ({
+      medicine_id: d.medicine?.id ?? null,
+      name: d.medicine ? null : d.name,
+      dose: d.dose,
+      frequency: d.frequency,
+      duration_days: d.duration_days,
+      instructions: d.instructions,
+    }));
+
+  // Known before the doctor taps sign: no key or today's limit. Consent is found out by the check.
+  const copilotOff = inbox.data && !inbox.data.status.available ? inbox.data.status.reason : null;
+  const offNote = skipped ?? copilotOff;
+
+  const signWith = (checkId: string | null, acknowledged: boolean) =>
     sign.mutate(
+      { items: payload(), check_id: checkId, acknowledged },
       {
-        items: items.map((d) => ({
-          medicine_id: d.medicine?.id ?? null,
-          name: d.medicine ? null : d.name,
-          dose: d.dose,
-          frequency: d.frequency,
-          duration_days: d.duration_days,
-          instructions: d.instructions,
-        })),
+        onSuccess: () => {
+          setReview(null);
+          router.back();
+        },
+        onError: (e) => {
+          // The prescription changed after the check: check it again.
+          if (e instanceof CopilotRequestError && e.code === 'check_outdated') runCheck();
+        },
       },
-      { onSuccess: () => router.back() },
     );
+
+  const runCheck = () => {
+    setCheckFailed(null);
+    if (copilotOff) {
+      signWith(null, false);
+      return;
+    }
+    check.mutate(payload(), {
+      onSuccess: (r) => (r.warnings.length ? setReview(r) : signWith(r.id, false)),
+      onError: (e) => {
+        if (isUnavailable(e)) {
+          setSkipped(e.message);
+          signWith(null, false);
+        } else {
+          setCheckFailed(e.message);
+        }
+      },
+    });
+  };
+
+  const signError = sign.error && !(sign.error instanceof CopilotRequestError && sign.error.code === 'check_outdated') ? sign.error.message : null;
+  const busy = check.isPending || sign.isPending;
 
   // Offer a free-text medicine only when the pharmacy has nothing by that name.
   const typedName = debounced && search.data && search.data.length === 0 ? query.trim() : null;
@@ -103,13 +155,39 @@ export default function PrescriptionWriter() {
       pinned={<PatientStrip patient={patient} />}
       footer={
         <>
-          <ErrorNote message={sign.error?.message} />
+          {offNote ? (
+            <CopilotUnavailableNote reason={`${offNote} The prescription is signed without the copilot check.`} />
+          ) : items.length ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <CopilotMark size={22} />
+              <Text variant="caption" color={colors['violet-deep']} style={{ flex: 1 }}>
+                {check.isPending
+                  ? 'Checking interactions, allergies and doses against the records…'
+                  : 'The copilot checks interactions, allergies and doses before you sign.'}
+              </Text>
+            </View>
+          ) : null}
+          {review ? null : <ErrorNote message={signError} />}
+          {checkFailed ? (
+            <>
+              <ErrorNote message={`The copilot check didn’t finish: ${checkFailed}`} />
+              <Button title="Sign without the check" variant="ghost" size="md" loading={sign.isPending} onPress={() => signWith(null, false)} />
+            </>
+          ) : null}
           <Button
-            title={items.length ? `Sign and send (${items.length})` : 'Add a medicine to sign'}
+            title={
+              !items.length
+                ? 'Add a medicine to sign'
+                : check.isPending
+                  ? 'Checking…'
+                  : offNote
+                    ? `Sign and send (${items.length})`
+                    : `Check and sign (${items.length})`
+            }
             icon={<Icon name="rx" size={18} color="#FFFFFF" strokeWidth={2} />}
             disabled={!items.length}
-            loading={sign.isPending}
-            onPress={signNow}
+            loading={busy}
+            onPress={runCheck}
           />
         </>
       }
@@ -201,6 +279,15 @@ export default function PrescriptionWriter() {
         ) : null}
       </View>
 
+      <ReviewSheet
+        review={review}
+        patientName={patient.full_name}
+        signing={sign.isPending}
+        error={review ? signError : null}
+        onEdit={() => setReview(null)}
+        onSign={() => review && signWith(review.id, review.serious)}
+      />
+
       <ItemSheet
         draft={editing}
         patient={patient}
@@ -211,6 +298,70 @@ export default function PrescriptionWriter() {
         }}
       />
     </ClinicScreen>
+  );
+}
+
+/** What the copilot's check found: serious first, each with its sources. */
+function ReviewSheet({
+  review,
+  patientName,
+  signing,
+  error,
+  onEdit,
+  onSign,
+}: {
+  review: RxCheck | null;
+  patientName: string;
+  signing: boolean;
+  error: string | null;
+  onEdit: () => void;
+  onSign: () => void;
+}) {
+  const serious = review?.warnings.filter((w) => w.severity === 'serious').length ?? 0;
+  const caution = (review?.warnings.length ?? 0) - serious;
+  return (
+    <Sheet
+      visible={review != null}
+      onClose={onEdit}
+      title={review?.serious ? 'Check these before signing' : 'Worth a look before signing'}
+    >
+      {review ? (
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <CopilotMark size={30} />
+            <Text variant="caption" style={{ flex: 1 }}>
+              The copilot checked this prescription against {patientName}’s records and the drug references.
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {serious ? <Chip label={`${serious} serious`} tone="urgent" dot /> : null}
+            {caution ? <Chip label={`${caution} to be careful with`} tone="today" dot /> : null}
+          </View>
+          <ScrollView style={{ maxHeight: 400 }} contentContainerStyle={{ gap: 10 }}>
+            {review.warnings.map((w, i) => (
+              <WarningCard key={i} warning={w} sources={review.sources} />
+            ))}
+          </ScrollView>
+          <ErrorNote message={error} />
+          {review.serious ? (
+            <Text variant="caption" color={colors.muted}>
+              Signing anyway records that you saw these warnings.
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Edit prescription" variant="secondary" size="md" style={{ flex: 1 }} onPress={onEdit} />
+            <Button
+              title={review.serious ? 'Sign anyway' : 'Sign'}
+              size="md"
+              style={{ flex: 1 }}
+              loading={signing}
+              icon={<Icon name="rx" size={16} color="#FFFFFF" strokeWidth={2} />}
+              onPress={onSign}
+            />
+          </View>
+        </View>
+      ) : null}
+    </Sheet>
   );
 }
 

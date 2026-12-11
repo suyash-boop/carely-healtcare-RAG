@@ -44,6 +44,8 @@ export default {
   cancelVisit: 'Cancel visit',
   reschedule: 'Reschedule',
   bookAgain: 'Book again',
+  messageDoctor: 'Message {{name}}',
+  messageDoctorBody: 'Ask a question about this visit',
   when: 'When',
   videoBooked: 'The doctor will call you in the app at this time.',
   fromHome: 'From home, on your phone',

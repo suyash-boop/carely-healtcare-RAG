@@ -43,6 +43,8 @@ const hi: Translation<typeof en> = {
   cancelVisit: 'मुलाक़ात रद्द करें',
   reschedule: 'समय बदलें',
   bookAgain: 'फिर से बुक करें',
+  messageDoctor: '{{name}} को मैसेज करें',
+  messageDoctorBody: 'इस मुलाक़ात के बारे में सवाल पूछें',
   when: 'कब',
   videoBooked: 'इस समय डॉक्टर आपको ऐप में कॉल करेंगे।',
   fromHome: 'घर से, अपने फ़ोन पर',

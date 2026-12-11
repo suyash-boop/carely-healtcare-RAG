@@ -11,6 +11,8 @@ export default {
   loadError: "Couldn't load your home screen",
   settings: 'Settings',
   notifications: 'Notifications',
+  messages: 'Messages',
+  messagesUnread: 'Messages, you have new replies',
   careAssistant: 'Care assistant',
   greetingNamed: 'Hi {{name}}, how are you feeling?',
   greeting: 'Hi there, how are you feeling?',

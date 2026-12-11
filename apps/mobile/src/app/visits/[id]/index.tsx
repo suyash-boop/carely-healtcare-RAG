@@ -1,23 +1,26 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/icons/icon';
 import { LoadingScreen } from '@/components/layout/loading-screen';
 import { Button } from '@/components/ui/button';
+import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { ChoiceChips } from '@/components/ui/choice-chips';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { useMessageDoctor } from '@/features/messages/api';
 import { VisitSummaryCard } from '@/features/records/visit-summary';
 import { useAppointment, useCancel, type Appointment } from '@/features/visits/api';
 import { ErrorNote, StackScreen, VisitTicket } from '@/features/visits/components';
 import { relativeDay, to12h, visitTypeLabel } from '@/features/visits/format';
 import { noticeText, useVisitNotices } from '@/features/visits/notice';
 import en from '@/lib/i18n/locales/en/visits';
-import { colors } from '@/theme/tokens';
+import { colors, fonts, shadows } from '@/theme/tokens';
 
 export default function VisitDetails() {
   const { id, booked } = useLocalSearchParams<{ id: string; booked?: string }>();
@@ -45,6 +48,58 @@ function DetailRow({ icon, label, value }: { icon: IconName; label: string; valu
         <Text variant="caption">{label}</Text>
         <Text variant="bodyMedium">{value}</Text>
       </View>
+    </View>
+  );
+}
+
+/** "Message Dr …": opens (or starts) the conversation with this visit's doctor. */
+function MessageDoctorCard({ doctorId, name }: { doctorId: string; name: string }) {
+  const { t } = useTranslation('visits');
+  const message = useMessageDoctor();
+  return (
+    <View style={{ gap: 8 }}>
+      <PressableScale
+        onPress={() => message.open(doctorId)}
+        disabled={message.pending}
+        accessibilityRole="button"
+        accessibilityLabel={t('messageDoctor', { name })}
+        accessibilityHint={t('messageDoctorBody')}
+        accessibilityState={{ busy: message.pending }}
+        style={[
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            padding: 12,
+            paddingRight: 14,
+            borderRadius: 24,
+            backgroundColor: 'rgba(255,255,255,0.92)',
+            borderWidth: 1,
+            borderColor: 'rgba(61,126,240,0.18)',
+          },
+          shadows.soft,
+        ]}
+      >
+        <Avatar name={name} size={46} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="bodyMedium" numberOfLines={1} style={{ fontFamily: fonts.semibold }}>
+            {t('messageDoctor', { name })}
+          </Text>
+          <Text variant="caption" numberOfLines={1}>
+            {t('messageDoctorBody')}
+          </Text>
+        </View>
+        <View
+          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors['blue-soft'], alignItems: 'center', justifyContent: 'center' }}
+        >
+          {message.pending ? (
+            <ActivityIndicator size="small" color={colors['blue-deep']} />
+          ) : (
+            <Icon name="chat" size={19} color={colors['blue-deep']} />
+          )}
+        </View>
+      </PressableScale>
+      <ErrorNote message={message.error} />
     </View>
   );
 }
@@ -167,6 +222,8 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
           <DetailRow icon="close" label={t('whyCancelled')} value={a.cancel_reason} />
         ) : null}
       </Card>
+
+      {a.status !== 'cancelled' ? <MessageDoctorCard doctorId={a.doctor.id} name={a.doctor.full_name} /> : null}
 
       {a.status === 'completed' ? <VisitSummaryCard appointmentId={a.id} doctorName={a.doctor.full_name} /> : null}
 

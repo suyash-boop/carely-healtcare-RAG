@@ -21,7 +21,7 @@ from app.core.errors import ConflictError, NotFoundError
 from app.modules.assistant import graph
 from app.modules.assistant import language as lang_text
 from app.modules.assistant.context import consented
-from app.modules.assistant.llm import AssistantUnavailable, Turn, get_brain
+from app.modules.assistant.llm import AssistantUnavailable, Brain, Turn, get_brain
 from app.modules.assistant.models import (
     AnswerSource,
     ChatMessage,
@@ -56,16 +56,13 @@ async def _patient(db: AsyncSession, user: User) -> Patient | None:
     return await db.scalar(select(Patient).where(Patient.user_id == user.id))
 
 
-async def spent_today(db: AsyncSession) -> float:
+async def spent_today(db: AsyncSession, feature: str | None = "assistant") -> float:
+    """Estimated Claude spending since midnight UTC: one feature's, or all (None)."""
     start = datetime.combine(_now().date(), dtime.min, tzinfo=UTC)
-    return float(
-        await db.scalar(
-            select(func.coalesce(func.sum(LlmUsage.cost_usd), 0.0)).where(
-                LlmUsage.created_at >= start
-            )
-        )
-        or 0.0
-    )
+    q = select(func.coalesce(func.sum(LlmUsage.cost_usd), 0.0)).where(LlmUsage.created_at >= start)
+    if feature is not None:
+        q = q.where(LlmUsage.feature == feature)
+    return float(await db.scalar(q) or 0.0)
 
 
 async def status(db: AsyncSession, user: User) -> AssistantStatus:
@@ -220,6 +217,7 @@ async def stream_turn(
             else lang_text.script_language(text, patient.preferred_language if patient else None)
         )
         user_msg = ChatMessage(
+            created_at=_now(),
             session_id=chat.id,
             role="user",
             kind=MessageKind.TEXT,
@@ -232,6 +230,7 @@ async def stream_turn(
         chat.last_message_at = _now()
         await db.commit()
         await db.refresh(user_msg)
+        user_msg_id = user_msg.id
         yield _sse("user", (await _message_out(db, user_msg)).model_dump(mode="json"))
 
         queue: asyncio.Queue[dict | None] = asyncio.Queue()
@@ -244,11 +243,16 @@ async def stream_turn(
         failure: str | None = None
         try:
             if await spent_today(db) >= get_settings().claude_daily_budget_usd:
-                raise AssistantUnavailable(
+                # Over the cap, the emergency rules still run: only model calls stop.
+                brain: Brain = _Closed(
                     "I've reached today's limit for answering questions. Please try again "
                     "tomorrow, or book a visit if you need a doctor."
                 )
-            brain = get_brain()
+            else:
+                try:
+                    brain = get_brain()
+                except AssistantUnavailable as exc:
+                    brain = _Closed(str(exc))
             ctx = graph.Ctx(
                 db=db,
                 user=user,
@@ -284,7 +288,11 @@ async def stream_turn(
         if ctx is None or failure is not None:
             await db.rollback()  # anything half-written by the failed turn
             reply = ChatMessage(
-                session_id=chat_id, role="assistant", kind=MessageKind.INFO, content=failure or ""
+                created_at=_now(),
+                session_id=chat_id,
+                role="assistant",
+                kind=MessageKind.INFO,
+                content=failure or "",
             )
             db.add(reply)
             if ctx is not None:
@@ -295,6 +303,7 @@ async def stream_turn(
             return
 
         reply = ChatMessage(
+            created_at=_now(),
             session_id=chat.id,
             role="assistant",
             kind=ctx.kind,
@@ -364,10 +373,61 @@ async def stream_turn(
                 "cost_usd": round(sum(u.cost_usd for u in ctx.usages), 5),
             },
         )
+        if patient is not None:
+            await _escalate(db, patient, ctx, chat.id, user_msg_id, text)
         chat.last_message_at = _now()
         await db.commit()
         await db.refresh(reply)
         yield _sse("done", (await _message_out(db, reply)).model_dump(mode="json"))
+
+
+async def _escalate(
+    db: AsyncSession,
+    patient: Patient,
+    ctx: graph.Ctx,
+    chat_id: uuid.UUID,
+    message_id: uuid.UUID,
+    text: str,
+) -> None:
+    """Emergencies, questions the assistant couldn't answer, and requests for a person go
+    to the patient's doctor's queue."""
+    from app.modules.copilot.models import EscalationKind
+    from app.modules.copilot.service import escalate
+
+    if ctx.kind == MessageKind.EMERGENCY:
+        kind, detail = EscalationKind.EMERGENCY, ctx.content
+    elif ctx.kind == MessageKind.ABSTAIN:
+        kind, detail = EscalationKind.UNANSWERED, None
+    elif ctx.route_intent == "doctor":
+        kind, detail = EscalationKind.ASKED_DOCTOR, None
+    else:
+        return
+    await escalate(
+        db,
+        patient,
+        kind,
+        chat_session_id=chat_id,
+        chat_message_id=message_id,
+        excerpt=text,
+        detail=detail,
+    )
+
+
+class _Closed:
+    """Stands in for Claude when it can't be used: the guard and emergency steps don't need
+    it; anything else ends the turn with the reason."""
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+
+    async def route(self, data):  # type: ignore[no-untyped-def]
+        raise AssistantUnavailable(self.reason)
+
+    async def answer(self, context, history, on_text):  # type: ignore[no-untyped-def]
+        raise AssistantUnavailable(self.reason)
+
+    async def verify(self, material):  # type: ignore[no-untyped-def]
+        raise AssistantUnavailable(self.reason)
 
 
 def _usage_rows(db: AsyncSession, ctx: graph.Ctx, message_id: uuid.UUID | None) -> None:

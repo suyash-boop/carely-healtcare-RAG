@@ -31,6 +31,7 @@ import {
 } from '@/features/clinical/components';
 import { bpLabel, fileSize } from '@/features/clinical/format';
 import { ResultSheet } from '@/features/clinical/sheets';
+import { CopilotSummaryCard } from '@/features/copilot/components';
 import { EmptyNote, ErrorNote, whenLabel12h } from '@/features/visits/components';
 import { to12h } from '@/features/visits/format';
 import { colors } from '@/theme/tokens';
@@ -112,6 +113,8 @@ export default function PatientScreen() {
       {!visit && c.next_visit_label ? (
         <Chip label={`Next visit ${whenLabel12h(c.next_visit_label)}`} tone="week" dot size="md" />
       ) : null}
+
+      <CopilotSummaryCard patientId={c.patient.id} />
 
       <Section title="Vitals" icon="pulse">
         {c.vitals[0] ? (

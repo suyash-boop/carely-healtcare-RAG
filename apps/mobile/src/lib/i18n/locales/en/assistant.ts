@@ -58,6 +58,7 @@ export default {
   abstainNote: 'I only answer from the hospital’s checked information and your records. A doctor can help with this.',
   bookDoctor: 'Book a doctor',
   chooseTime: 'Choose a time',
+  messageDoctor: 'Message {{name}}',
   chooseAnotherTime: 'Choose another time',
   confirmBooking: 'Confirm booking',
   booked: 'Booked. We’ve emailed you a confirmation.',

@@ -18,6 +18,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { MeshBackground } from '@/components/ui/mesh-background';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
+import { useUnread } from '@/features/messages/api';
 import type { PatientHome } from '@/features/visits/api';
 import { SectionTitle, VisitTicket } from '@/features/visits/components';
 import { hoursAndMinutes } from '@/features/visits/format';
@@ -35,6 +36,7 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
   const insets = useSafeAreaInsets();
   const [logging, setLogging] = useState<LoggableKind | null>(null);
   const [medicinesOpen, setMedicinesOpen] = useState(false);
+  const unread = (useUnread().data?.threads ?? 0) > 0;
 
   const fullName = [home.first_name, home.last_name].filter(Boolean).join(' ') || t('you');
   const { heart_rate: heart, sleep, blood_sugar: sugar } = home.latest;
@@ -58,7 +60,12 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <IconButton icon="menu" label={t('settings')} onPress={() => router.push('/patient/settings')} />
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <IconButton icon="bell" label={t('notifications')} />
+            <IconButton
+              icon="bell"
+              label={unread ? t('messagesUnread') : t('messages')}
+              badge={unread}
+              onPress={() => router.push('/messages')}
+            />
             <Avatar name={fullName} size={48} />
           </View>
         </View>

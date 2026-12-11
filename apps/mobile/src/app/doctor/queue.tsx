@@ -1,8 +1,10 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icons/icon';
 import { PILL_TAB_BAR_SPACE } from '@/components/navigation/pill-tab-bar';
 import { Button } from '@/components/ui/button';
 import { MeshBackground } from '@/components/ui/mesh-background';
@@ -12,8 +14,9 @@ import { Text } from '@/components/ui/text';
 import { useDoctorToday, useMarkResultSeen, type QueueResult } from '@/features/clinical/api';
 import { DayRail, openQueueVisit, QueueCard, ResultCard } from '@/features/clinical/components';
 import { doctorShortName, greeting } from '@/features/clinical/format';
+import { MESSAGES_HREF, useCopilotInbox } from '@/features/copilot/api';
 import { EmptyNote, ErrorNote, SectionTitle } from '@/features/visits/components';
-import { colors, fonts, shadows } from '@/theme/tokens';
+import { colors, fonts, gradients, shadows } from '@/theme/tokens';
 
 type Tab = 'all' | 'urgent' | 'today' | 'week';
 
@@ -74,6 +77,8 @@ export default function DoctorQueue() {
             {data ? doctorShortName(data.doctor_name) : 'Your day'}
           </Text>
         </View>
+
+        <NeedsYou />
 
         {today.isPending ? (
           <ActivityIndicator color={colors.blue} style={{ marginTop: 40 }} />
@@ -179,6 +184,99 @@ export default function DoctorQueue() {
           </View>
         ) : null}
       </Sheet>
+    </View>
+  );
+}
+
+/**
+ * Alerts from patients' chats and unread messages, above the day. Red when one is an
+ * emergency, amber otherwise; tapping goes to the alert (if there's one) or the copilot.
+ */
+function NeedsYou() {
+  const inbox = useCopilotInbox();
+  const d = inbox.data;
+  if (!d) return null;
+  const alerts = d.escalations.filter((e) => e.status === 'open');
+  const unread = d.unread_threads;
+  if (!alerts.length && !unread) return null;
+  const emergencies = alerts.filter((e) => e.kind === 'emergency').length;
+  const asked = alerts.filter((e) => e.kind === 'asked_doctor').length;
+  const other = alerts.length - emergencies - asked;
+  const single = alerts.length === 1 ? alerts[0] : undefined;
+  const openAlerts = () =>
+    single ? router.push({ pathname: '/clinic/alert/[id]', params: { id: single.id } }) : router.push('/doctor/copilot');
+
+  const parts = [
+    emergencies ? `${emergencies} ${emergencies === 1 ? 'emergency' : 'emergencies'}` : null,
+    asked ? `${asked} asked for you` : null,
+    other ? `${other} the assistant couldn’t answer` : null,
+  ].filter(Boolean) as string[];
+
+  return (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      {alerts.length ? (
+        <PressableScale
+          onPress={openAlerts}
+          accessibilityRole="button"
+          accessibilityLabel={`Needs you: ${parts.join(', ')}. ${single ? `Open ${single.patient.full_name}'s alert` : 'Open the copilot'}`}
+          style={[{ flex: 1.6, borderRadius: 24 }, emergencies ? shadows.raised : shadows.soft]}
+        >
+          <LinearGradient
+            colors={emergencies ? [...gradients.emergency] : ['#FFF6E3', '#FFE7B8']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{ borderRadius: 24, padding: 14, gap: 6, minHeight: 92 }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 15,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: emergencies ? 'rgba(255,255,255,0.22)' : '#FFFFFF',
+                }}
+              >
+                <Icon name="alert" size={15} color={emergencies ? '#FFFFFF' : colors.today} strokeWidth={2.3} />
+              </View>
+              <Text variant="label" color={emergencies ? '#FFFFFF' : colors.today} style={{ flex: 1, fontFamily: fonts.semibold }}>
+                Needs you
+              </Text>
+              <Icon name="chevronRight" size={16} color={emergencies ? '#FFFFFF' : colors.today} />
+            </View>
+            <Text variant="subheading" color={emergencies ? '#FFFFFF' : colors.ink} numberOfLines={1}>
+              {single ? single.patient.full_name : `${alerts.length} alerts from chats`}
+            </Text>
+            <Text variant="caption" color={emergencies ? 'rgba(255,255,255,0.9)' : colors.today} numberOfLines={2}>
+              {single ? (single.detail ?? parts[0]) : parts.join(', ')}
+            </Text>
+          </LinearGradient>
+        </PressableScale>
+      ) : null}
+      {unread ? (
+        <PressableScale
+          onPress={() => router.push(MESSAGES_HREF)}
+          accessibilityRole="button"
+          accessibilityLabel={`${unread} unread ${unread === 1 ? 'message' : 'messages'}. Open messages`}
+          style={[{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 24, padding: 14, gap: 6, minHeight: 92 }, shadows.soft]}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors['blue-soft'], alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="chat" size={15} color={colors['blue-deep']} />
+            </View>
+            <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.pink, alignItems: 'center', justifyContent: 'center' }}>
+              <Text variant="caption" color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 11.5 }}>
+                {unread}
+              </Text>
+            </View>
+          </View>
+          <Text variant="subheading">Messages</Text>
+          <Text variant="caption" numberOfLines={1}>
+            {unread === 1 ? '1 unread' : `${unread} unread`}
+          </Text>
+        </PressableScale>
+      ) : null}
     </View>
   );
 }

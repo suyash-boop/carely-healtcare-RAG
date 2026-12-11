@@ -15,6 +15,8 @@ import { PressableScale } from '@/components/ui/pressable-scale';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { absoluteUrl } from '@/features/clinical/api';
+import { useMessageDoctor } from '@/features/messages/api';
+import { ErrorNote } from '@/features/visits/components';
 import { to12h } from '@/features/visits/format';
 import { colors, fonts, gradients, shadows } from '@/theme/tokens';
 
@@ -240,8 +242,33 @@ export function AssistantMessage({
       {meta.open_booking ? (
         <Button title={t('chooseTime')} size="md" variant="secondary" onPress={() => router.push('/visits/book')} />
       ) : null}
+      {isDoctorLink(meta.message_doctor) ? <MessageDoctorButton doctor={meta.message_doctor} /> : null}
       {listen}
     </AssistantShell>
+  );
+}
+
+type DoctorLink = { practitioner_id: string; name: string };
+
+function isDoctorLink(v: unknown): v is DoctorLink {
+  return v != null && typeof v === 'object' && typeof (v as DoctorLink).practitioner_id === 'string' && typeof (v as DoctorLink).name === 'string';
+}
+
+/** The patient asked for a person: a button straight into a conversation with their doctor. */
+function MessageDoctorButton({ doctor }: { doctor: DoctorLink }) {
+  const { t } = useTranslation('assistant');
+  const message = useMessageDoctor();
+  return (
+    <View style={{ gap: 8 }}>
+      <Button
+        title={t('messageDoctor', { name: doctor.name })}
+        size="md"
+        loading={message.pending}
+        icon={<Icon name="chat" size={16} color="#FFFFFF" />}
+        onPress={() => message.open(doctor.practitioner_id)}
+      />
+      <ErrorNote message={message.error} />
+    </View>
   );
 }
 

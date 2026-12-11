@@ -10,6 +10,12 @@ export function to12h(hhmm: string): string {
   return `${hour}:${String(m).padStart(2, '0')} ${suffix}`;
 }
 
+/** A server time label in the app's 12-hour style: "19:23" -> "7:23 pm",
+ *  "Fri 11 Dec, 19:23" -> "Fri 11 Dec, 7:23 pm"; anything else is left as it is. */
+export function clock12h(label: string): string {
+  return label.replace(/\b(\d{1,2}:\d{2})$/, (hhmm) => to12h(hhmm));
+}
+
 export type DayPart = 'Morning' | 'Afternoon' | 'Evening';
 
 const DAY_PART_KEY = { Morning: 'morning', Afternoon: 'afternoon', Evening: 'evening' } as const;
