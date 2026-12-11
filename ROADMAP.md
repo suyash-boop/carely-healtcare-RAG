@@ -91,11 +91,11 @@ Phases are in dependency order. Each builds on the ones before it.
 
 ---
 
-## Phase 5: Knowledge base and retrieval (RAG foundation)
+## Phase 5: Knowledge base and retrieval (RAG foundation) (done)
 
 **Goal:** the hospital's knowledge is searchable with sources, and retrieval quality is measured.
 
-- Admin endpoints to upload guidelines, drug references and hospital documents.
+- Admin endpoints and admin screens to upload guidelines, drug references and hospital documents.
 - Ingestion worker: object storage, Docling parsing, section-aware chunking, Presidio redaction for patient documents, Voyage embeddings, pgvector.
 - Hybrid retrieval: vector plus full-text search, rank fusion, Voyage rerank, results with source IDs.
 - Patient documents searchable only by that patient and their care team (row-level security).
@@ -103,6 +103,8 @@ Phases are in dependency order. Each builds on the ones before it.
 - **Tables:** knowledge collections, source documents, chunks with embeddings, ingestion jobs, evaluation sets and runs.
 
 **Done when:** uploading a guideline PDF makes it searchable within minutes, and retrieval scores are recorded for the evaluation set.
+
+**As built:** four collections: hospital, medicines and guidelines for everyone, and patient documents for the patient and their care team. Patients' uploaded PDF reports are ingested automatically, redacted with Presidio (a small spaCy model, with medicine and test names allowed through) before storing or embedding; photos are marked unsupported until text recognition is added. PDFs are parsed with pdfminer.six (headings from font size) instead of Docling, which can be added later behind the same interface. Search fuses vector and keyword results with reciprocal rank fusion, then reranks the top 20 with Voyage rerank-3; without a key, an offline stand-in embedder keeps development and tests working. Evaluation scores where the answering document ranks four ways (meaning only, words only, fused, fused and reranked) so the value of each stage is visible. Patient-document access is enforced in the API queries; Postgres row-level security policies need a non-superuser database role and move to the Phase 9 security work. Langfuse tracing moves to Phase 6, where the language-model calls it traces begin; search responses report their own timings meanwhile. Admins manage the knowledge base in the app: library, search playground and quality screens. The 17 sample documents are original and not clinically reviewed.
 
 ---
 
@@ -114,7 +116,7 @@ Phases are in dependency order. Each builds on the ones before it.
 - Rules: agents act as the user, no citation no claim, abstain rather than guess, emergencies bypass the LLM, actions wait for confirmation.
 - Medicine product cards from the pharmacy catalogue, filtered by the verifier against allergies, medicines and conditions, tagged "prescription needed" or "over the counter".
 - Streaming answers over SSE; chat UI with source cards, citation sheet, medicine cards, booking card, abstain and emergency screens.
-- Every answer audited: sources, verifier verdict, model, latency.
+- Every answer audited: sources, verifier verdict, model, latency. Langfuse tracing of each agent step and retrieval (moved here from Phase 5).
 - Red-flag test set (must reach 100% escalation) and faithfulness evaluation.
 - **Tables:** chat sessions, messages, answer sources, verifier results, feedback, audit events, LangGraph checkpoints.
 

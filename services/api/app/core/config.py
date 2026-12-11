@@ -57,6 +57,17 @@ class Settings(BaseSettings):
     booking_min_notice_minutes: int = 30
     booking_max_days_ahead: int = 60
 
+    # Knowledge base and retrieval (Voyage AI). Without an API key, a local hashing embedder
+    # stands in so development and tests work offline; its search quality is not meaningful.
+    voyage_api_key: str = ""
+    embedding_model: str = "voyage-4"
+    embedding_dimensions: int = 1024
+    rerank_model: str = "rerank-3"
+    retrieval_candidates: int = 30  # per search method, before fusion
+    rerank_candidates: int = 20  # fused results sent to the reranker
+    chunk_target_tokens: int = 450
+    chunk_overlap_tokens: int = 60
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

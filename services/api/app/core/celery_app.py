@@ -8,7 +8,12 @@ from celery import Celery
 from app.core.config import get_settings
 
 # Modules that own Celery tasks. Add a module here when it gets a tasks.py.
-TASK_MODULES = ["app.modules.system", "app.modules.notifications", "app.modules.scheduling"]
+TASK_MODULES = [
+    "app.modules.system",
+    "app.modules.notifications",
+    "app.modules.scheduling",
+    "app.modules.knowledge",
+]
 
 settings = get_settings()
 

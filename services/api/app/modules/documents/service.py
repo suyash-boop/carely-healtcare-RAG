@@ -55,6 +55,11 @@ async def upload(session: AsyncSession, user: User, file: UploadFile, kind: str)
     session.add(doc)
     await session.commit()
     await session.refresh(doc)
+    if kind == "report" and user.role == Role.PATIENT:
+        # Reports become searchable for the patient and their doctors.
+        from app.modules.knowledge.service import add_patient_report
+
+        await add_patient_report(session, user, doc)
     return doc
 
 

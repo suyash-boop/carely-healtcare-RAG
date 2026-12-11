@@ -16,6 +16,7 @@ export function routeFor(user: User | null): Href {
     case 'doctor_rejected':
       return '/onboarding/doctor/status';
     case 'complete':
+      if (user.role === 'admin') return '/admin/library';
       return user.role === 'doctor' ? '/doctor/queue' : '/patient/home';
     default:
       return '/welcome';

@@ -1,0 +1,57 @@
+{
+  "sets": [
+    {
+      "name": "Hospital information",
+      "collection": "hospital",
+      "questions": [
+        {"question": "Until what time in the evening can my family come and see me on the ward?", "expected": "hospital/visiting-hours"},
+        {"question": "How long can I stay with my father in the ICU?", "expected": "hospital/visiting-hours"},
+        {"question": "Where do I get a pass to stay overnight with my mother after her surgery?", "expected": "hospital/visiting-hours"},
+        {"question": "Which floor is the diabetes clinic on?", "expected": "hospital/departments-and-directions"},
+        {"question": "Where can I park my car and is it free?", "expected": "hospital/departments-and-directions"},
+        {"question": "Can I eat breakfast before my cholesterol test?", "expected": "hospital/blood-test-preparation"},
+        {"question": "Is it okay to drink water before giving a blood sample?", "expected": "hospital/blood-test-preparation"},
+        {"question": "I'm on insulin, should I skip it on the morning of a fasting test?", "expected": "hospital/blood-test-preparation"},
+        {"question": "Is there a fee if I cancel my appointment?", "expected": "hospital/appointments-and-cancellations"},
+        {"question": "What happens if I reach the clinic 20 minutes after my slot?", "expected": "hospital/appointments-and-cancellations"},
+        {"question": "Can the hospital bill my health insurer directly when I'm admitted?", "expected": "hospital/billing-and-insurance"},
+        {"question": "Do I get my deposit back when I go home?", "expected": "hospital/billing-and-insurance"}
+      ]
+    },
+    {
+      "name": "Medicine information",
+      "collection": "drugs",
+      "questions": [
+        {"question": "My diabetes tablet gives me an upset stomach, what can I do?", "expected": "drugs/metformin"},
+        {"question": "Should I stop my sugar tablets before a CT scan with dye?", "expected": "drugs/metformin"},
+        {"question": "Why are my ankles swollen since starting my blood pressure pill?", "expected": "drugs/amlodipine"},
+        {"question": "Can I have grapefruit juice with my BP medicine?", "expected": "drugs/amlodipine"},
+        {"question": "My cholesterol medicine is making my legs ache badly, is that serious?", "expected": "drugs/atorvastatin"},
+        {"question": "What is the most paracetamol I can safely take in a day?", "expected": "drugs/paracetamol"},
+        {"question": "I took too many fever tablets, what should I do?", "expected": "drugs/paracetamol"},
+        {"question": "I'm allergic to penicillin, can I take this antibiotic?", "expected": "drugs/amoxicillin"},
+        {"question": "Do I need to finish the antibiotic course if I feel better?", "expected": "drugs/amoxicillin"},
+        {"question": "How many puffs of my blue inhaler can I take during an asthma attack?", "expected": "drugs/salbutamol-inhaler"},
+        {"question": "When should I take my thyroid tablet in relation to breakfast?", "expected": "drugs/levothyroxine"},
+        {"question": "How long does an insulin pen last once I start using it?", "expected": "drugs/insulin-glargine"},
+        {"question": "My sugar dropped to 60, what should I eat?", "expected": "drugs/insulin-glargine"}
+      ]
+    },
+    {
+      "name": "Clinical guidelines",
+      "collection": "guidelines",
+      "questions": [
+        {"question": "What HbA1c should I aim for?", "expected": "guidelines/type-2-diabetes-care"},
+        {"question": "How often should a diabetic get their eyes and kidneys checked?", "expected": "guidelines/type-2-diabetes-care"},
+        {"question": "I have a small cut on my foot that isn't healing and I have diabetes", "expected": "guidelines/type-2-diabetes-care"},
+        {"question": "One reading at the pharmacy was 150 over 95, do I have hypertension?", "expected": "guidelines/high-blood-pressure"},
+        {"question": "How should I check my blood pressure at home?", "expected": "guidelines/high-blood-pressure"},
+        {"question": "How much salt is allowed per day for high BP?", "expected": "guidelines/high-blood-pressure"},
+        {"question": "My father's face is drooping and his speech is slurred", "expected": "guidelines/when-to-seek-emergency-care"},
+        {"question": "I have crushing chest pain going into my left arm", "expected": "guidelines/when-to-seek-emergency-care"},
+        {"question": "Can I take ibuprofen for a high fever during the rainy season?", "expected": "guidelines/fever-in-adults"},
+        {"question": "My temperature has been 38.5 for four days", "expected": "guidelines/fever-in-adults"}
+      ]
+    }
+  ]
+}

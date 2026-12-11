@@ -7,6 +7,7 @@ from app.core.db import Base
 from app.modules.clinical import models as _clinical  # noqa: F401
 from app.modules.documents import models as _documents  # noqa: F401
 from app.modules.identity import models as _identity  # noqa: F401
+from app.modules.knowledge import models as _knowledge  # noqa: F401
 from app.modules.patients import models as _patients  # noqa: F401
 from app.modules.pharmacy import models as _pharmacy  # noqa: F401
 from app.modules.practitioners import models as _practitioners  # noqa: F401

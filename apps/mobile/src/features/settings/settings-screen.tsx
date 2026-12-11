@@ -21,7 +21,7 @@ export function SettingsScreen({ withPillBar }: { withPillBar?: boolean }) {
         <Card radius={24} style={{ gap: 4 }}>
           <Text variant="caption">Signed in as</Text>
           <Text variant="subheading">{user?.email ?? 'Not signed in'}</Text>
-          <Text variant="caption" color={colors.muted}>{user?.role === 'doctor' ? 'Doctor account' : user?.role === 'patient' ? 'Patient account' : ''}</Text>
+          <Text variant="caption" color={colors.muted}>{user?.role === 'doctor' ? 'Doctor account' : user?.role === 'patient' ? 'Patient account' : user?.role === 'admin' ? 'Admin account' : ''}</Text>
         </Card>
         <Button title="Sign out" variant="secondary" onPress={signOut} fullWidth />
       </View>

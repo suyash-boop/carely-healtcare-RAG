@@ -31,6 +31,15 @@ TEST_DB = "hms_test"
 TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{TEST_DB}"
 
 
+@pytest.fixture(autouse=True)
+def offline_embeddings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never call Voyage AI: the local stand-in embedder is used and reranking is off,
+    even when a developer's .env has a key."""
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "voyage_api_key", "")
+
+
 @pytest.fixture
 async def client() -> AsyncIterator[AsyncClient]:
     # No lifespan: unit tests don't need real Postgres, Redis or storage.

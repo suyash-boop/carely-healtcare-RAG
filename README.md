@@ -53,7 +53,7 @@ setup differs, set `EXPO_PUBLIC_API_URL` (for example in `apps/mobile/.env`).
 | `pnpm infra:logs` | Follow API, worker and beat logs |
 | `pnpm api:test` | Run the API tests |
 | `pnpm api:lint` | Lint and format-check the Python code |
-| `pnpm api:seed` | Load sample data: four approved doctors with weekday hours, a pharmacy catalogue of 37 generic medicines, and a lab admin account (`lab.admin@example.com`) |
+| `pnpm api:seed` | Load sample data: four approved doctors with weekday hours, a pharmacy catalogue of 37 generic medicines, an admin account (`lab.admin@example.com`), and 17 sample knowledge-base documents with evaluation questions (ingesting them calls Voyage) |
 | `pnpm gen:api` | Regenerate the app's typed API client after changing the API |
 | `pnpm mobile` / `pnpm mobile:web` | Run the app (device or browser) |
 | `pnpm mobile:typecheck` / `pnpm mobile:lint` / `pnpm mobile:test` | Check and test the app's code |
@@ -80,6 +80,14 @@ The app's development start screen links to the **design system** screen (`/desi
 - Signed prescriptions join the patient's medicine list, so the home dose tracker includes them until their last day.
 - Lab results: the sample lab account (`lab.admin@example.com`) enters them with `GET /admin/lab/orders` and `POST /admin/lab/orders/{id}/result`. They wait in the ordering doctor's queue (high or low ones under **Urgent**) until marked as seen. A doctor can also type in a result from a report the patient brought.
 - Medicine photos: `POST /admin/pharmacy/medicines/{id}/images` (admin). Until a medicine has a photo, the app draws its pack (blister strip, bottle, inhaler and so on) in the medicine's colour.
+
+## Knowledge base and search
+
+- Set `VOYAGE_API_KEY` in `.env` (Voyage AI gives each account 200 million free tokens for embeddings and for reranking). Without it, an offline stand-in embedder runs so everything still works, but search quality isn't meaningful and there's no reranking. Tests always use the stand-in.
+- **Rate limits:** until a payment method is added in the Voyage dashboard, an account is limited to 3 requests and 10,000 tokens a minute. The client waits these out, so seeding and evaluation runs take several minutes rather than failing. Adding a payment method lifts the limits; the free tokens still apply.
+- Sign in as `lab.admin@example.com` to manage it in the app: **Library** (upload PDF, Markdown or text files to a collection; watch them become searchable), **Try a search** (see the passages a question finds, and why), and **Search quality** (run the evaluation sets).
+- Search: `POST /knowledge/search`. Everyone sees the hospital, medicine and guideline collections. A patient's uploaded reports are searchable only by that patient and the doctors they've booked with; their text is redacted (names, phone numbers, addresses, ID numbers) before it's stored or sent to Voyage. Admins see counts for patient documents, never their contents.
+- The sample documents in `services/api/app/modules/knowledge/samples/` are original and **not clinically reviewed**. Replace them with the hospital's own approved material before real use.
 
 ## Adding a database change
 

@@ -149,7 +149,7 @@ flowchart LR
 
 ### RAG pipeline
 
-**Ingestion (worker):** upload → object storage → Docling parse (keeps headings and tables) → section-aware chunking (~500 tokens, with heading path) → Presidio redaction for patient documents → Voyage embeddings → `pgvector`.
+**Ingestion (worker):** upload → object storage → parse (pdfminer for PDFs, headings from font size; Markdown headings) → Presidio redaction for patient documents → section-aware chunking (~450 tokens, with heading path, never crossing a heading) → Voyage embeddings (voyage-4, 1024 dimensions) → `pgvector` with an HNSW index, plus a generated full-text column.
 
 **Knowledge collections:**
 

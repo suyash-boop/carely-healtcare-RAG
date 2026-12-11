@@ -51,7 +51,7 @@ One React Native app. After sign-up, people choose **patient** or **doctor**; ea
 | LLMs | Claude: Sonnet 5.5 (reasoning agents), Haiku 5.5 (routing and classification), Opus 5.5 (complex clinical summaries) |
 | Embeddings and reranking | Voyage AI |
 | Vector store | pgvector in PostgreSQL, with hybrid search (vector + full-text) |
-| Document parsing | Docling / Unstructured |
+| Document parsing | pdfminer.six for PDFs (MIT licence) and Markdown/text now; Docling later if table-heavy PDFs need it |
 | PII/PHI redaction | Microsoft Presidio |
 | LLM tracing | Langfuse (self-hosted) |
 | RAG evaluation | Ragas / DeepEval |

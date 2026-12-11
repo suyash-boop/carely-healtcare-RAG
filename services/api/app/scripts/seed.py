@@ -6,8 +6,10 @@ Each seeder adds its rows only if they aren't there yet.
 """
 
 import asyncio
+import json
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +18,10 @@ import app.models  # noqa: F401  (loads every table, so foreign keys resolve)
 from app.core.config import get_settings
 from app.core.db import dispose_engine, get_session_factory
 from app.modules.identity.models import Role, User
+from app.modules.knowledge import ingestion
+from app.modules.knowledge import service as knowledge
+from app.modules.knowledge.models import EvalSet, SourceDocument
+from app.modules.knowledge.parsing import parse_markdown
 from app.modules.pharmacy.models import Medicine
 from app.modules.pharmacy.sample_catalogue import SAMPLE_MEDICINES
 from app.modules.practitioners.models import Practitioner, VerificationStatus
@@ -117,10 +123,61 @@ async def seed_admin(session: AsyncSession) -> str:
     return f"admin added ({SAMPLE_ADMIN})"
 
 
+SAMPLES = Path(__file__).resolve().parents[1] / "modules" / "knowledge" / "samples"
+
+
+async def seed_knowledge(session: AsyncSession) -> str:
+    """Sample documents (ingested now, so this calls the embedding service) and eval sets."""
+    collections = await knowledge.ensure_collections(session)
+    await session.commit()
+    added = 0
+    for path in sorted(SAMPLES.glob("*/*.md")):
+        key = f"{path.parent.name}/{path.stem}"
+        existing = await session.scalar(
+            select(SourceDocument).where(SourceDocument.source_key == key)
+        )
+        if existing is not None:
+            if existing.status == "failed":  # e.g. hit a rate limit last time: try again
+                await ingestion.ingest(session, existing.id)
+                added += 1
+            continue
+        data = path.read_bytes()
+        title = parse_markdown(data.decode("utf-8")).title
+        doc = await knowledge.add_source(
+            session,
+            collections[path.parent.name],
+            data,
+            path.name,
+            "text/markdown",
+            title,
+            source_key=key,
+        )
+        await session.commit()
+        await ingestion.ingest(session, doc.id)
+        added += 1
+
+    sets = json.loads((SAMPLES / "eval.json").read_text(encoding="utf-8"))["sets"]
+    for spec in sets:
+        existing = await session.scalar(select(EvalSet).where(EvalSet.name == spec["name"]))
+        if existing is None:
+            session.add(
+                EvalSet(
+                    name=spec["name"],
+                    collection_id=collections[spec["collection"]].id,
+                    questions=spec["questions"],
+                )
+            )
+        else:
+            existing.questions = spec["questions"]
+    await session.commit()
+    return f"{added} sample documents ingested, {len(sets)} evaluation sets"
+
+
 SEEDERS: list[tuple[str, Seeder]] = [
     ("doctors", seed_doctors),
     ("medicines", seed_medicines),
     ("admin", seed_admin),
+    ("knowledge", seed_knowledge),
 ]
 
 

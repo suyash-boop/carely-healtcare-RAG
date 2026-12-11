@@ -9,7 +9,7 @@ import { useSession } from './session-store';
  * (except in development, where screens can be previewed). Signed-in people whose role or
  * onboarding doesn't match are sent where they belong.
  */
-export function RequireRole({ role, children }: { role: 'patient' | 'doctor'; children: ReactNode }) {
+export function RequireRole({ role, children }: { role: 'patient' | 'doctor' | 'admin'; children: ReactNode }) {
   const status = useSession((s) => s.status);
   const user = useSession((s) => s.user);
   if (status === 'signed_out') return __DEV__ ? <>{children}</> : <Redirect href="/welcome" />;

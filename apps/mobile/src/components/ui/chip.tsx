@@ -77,7 +77,7 @@ export function Chip({ label, tone = 'neutral', icon, dot, check, size = 'sm', o
 
   if (onPress) {
     return (
-      <PressableScale onPress={onPress} accessibilityRole="button" style={chipStyle}>
+      <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={chipStyle}>
         {body}
       </PressableScale>
     );

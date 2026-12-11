@@ -18,6 +18,10 @@ const ICONS: Record<string, { icon: IconName; active?: IconName }> = {
   queue: { icon: 'queue' },
   patients: { icon: 'users' },
   schedule: { icon: 'calendar' },
+  // Admin tabs
+  library: { icon: 'library' },
+  search: { icon: 'search' },
+  quality: { icon: 'chart' },
 };
 
 /** Space screens should leave at the bottom so content isn't hidden behind the bar. */
