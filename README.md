@@ -89,6 +89,14 @@ The app's development start screen links to the **design system** screen (`/desi
 - Search: `POST /knowledge/search`. Everyone sees the hospital, medicine and guideline collections. A patient's uploaded reports are searchable only by that patient and the doctors they've booked with; their text is redacted (names, phone numbers, addresses, ID numbers) before it's stored or sent to Voyage. Admins see counts for patient documents, never their contents.
 - The sample documents in `services/api/app/modules/knowledge/samples/` are original and **not clinically reviewed**. Replace them with the hospital's own approved material before real use.
 
+## Care assistant
+
+- Needs `ANTHROPIC_API_KEY` in `.env`. If the API says the key "is not scoped to a workspace", also add `ANTHROPIC_WORKSPACE_ID` (the workspace's ID from console.anthropic.com), or make a key inside a workspace. Restart the API afterwards: `docker compose up -d api worker`.
+- **Claude costs money** (there's no free tier): roughly a third of a US cent to two cents per reply. The assistant stops for the day once estimated spending reaches `CLAUDE_DAILY_BUDGET_USD` (default 1.0). Admins see today's spending under **Search quality**; you can also set a spend limit in the Anthropic console.
+- Models: Haiku 5.5 sorts each message; Sonnet 5.5 writes the answer and a second Sonnet 5.5 call checks every sentence against the sources. Emergencies are caught by fixed rules before any model sees the message.
+- Each reply is saved with its sources, the checker's verdicts, token usage and an append-only audit entry (`audit_events`, protected by a database trigger).
+- Tests never call Claude: they use a scripted stand-in. The admin **Run answer check** button does call Claude, and asks before it spends.
+
 ## Adding a database change
 
 1. Add or change models in a module's `models.py`, and import that module in `services/api/app/models.py`.

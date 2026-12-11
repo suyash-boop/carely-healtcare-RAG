@@ -1,0 +1,411 @@
+"""The care assistant as a LangGraph graph.
+
+    guard ─┬─ emergency                       (red-flag rules, no model involved)
+           └─ route ─┬─ emergency             (Haiku thinks it's an emergency)
+                     ├─ info                  (greetings, out of scope)
+                     ├─ booking               (propose one free time; nothing booked yet)
+                     └─ gather ─ answer ─┬─ abstain        (sources don't cover it)
+                                         └─ verify ─┬─ finish   (supported / partly)
+                                                    ├─ answer   (unsupported: one retry)
+                                                    ├─ abstain  (still unsupported)
+                                                    └─ emergency
+
+Rules it keeps:
+- Agents act as the user: search and booking go through the same services, with the
+  same access checks, as the app's own screens.
+- No citation, no claim: every factual sentence must cite a source the verifier agrees
+  with; unsupported sentences are removed, or the answer is withheld.
+- Abstain rather than guess.
+- Emergencies bypass the model.
+- Actions wait for confirmation: a booking is only proposed here.
+"""
+
+import re
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Literal, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from agents.guard import GENERIC, RedFlag, check
+from app.core.config import get_settings
+from app.core.timefmt import today
+from app.modules.assistant import booking
+from app.modules.assistant.context import Record, consented, patient_records, personal_note
+from app.modules.assistant.llm import (
+    AnswerResult,
+    BookingRequest,
+    Brain,
+    RouteInput,
+    Turn,
+    Usage,
+    Verdict,
+)
+from app.modules.assistant.medicines import cards_for
+from app.modules.assistant.models import MessageKind
+from app.modules.identity.models import User
+from app.modules.knowledge.retrieval import retrieve
+from app.modules.knowledge.service import scope_for
+from app.modules.patients.models import Patient
+from app.modules.practitioners.schemas import SPECIALTIES
+
+INSUFFICIENT = "INSUFFICIENT"
+CITATION = re.compile(r"\[(S|R)(\d+)\]")
+EMERGENCY_NUMBERS = [
+    {"label": "Ambulance", "number": "108"},
+    {"label": "Emergency", "number": "112"},
+]
+MENTAL_HEALTH = {"label": "Tele-MANAS", "number": "14416"}
+
+GREETING = (
+    "Hello! I can answer questions about your health, your medicines and the hospital, "
+    "look things up in your records, and book a visit for you. What would you like to know?"
+)
+OUT_OF_SCOPE = (
+    "I can help with health questions, your records and medicines, and visits at this "
+    "hospital. I can't help with that one."
+)
+ABSTAIN = "I can't answer this reliably from the information I have."
+
+
+@dataclass
+class Source:
+    label: str
+    kind: Literal["passage", "record"]
+    title: str
+    text: str
+    heading: str | None = None
+    collection: str | None = None
+    chunk_id: str | None = None
+    document_id: str | None = None
+    score: float | None = None
+    record_kind: str | None = None
+
+
+@dataclass
+class Ctx:
+    db: AsyncSession
+    user: User
+    patient: Patient | None
+    brain: Brain
+    message: str
+    history: list[Turn]
+    emit: Callable[[dict], Awaitable[None]]
+    usages: list[Usage] = field(default_factory=list)
+    verdicts: list[tuple[Verdict, Usage]] = field(default_factory=list)
+    sources: list[Source] = field(default_factory=list)
+    records_skipped: bool = False
+    flag: RedFlag | None = None
+    route_intent: str | None = None
+    search_query: str | None = None
+    draft: AnswerResult | None = None
+    attempts: int = 0
+    feedback: list[str] = field(default_factory=list)
+    # The reply: kind, text, and everything the app shows with it.
+    kind: str = MessageKind.INFO
+    content: str = ""
+    meta: dict = field(default_factory=dict)
+
+
+class State(TypedDict, total=False):
+    next: str
+
+
+# --- Nodes ---------------------------------------------------------------------------------
+
+
+def build(ctx: Ctx):  # type: ignore[no-untyped-def]
+    async def guard(_: State) -> State:
+        await ctx.emit({"type": "status", "stage": "safety"})
+        ctx.flag = check(ctx.message)
+        return {"next": "emergency" if ctx.flag else "route"}
+
+    async def route(_: State) -> State:
+        await ctx.emit({"type": "status", "stage": "understanding"})
+        decision, usage = await ctx.brain.route(
+            RouteInput(
+                message=ctx.message,
+                history=ctx.history,
+                today=f"{today():%A %Y-%m-%d}",
+                specialties=[(s["id"], s["name"]) for s in SPECIALTIES],
+            )
+        )
+        ctx.usages.append(usage)
+        ctx.route_intent = decision.intent
+        ctx.search_query = decision.search_query or ctx.message
+        ctx.meta["route"] = decision.model_dump()
+        if decision.urgency == "emergency":
+            ctx.flag = check(ctx.search_query) or GENERIC
+            return {"next": "emergency"}
+        if decision.intent in ("greeting", "other"):
+            return {"next": "info"}
+        if decision.intent == "booking":
+            return {"next": "booking"}
+        return {"next": "gather"}
+
+    async def emergency(_: State) -> State:
+        flag = ctx.flag or GENERIC
+        ctx.kind = MessageKind.EMERGENCY
+        ctx.content = flag.title
+        numbers = list(EMERGENCY_NUMBERS)
+        if flag.kind == "self_harm":
+            numbers.append(MENTAL_HEALTH)
+        ctx.meta["emergency"] = {
+            "kind": flag.kind,
+            "title": flag.title,
+            "steps": list(flag.steps),
+            "numbers": numbers,
+        }
+        await ctx.emit({"type": "emergency", **ctx.meta["emergency"]})
+        return {}
+
+    async def info(_: State) -> State:
+        ctx.kind = MessageKind.INFO
+        ctx.content = GREETING if ctx.route_intent == "greeting" else OUT_OF_SCOPE
+        return {}
+
+    async def book(_: State) -> State:
+        await ctx.emit({"type": "status", "stage": "booking"})
+        request = ctx.meta["route"].get("booking") or {
+            "specialty": None,
+            "date": None,
+            "part_of_day": "any",
+            "consultation_type": "any",
+            "reason": None,
+        }
+        proposal, why_not = await booking.propose(ctx.db, BookingRequest(**request))
+        if proposal is None:
+            ctx.kind = MessageKind.INFO
+            ctx.content = f"{why_not} You can pick another time on the booking screen."
+            ctx.meta["open_booking"] = True
+            return {}
+        ctx.kind = MessageKind.BOOKING
+        ctx.content = booking.proposal_text(proposal)
+        ctx.meta["booking"] = proposal.as_meta()
+        return {}
+
+    async def gather(_: State) -> State:
+        await ctx.emit({"type": "status", "stage": "searching"})
+        route = ctx.meta.get("route") or {}
+        use_records = route.get("use_records") or ctx.route_intent == "records"
+
+        async def records() -> list[Record]:
+            if ctx.patient is None or not use_records:
+                return []
+            if not consented(ctx.patient):
+                ctx.records_skipped = True
+                return []
+            return await patient_records(ctx.db, ctx.patient)
+
+        async def passages():  # type: ignore[no-untyped-def]
+            chosen = route.get("collections") or ["hospital", "drugs", "guidelines"]
+            slugs = [*chosen, "patient_docs"]
+            scope, _ = await scope_for(ctx.db, ctx.user, slugs)
+            return await retrieve(ctx.db, scope, ctx.search_query or ctx.message, k=6)
+
+        # Both reads share the request's database session, so they run one after the other.
+        recs = await records()
+        found = await passages()
+        s = get_settings()
+        hits = found.final
+        if found.reranked is not None:
+            hits = [h for h in hits if (h.rerank_score or 0) >= s.min_source_score][:5]
+        else:
+            hits = hits[:4]
+        for i, h in enumerate(hits, start=1):
+            ctx.sources.append(
+                Source(
+                    label=f"S{i}",
+                    kind="passage",
+                    title=h.document.title,
+                    heading=h.chunk.heading_path,
+                    collection=h.collection_slug,
+                    text=h.chunk.text,
+                    chunk_id=str(h.chunk.id),
+                    document_id=str(h.document.id),
+                    score=h.rerank_score if h.rerank_score is not None else h.fused_score,
+                )
+            )
+        for i, r in enumerate(recs, start=1):
+            ctx.sources.append(
+                Source(label=f"R{i}", kind="record", title=r.title, text=r.text, record_kind=r.kind)
+            )
+        await ctx.emit({"type": "sources", "count": len(ctx.sources)})
+        return {"next": "answer" if ctx.sources else "abstain"}
+
+    async def answer(_: State) -> State:
+        await ctx.emit({"type": "status", "stage": "writing"})
+        if ctx.attempts:
+            await ctx.emit({"type": "rewrite"})
+        ctx.attempts += 1
+
+        async def on_text(t: str) -> None:
+            await ctx.emit({"type": "delta", "text": t})
+
+        result = await ctx.brain.answer(_answer_context(ctx), ctx.history, on_text)
+        ctx.usages.append(result.usage)
+        ctx.draft = result
+        text = result.text.strip()
+        if (
+            result.stop_reason == "refusal"
+            or text.startswith(INSUFFICIENT)
+            or not CITATION.search(text)
+        ):
+            return {"next": "abstain"}
+        return {"next": "verify"}
+
+    async def verify(_: State) -> State:
+        await ctx.emit({"type": "status", "stage": "checking"})
+        assert ctx.draft is not None
+        verdict, usage = await ctx.brain.verify(_verify_material(ctx))
+        ctx.usages.append(usage)
+        ctx.verdicts.append((verdict, usage))
+        if verdict.red_flag:
+            ctx.flag = check(ctx.message) or GENERIC
+            return {"next": "emergency"}
+        if verdict.verdict == "unsupported":
+            if ctx.attempts < 2:
+                ctx.feedback = verdict.unsupported_sentences
+                return {"next": "answer"}
+            return {"next": "abstain"}
+        return {"next": "finish"}
+
+    async def finish(_: State) -> State:
+        assert ctx.draft is not None
+        verdict = ctx.verdicts[-1][0]
+        text = ctx.draft.text.strip()
+        removed = 0
+        for sentence in verdict.unsupported_sentences:
+            if sentence and sentence in text:
+                text = text.replace(sentence, "").strip()
+                removed += 1
+        text = re.sub(r"[ \t]{2,}", " ", re.sub(r"\n{3,}", "\n\n", text)).strip()
+        if not CITATION.search(text):
+            return {"next": "abstain"}
+        cited = list(dict.fromkeys(f"{k}{n}" for k, n in CITATION.findall(text)))
+        known = {s.label for s in ctx.sources}
+        cited = [c for c in cited if c in known]
+        ctx.kind = MessageKind.ANSWER
+        ctx.content = text
+        ctx.meta["citations"] = cited
+        ctx.meta["checked_sources"] = len([s for s in ctx.sources if s.label in cited])
+        ctx.meta["removed_sentences"] = removed
+        record_kinds = [
+            s.record_kind
+            for s in ctx.sources
+            if s.kind == "record" and s.label in cited and s.record_kind
+        ]
+        note = personal_note(record_kinds)
+        if note:
+            ctx.meta["personal_note"] = note
+        if ctx.records_skipped:
+            ctx.meta["records_note"] = (
+                "Not using your records: you haven't allowed the assistant to."
+            )
+        cards = await cards_for(
+            ctx.db, verdict.suggested_medicines, ctx.patient, verdict.medicine_concerns
+        )
+        if cards.cards:
+            ctx.meta["medicines"] = cards.cards
+        if cards.left_out:
+            ctx.meta["medicines_left_out"] = cards.left_out
+        return {}
+
+    async def abstain(_: State) -> State:
+        if ctx.attempts:
+            await ctx.emit({"type": "rewrite"})
+        ctx.kind = MessageKind.ABSTAIN
+        ctx.content = ABSTAIN
+        ctx.meta["suggest_booking"] = True
+        if ctx.records_skipped:
+            ctx.meta["records_note"] = (
+                "Not using your records: you haven't allowed the assistant to."
+            )
+        return {}
+
+    g = StateGraph(State)
+    for name, fn in [
+        ("guard", guard),
+        ("route", route),
+        ("emergency", emergency),
+        ("info", info),
+        ("booking", book),
+        ("gather", gather),
+        ("answer", answer),
+        ("verify", verify),
+        ("finish", finish),
+        ("abstain", abstain),
+    ]:
+        g.add_node(name, fn)
+
+    def pick(state: State) -> str:
+        return state.get("next", END)
+
+    g.add_edge(START, "guard")
+    g.add_conditional_edges("guard", pick, ["emergency", "route"])
+    g.add_conditional_edges("route", pick, ["emergency", "info", "booking", "gather"])
+    g.add_conditional_edges("gather", pick, ["answer", "abstain"])
+    g.add_conditional_edges("answer", pick, ["verify", "abstain"])
+    g.add_conditional_edges("verify", pick, ["finish", "answer", "abstain", "emergency"])
+
+    def after_finish(state: State) -> str:
+        return "abstain" if state.get("next") == "abstain" else END
+
+    g.add_conditional_edges("finish", after_finish, ["abstain", END])
+    for terminal in ("emergency", "info", "booking", "abstain"):
+        g.add_edge(terminal, END)
+    return g.compile()
+
+
+async def run(ctx: Ctx) -> Ctx:
+    graph = build(ctx)
+    await graph.ainvoke({}, {"recursion_limit": 25})
+    return ctx
+
+
+# --- Prompt material -----------------------------------------------------------------------
+
+
+def _sources_block(ctx: Ctx) -> str:
+    passages = [s for s in ctx.sources if s.kind == "passage"]
+    records = [s for s in ctx.sources if s.kind == "record"]
+    parts = ["SOURCES:"]
+    parts += [
+        f"[{s.label}] {s.title}{f' > {s.heading}' if s.heading else ''}\n{s.text}" for s in passages
+    ] or ["(none)"]
+    parts.append("\nPATIENT RECORDS:")
+    parts += [f"[{s.label}] {s.title}\n{s.text}" for s in records] or ["(none)"]
+    return "\n\n".join(parts)
+
+
+def _answer_context(ctx: Ctx) -> str:
+    text = f"{_sources_block(ctx)}\n\nPATIENT'S MESSAGE:\n{ctx.message}"
+    if ctx.feedback:
+        lines = "\n".join(f"- {s}" for s in ctx.feedback)
+        text += (
+            "\n\nA checker found these sentences in your previous answer weren't supported by "
+            f"the sources:\n{lines}\nAnswer again using only what the sources and records say, "
+            f"or reply {INSUFFICIENT}."
+        )
+    return text
+
+
+def _verify_material(ctx: Ctx) -> str:
+    assert ctx.draft is not None
+    p = ctx.patient
+    if p is not None:
+        allergies = ", ".join(a.substance for a in p.allergies) or (
+            "none known" if p.no_known_allergies else "not recorded"
+        )
+        meds = ", ".join(m.name for m in p.medicines) or "none recorded"
+        conditions = (
+            ", ".join(c.name for c in p.conditions if c.status == "current") or "none recorded"
+        )
+    else:
+        allergies = meds = conditions = "unknown"
+    return (
+        f"PATIENT'S MESSAGE:\n{ctx.message}\n\n{_sources_block(ctx)}\n\n"
+        f"PATIENT: allergies: {allergies}; medicines: {meds}; conditions: {conditions}\n\n"
+        f"DRAFT ANSWER:\n{ctx.draft.text}"
+    )

@@ -79,18 +79,20 @@ services:
     # Development: apply migrations, then run with auto-reload on code changes.
     command: >
       sh -c "alembic upgrade head &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app --reload-dir /srv/packages/agents/agents"
     ports:
       - "8000:8000"
     volumes:
       - ./services/api/app:/srv/services/api/app
       - ./services/api/migrations:/srv/services/api/migrations
+      - ./packages/agents/agents:/srv/packages/agents/agents
 
   worker:
     <<: *python-service
     command: ["celery", "-A", "worker", "worker", "--loglevel=INFO", "--concurrency=2"]
     volumes:
       - ./services/api/app:/srv/services/api/app
+      - ./packages/agents/agents:/srv/packages/agents/agents
 
   beat:
     <<: *python-service

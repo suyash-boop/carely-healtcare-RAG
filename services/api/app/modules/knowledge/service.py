@@ -449,6 +449,7 @@ def _run_out(run: EvalRun, with_results: bool = True) -> EvalRunOut:
     return EvalRunOut(
         id=run.id,
         status=run.status,
+        kind=run.kind,
         k=run.k,
         embedding_model=run.embedding_model,
         rerank_model=run.rerank_model,
@@ -473,11 +474,17 @@ async def eval_sets(session: AsyncSession) -> list[EvalSetOut]:
         runs = (
             await session.scalars(
                 select(EvalRun)
-                .where(EvalRun.set_id == s.id)
+                .where(EvalRun.set_id == s.id, EvalRun.kind == "retrieval")
                 .order_by(EvalRun.created_at.desc())
                 .limit(2)
             )
         ).all()
+        answer_run = await session.scalar(
+            select(EvalRun)
+            .where(EvalRun.set_id == s.id, EvalRun.kind == "answers")
+            .order_by(EvalRun.created_at.desc())
+            .limit(1)
+        )
         out.append(
             EvalSetOut(
                 id=s.id,
@@ -487,6 +494,7 @@ async def eval_sets(session: AsyncSession) -> list[EvalSetOut]:
                 questions=len(s.questions),
                 latest_run=_run_out(runs[0]) if runs else None,
                 previous_run=_run_out(runs[1], with_results=False) if len(runs) > 1 else None,
+                answer_run=_run_out(answer_run) if answer_run else None,
             )
         )
     return out
@@ -497,7 +505,11 @@ async def start_eval(session: AsyncSession, set_id: uuid.UUID) -> EvalRunOut:
     if s is None:
         raise NotFoundError("Evaluation set not found.")
     busy = await session.scalar(
-        select(EvalRun).where(EvalRun.set_id == s.id, EvalRun.status.in_(("queued", "running")))
+        select(EvalRun).where(
+            EvalRun.set_id == s.id,
+            EvalRun.kind == "retrieval",
+            EvalRun.status.in_(("queued", "running")),
+        )
     )
     if busy is not None:
         return _run_out(busy)

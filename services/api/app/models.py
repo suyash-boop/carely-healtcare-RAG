@@ -4,6 +4,8 @@ Add one import line here whenever a module gets a models.py.
 """
 
 from app.core.db import Base
+from app.modules.assistant import models as _assistant  # noqa: F401
+from app.modules.audit import models as _audit  # noqa: F401
 from app.modules.clinical import models as _clinical  # noqa: F401
 from app.modules.documents import models as _documents  # noqa: F401
 from app.modules.identity import models as _identity  # noqa: F401

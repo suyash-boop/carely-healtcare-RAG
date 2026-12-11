@@ -1,11 +1,6 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { Redirect } from 'expo-router';
 
+/** The centre tab opens the full-screen chat; this route only exists for the tab bar. */
 export default function PatientAssistant() {
-  return (
-    <PlaceholderScreen
-      phase="Phase 6"
-      title="Care assistant"
-      description="Ask health questions and get answers with sources, by text or voice."
-    />
-  );
+  return <Redirect href="/assistant" />;
 }

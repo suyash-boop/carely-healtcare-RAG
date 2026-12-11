@@ -65,8 +65,26 @@ class Settings(BaseSettings):
     rerank_model: str = "rerank-3"
     retrieval_candidates: int = 30  # per search method, before fusion
     rerank_candidates: int = 20  # fused results sent to the reranker
+    # Hard stop well under Voyage's 200 million free tokens (each for embeddings and for
+    # reranking), so the app never runs into paid usage. Counted from Voyage's own replies.
+    voyage_token_limit: int = 150_000_000
     chunk_target_tokens: int = 450
     chunk_overlap_tokens: int = 60
+
+    # Care assistant (Claude). The SDK reads ANTHROPIC_API_KEY from the environment.
+    anthropic_api_key: str = ""
+    # Needed when the API key belongs to the organisation rather than one workspace.
+    anthropic_workspace_id: str = ""
+    router_model: str = "claude-haiku-5-5"
+    answer_model: str = "claude-sonnet-5-5"
+    verifier_model: str = "claude-sonnet-5-5"
+    answer_effort: str = "low"  # chat replies: fast; the verifier double-checks them
+    verifier_effort: str = "medium"
+    # Hard stop on spending: the assistant pauses for the day once Claude calls (estimated
+    # from the token counts Claude returns) reach this many US dollars.
+    claude_daily_budget_usd: float = 1.0
+    # A source must score at least this with the reranker to be given to the answer writer.
+    min_source_score: float = 0.25
 
     @property
     def cors_origin_list(self) -> list[str]:

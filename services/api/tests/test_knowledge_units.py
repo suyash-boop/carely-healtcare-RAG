@@ -101,3 +101,21 @@ def test_pdf_headings_come_from_font_size() -> None:
         ("Follow-up", 1),
     ]
     assert "metformin" in parsed.sections[0].text
+
+
+async def test_voyage_calls_stop_at_the_free_allowance(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import fakeredis
+    import pytest
+
+    from app.core import redis as redis_module
+    from app.core.config import get_settings
+    from app.modules.knowledge import embeddings
+
+    monkeypatch.setattr(redis_module, "_client", fakeredis.FakeAsyncRedis(decode_responses=True))
+    monkeypatch.setattr(get_settings(), "voyage_token_limit", 1000)
+    await embeddings._record_usage("embed", {"usage": {"total_tokens": 999}})
+    await embeddings._check_allowance("embed")  # still under
+    await embeddings._record_usage("embed", {"usage": {"total_tokens": 1}})
+    with pytest.raises(embeddings.FreeAllowanceUsed):
+        await embeddings._check_allowance("embed")
+    assert await embeddings.voyage_usage() == {"embed": 1000, "rerank": 0}

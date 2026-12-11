@@ -91,6 +91,7 @@ class SearchOut(BaseModel):
 class EvalRunOut(BaseModel):
     id: uuid.UUID
     status: str
+    kind: str
     k: int
     embedding_model: str | None
     rerank_model: str | None
@@ -109,3 +110,4 @@ class EvalSetOut(BaseModel):
     questions: int
     latest_run: EvalRunOut | None
     previous_run: EvalRunOut | None
+    answer_run: EvalRunOut | None

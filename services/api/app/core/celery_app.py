@@ -13,6 +13,7 @@ TASK_MODULES = [
     "app.modules.notifications",
     "app.modules.scheduling",
     "app.modules.knowledge",
+    "app.modules.assistant",
 ]
 
 settings = get_settings()

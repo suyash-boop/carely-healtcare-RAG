@@ -164,6 +164,11 @@ class EvalRun(UUIDPrimaryKey, Timestamps, Base):
         nullable=False,
     )
     status: Mapped[str] = mapped_column(String(20), default="queued", nullable=False)
+    # "retrieval": where the answering document ranks. "answers": the whole assistant
+    # answers each question (uses Claude, so it costs money).
+    kind: Mapped[str] = mapped_column(
+        String(20), default="retrieval", server_default="retrieval", nullable=False
+    )
     embedding_model: Mapped[str | None] = mapped_column(String(60))
     rerank_model: Mapped[str | None] = mapped_column(String(60))
     k: Mapped[int] = mapped_column(Integer, default=5, nullable=False)

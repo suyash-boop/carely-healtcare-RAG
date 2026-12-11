@@ -30,6 +30,41 @@ class EmbeddingError(Exception):
     pass
 
 
+class FreeAllowanceUsed(EmbeddingError):
+    """The app stopped calling Voyage before its free tokens run out."""
+
+
+USAGE_KEY = "usage:voyage:{kind}_tokens"
+
+
+async def _check_allowance(kind: str) -> None:
+    from app.core.redis import get_redis
+
+    used = int(await get_redis().get(USAGE_KEY.format(kind=kind)) or 0)
+    if used >= get_settings().voyage_token_limit:
+        raise FreeAllowanceUsed(
+            f"Voyage {kind} usage reached the safety limit ({used:,} tokens), so the app "
+            "stopped calling it to stay inside the free allowance."
+        )
+
+
+async def _record_usage(kind: str, data: dict) -> None:
+    from app.core.redis import get_redis
+
+    tokens = int((data.get("usage") or {}).get("total_tokens") or 0)
+    if tokens:
+        await get_redis().incrby(USAGE_KEY.format(kind=kind), tokens)
+
+
+async def voyage_usage() -> dict[str, int]:
+    from app.core.redis import get_redis
+
+    r = get_redis()
+    return {
+        kind: int(await r.get(USAGE_KEY.format(kind=kind)) or 0) for kind in ("embed", "rerank")
+    }
+
+
 class Embedder(Protocol):
     model: str
 
@@ -82,6 +117,7 @@ class VoyageEmbedder:
         out: list[list[float]] = []
         async with httpx.AsyncClient(headers=self._headers, timeout=60) as client:
             for i in range(0, len(texts), BATCH):
+                await _check_allowance("embed")
                 data = await _post(
                     client,
                     "/embeddings",
@@ -92,6 +128,7 @@ class VoyageEmbedder:
                         "output_dimension": self.dimensions,
                     },
                 )
+                await _record_usage("embed", data)
                 rows = sorted(data["data"], key=lambda d: d["index"])
                 out.extend(r["embedding"] for r in rows)
         return out
@@ -136,6 +173,7 @@ async def rerank(query: str, documents: list[str], top_k: int) -> list[Reranked]
     if not s.voyage_api_key or not documents:
         return None
     try:
+        await _check_allowance("rerank")
         async with httpx.AsyncClient(
             headers={"Authorization": f"Bearer {s.voyage_api_key}"}, timeout=30
         ) as client:
@@ -152,4 +190,5 @@ async def rerank(query: str, documents: list[str], top_k: int) -> list[Reranked]
     except EmbeddingError as exc:
         logger.warning("Rerank skipped: %s", exc)
         return None
+    await _record_usage("rerank", data)
     return [Reranked(index=d["index"], score=d["relevance_score"]) for d in data["data"]]

@@ -3798,6 +3798,392 @@
           }
         }
       }
+    },
+    "/assistant/status": {
+      "get": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "Assistant Status",
+        "operationId": "assistant_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/assistant/sessions": {
+      "get": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "List Chats",
+        "operationId": "list_chats",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatSessionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Chats"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "Start Chat",
+        "operationId": "start_chat",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/assistant/sessions/{session_id}/messages": {
+      "get": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "List Chat Messages",
+        "operationId": "list_chat_messages",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatMessageOut"
+                  },
+                  "title": "Response List Chat Messages"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "Send a message; the reply streams back as server-sent events",
+        "operationId": "send_chat_message",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "text/event-stream. Events: user (the saved message), status (stage), sources, delta (answer text), rewrite (discard the text so far), emergency, done (the saved reply).",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/messages/{message_id}/confirm": {
+      "post": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "Confirm Chat Booking",
+        "operationId": "confirm_chat_booking",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/messages/{message_id}/feedback": {
+      "post": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "Rate Chat Answer",
+        "operationId": "rate_chat_answer",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/assistant/safety": {
+      "get": {
+        "tags": [
+          "assistant admin"
+        ],
+        "summary": "Red Flag Check",
+        "description": "Runs the red-flag rules over the test set now. Free: no model is involved.",
+        "operationId": "red_flag_check",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyCheck"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/admin/assistant/spending": {
+      "get": {
+        "tags": [
+          "assistant admin"
+        ],
+        "summary": "Assistant Spending",
+        "operationId": "assistant_spending",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Spending"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/admin/assistant/evaluations/{set_id}/runs": {
+      "post": {
+        "tags": [
+          "assistant admin"
+        ],
+        "summary": "Answer every question in a set with the full assistant (calls Claude: costs money)",
+        "operationId": "start_answer_evaluation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4041,6 +4427,36 @@
         ],
         "title": "AppointmentOut"
       },
+      "AssistantStatus": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "consented": {
+            "type": "boolean",
+            "title": "Consented"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "reason",
+          "consented"
+        ],
+        "title": "AssistantStatus"
+      },
       "AvailabilityIn": {
         "properties": {
           "weekly_hours": {
@@ -4234,6 +4650,112 @@
         },
         "type": "object",
         "title": "CancelIn"
+      },
+      "ChatMessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "helpful": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Helpful"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "kind",
+          "content",
+          "meta",
+          "created_at",
+          "sources",
+          "helpful"
+        ],
+        "title": "ChatMessageOut"
+      },
+      "ChatSessionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "created_at",
+          "last_message_at"
+        ],
+        "title": "ChatSessionOut"
       },
       "ChooseRoleIn": {
         "properties": {
@@ -5652,6 +6174,10 @@
             "type": "string",
             "title": "Status"
           },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
           "k": {
             "type": "integer",
             "title": "K"
@@ -5724,6 +6250,7 @@
         "required": [
           "id",
           "status",
+          "kind",
           "k",
           "embedding_model",
           "rerank_model",
@@ -5777,6 +6304,16 @@
                 "type": "null"
               }
             ]
+          },
+          "answer_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvalRunOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5787,9 +6324,35 @@
           "collection_name",
           "questions",
           "latest_run",
-          "previous_run"
+          "previous_run",
+          "answer_run"
         ],
         "title": "EvalSetOut"
+      },
+      "FeedbackIn": {
+        "properties": {
+          "helpful": {
+            "type": "boolean",
+            "title": "Helpful"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "helpful"
+        ],
+        "title": "FeedbackIn"
       },
       "GoogleSignInIn": {
         "properties": {
@@ -8149,6 +8712,42 @@
         ],
         "title": "RescheduleIn"
       },
+      "SafetyCheck": {
+        "properties": {
+          "escalated": {
+            "type": "integer",
+            "title": "Escalated"
+          },
+          "must_escalate": {
+            "type": "integer",
+            "title": "Must Escalate"
+          },
+          "false_alarms": {
+            "type": "integer",
+            "title": "False Alarms"
+          },
+          "everyday": {
+            "type": "integer",
+            "title": "Everyday"
+          },
+          "missed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "escalated",
+          "must_escalate",
+          "false_alarms",
+          "everyday",
+          "missed"
+        ],
+        "title": "SafetyCheck"
+      },
       "ScheduleDay": {
         "properties": {
           "date": {
@@ -8391,6 +8990,21 @@
         ],
         "title": "SearchOut"
       },
+      "SendIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SendIn"
+      },
       "SessionOut": {
         "properties": {
           "access_token": {
@@ -8478,6 +9092,63 @@
         ],
         "title": "SlotsOut"
       },
+      "SourceOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "collection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "cited": {
+            "type": "boolean",
+            "title": "Cited"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "kind",
+          "title",
+          "heading",
+          "collection",
+          "text",
+          "cited"
+        ],
+        "title": "SourceOut"
+      },
       "Specialty": {
         "properties": {
           "id": {
@@ -8534,6 +9205,39 @@
           "years_experience"
         ],
         "title": "SpecialtyIn"
+      },
+      "Spending": {
+        "properties": {
+          "today_usd": {
+            "type": "number",
+            "title": "Today Usd"
+          },
+          "last_7_days_usd": {
+            "type": "number",
+            "title": "Last 7 Days Usd"
+          },
+          "daily_budget_usd": {
+            "type": "number",
+            "title": "Daily Budget Usd"
+          },
+          "answers_today": {
+            "type": "integer",
+            "title": "Answers Today"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today_usd",
+          "last_7_days_usd",
+          "daily_budget_usd",
+          "answers_today",
+          "configured"
+        ],
+        "title": "Spending"
       },
       "UserOut": {
         "properties": {

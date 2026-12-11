@@ -76,7 +76,7 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
         </View>
 
         <PressableScale
-          onPress={() => router.push('/patient/assistant')}
+          onPress={() => router.push('/assistant')}
           accessibilityRole="button"
           accessibilityLabel="Talk to your care assistant"
           style={{ alignSelf: 'center', marginVertical: 2 }}

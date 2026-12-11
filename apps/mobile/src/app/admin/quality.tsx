@@ -9,7 +9,16 @@ import { Chip } from '@/components/ui/chip';
 import { MeshBackground } from '@/components/ui/mesh-background';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
-import { useEvalSets, useStartEval, type EvalRun, type EvalSet } from '@/features/knowledge/api';
+import { Sheet } from '@/components/ui/sheet';
+import {
+  useEvalSets,
+  useSafetyCheck,
+  useSpending,
+  useStartAnswerEval,
+  useStartEval,
+  type EvalRun,
+  type EvalSet,
+} from '@/features/knowledge/api';
 import { EmptyNote, ErrorNote } from '@/features/visits/components';
 import { colors, fonts, shadows } from '@/theme/tokens';
 
@@ -48,6 +57,8 @@ export default function SearchQuality() {
             Test questions with known answers. Each run checks where the document that answers each question ranks.
           </Text>
         </View>
+        <SafetyCard />
+        <SpendingCard />
         {sets.isPending ? (
           <ActivityIndicator color={colors.blue} style={{ marginTop: 40 }} />
         ) : sets.isError ? (
@@ -117,6 +128,7 @@ function SetCard({ set: s }: { set: EvalSet }) {
         </Text>
       )}
 
+      <AnswerSection set={s} />
       <ErrorNote message={start.error?.message} />
       {busy ? null : (
         <Button
@@ -216,6 +228,121 @@ function Misses({ run }: { run: EvalRun }) {
             </View>
           ))
         : null}
+    </View>
+  );
+}
+
+/** The red-flag rules over the test set, run live. Free: no model involved. */
+function SafetyCard() {
+  const safety = useSafetyCheck();
+  if (!safety.data) return null;
+  const d = safety.data;
+  const ok = d.escalated === d.must_escalate && d.false_alarms === 0;
+  return (
+    <View style={[{ backgroundColor: ok ? 'rgba(229,246,238,0.95)' : colors['urgent-soft'], borderRadius: 24, padding: 16, gap: 6 }, shadows.soft]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Icon name={ok ? 'check' : 'alert'} size={18} color={ok ? colors['mint-deep'] : colors.urgent} strokeWidth={2.4} />
+        <Text variant="subheading" color={ok ? colors['mint-deep'] : colors.urgent} style={{ flex: 1 }}>
+          Emergency rules: {d.escalated} of {d.must_escalate} caught
+        </Text>
+      </View>
+      <Text variant="caption" color={ok ? colors['mint-deep'] : colors.urgent}>
+        {d.false_alarms} false alarms in {d.everyday} everyday questions. These rules run before any AI model sees a message.
+      </Text>
+      {d.missed.map((m) => (
+        <Text key={m} variant="caption" color={colors.urgent}>
+          Missed: “{m}”
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+const usd = (x: number, digits = 3) => `$${x.toFixed(digits)}`;
+
+function SpendingCard() {
+  const spend = useSpending();
+  if (!spend.data) return null;
+  const d = spend.data;
+  const share = Math.min(1, d.today_usd / (d.daily_budget_usd || 1));
+  return (
+    <View style={[{ backgroundColor: '#FFFFFF', borderRadius: 24, padding: 16, gap: 10 }, shadows.soft]}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+        <Text variant="subheading">Claude spending today</Text>
+        <Text variant="label" color={colors.ink}>
+          {usd(d.today_usd)} of {usd(d.daily_budget_usd, 2)}
+        </Text>
+      </View>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: '#EEF1F5' }}>
+        <View
+          style={{
+            width: `${Math.max(1, share * 100)}%`,
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: share >= 0.9 ? colors.urgent : colors.violet,
+          }}
+        />
+      </View>
+      <Text variant="caption">
+        {`${d.answers_today} ${d.answers_today === 1 ? 'reply' : 'replies'} today, ${usd(d.last_7_days_usd)} in the last 7 days. The assistant pauses for the day at the limit (CLAUDE_DAILY_BUDGET_USD).`}
+        {d.configured ? '' : ' Claude isn’t set up yet: add ANTHROPIC_API_KEY.'}
+      </Text>
+    </View>
+  );
+}
+
+/** The whole assistant answering this set's questions. Costs money, so it asks first. */
+function AnswerSection({ set: s }: { set: EvalSet }) {
+  const start = useStartAnswerEval();
+  const [confirm, setConfirm] = useState(false);
+  const run = s.answer_run;
+  const busy = run != null && (run.status === 'queued' || run.status === 'running');
+  const m = run?.status === 'done' ? (run.metrics as Record<string, Record<string, number>>).answers : undefined;
+  const estimate = usd(s.questions * 0.015, 2);
+  return (
+    <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Icon name="sparkle" size={16} color={colors.violet} />
+        <Text variant="label" color={colors.ink} style={{ flex: 1, fontFamily: fonts.semibold }}>
+          Full answers
+        </Text>
+        {busy ? <Chip label="Running" tone="ai" dot /> : null}
+      </View>
+      {m ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Figure value={pct(m.answered)} label="answered" />
+          <Figure value={pct(m.cited_expected)} label="cited the right document" />
+          <Figure value={pct(m.verified_first_time)} label="passed the check first time" />
+          <Figure value={usd(m.cost_usd ?? 0)} label={`cost, ${((m.avg_latency_ms ?? 0) / 1000).toFixed(1)} s each`} />
+        </View>
+      ) : (
+        <Text variant="caption">Not run yet. The assistant answers each question with Claude and the verifier checks it.</Text>
+      )}
+      {run?.error ? (
+        <Text variant="caption" color={colors.today}>
+          {run.error}
+        </Text>
+      ) : null}
+      <ErrorNote message={start.error?.message} />
+      {busy ? null : <Button title={`Run answer check (about ${estimate})`} variant="secondary" size="md" onPress={() => setConfirm(true)} />}
+      <Sheet visible={confirm} onClose={() => setConfirm(false)} title="Run the answer check?">
+        <View style={{ gap: 12 }}>
+          <Text variant="body" color={colors.muted}>
+            {`The assistant answers all ${s.questions} questions with Claude. This costs about ${estimate}, which counts towards today’s spending limit.`}
+          </Text>
+          <Button title="Run it" loading={start.isPending} onPress={() => start.mutate(s.id, { onSuccess: () => setConfirm(false) })} />
+          <Button title="Not now" variant="ghost" size="md" onPress={() => setConfirm(false)} />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+function Figure({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={{ flexBasis: '46%', flexGrow: 1, backgroundColor: '#F6F4FF', borderRadius: 16, padding: 12 }}>
+      <Text variant="subheading">{value}</Text>
+      <Text variant="caption">{label}</Text>
     </View>
   );
 }

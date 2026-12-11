@@ -109,7 +109,10 @@ export function useEvalSets() {
   return useQuery({
     queryKey: kbKeys.evals,
     queryFn: async () => unwrap(await api.GET('/admin/knowledge/evaluations')),
-    refetchInterval: (q) => (q.state.data?.some((s) => s.latest_run && BUSY.has(s.latest_run.status)) ? 4000 : false),
+    refetchInterval: (q) =>
+      q.state.data?.some((s) => (s.latest_run && BUSY.has(s.latest_run.status)) || (s.answer_run && BUSY.has(s.answer_run.status)))
+        ? 4000
+        : false,
   });
 }
 
@@ -128,3 +131,23 @@ export const COLLECTION_LABEL: Record<string, string> = {
   guidelines: 'Guidelines',
   patient_docs: 'Patient documents',
 };
+
+export function useSafetyCheck() {
+  return useQuery({ queryKey: ['assistant', 'safety'], queryFn: async () => unwrap(await api.GET('/admin/assistant/safety')) });
+}
+
+export function useSpending() {
+  return useQuery({ queryKey: ['assistant', 'spending'], queryFn: async () => unwrap(await api.GET('/admin/assistant/spending')) });
+}
+
+export function useStartAnswerEval() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (setId: string) =>
+      unwrap(await api.POST('/admin/assistant/evaluations/{set_id}/runs', { params: { path: { set_id: setId } } })),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: kbKeys.evals });
+      void qc.invalidateQueries({ queryKey: ['assistant', 'spending'] });
+    },
+  });
+}

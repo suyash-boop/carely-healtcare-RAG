@@ -108,7 +108,7 @@ Phases are in dependency order. Each builds on the ones before it.
 
 ---
 
-## Phase 6: Multi-agent care assistant
+## Phase 6: Multi-agent care assistant (done)
 
 **Goal:** patients can ask health questions and get personalized, cited, verified answers, and book through chat.
 
@@ -121,6 +121,8 @@ Phases are in dependency order. Each builds on the ones before it.
 - **Tables:** chat sessions, messages, answer sources, verifier results, feedback, audit events, LangGraph checkpoints.
 
 **Done when:** the chat prototype works for real: a question gets a streamed answer with sources, a red-flag message triggers the emergency screen, and a booking made in chat appears in Visits.
+
+**As built:** the graph is a LangGraph `StateGraph` in `services/api/app/modules/assistant/graph.py`; the red-flag rules, the red-flag test set and the prompts live in `packages/agents`. LangGraph checkpoints weren't needed: conversations are kept in our own tables, and a booking waits for confirmation as a stored proposal that only the patient's "Confirm booking" turns into a visit, through the same booking service as the app's screens. Patient context is read with plain code (no model) and only when the patient allowed it. The verifier checks every sentence; unsupported sentences are removed, an unsupported answer is rewritten once, and otherwise the assistant abstains and offers to book a doctor. Medicine cards come from the pharmacy catalogue and leave out anything matching an allergy, something already taken, or a verifier concern, saying why. A daily spending cap stops the assistant before costs run away. Faithfulness is measured by an admin "answer check" that runs the evaluation questions through the whole assistant (answered, cited the right document, passed the check first time, cost); Ragas/DeepEval-style judging can be added later. Medicine cards are only for medicines the verifier confirms the answer suggests taking, never ones it warns against. Tried with real Claude calls: a cited, checked answer takes about 8 seconds and about one US cent; a booking proposal costs a fraction of a cent; emergencies cost nothing. The red-flag set reaches 100% and is a test gate. Langfuse is still to come: every reply's sources, verdicts, models, tokens and timings are in our own tables meanwhile.
 
 ---
 
