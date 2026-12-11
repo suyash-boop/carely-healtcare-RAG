@@ -1,4 +1,5 @@
 import '../../global.css';
+import '@/lib/i18n';
 
 import {
   Inter_400Regular,
@@ -15,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { restoreSession } from '@/features/auth/use-auth';
+import { useApplyLanguage, useLanguage } from '@/lib/i18n/language';
 import { queryClient } from '@/lib/query-client';
 import { colors } from '@/theme/tokens';
 
@@ -30,8 +32,9 @@ export default function RootLayout() {
   const [sessionReady, setSessionReady] = useState(false);
 
   useEffect(() => {
-    restoreSession().finally(() => setSessionReady(true));
+    Promise.all([restoreSession(), useLanguage.getState().restore()]).finally(() => setSessionReady(true));
   }, []);
+  useApplyLanguage();
 
   const ready = (fontsLoaded || fontError) && sessionReady;
 

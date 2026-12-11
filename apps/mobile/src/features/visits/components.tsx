@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +15,17 @@ import { Text } from '@/components/ui/text';
 import { colors, shadows } from '@/theme/tokens';
 
 import type { Appointment, ConsultationType, DaySlots, DoctorCard, Slot } from './api';
-import { groupByDayPart, relativeDay, splitDateLabel, STATUS_LABEL, to12h, VISIT_TYPE_LABEL } from './format';
+import {
+  dayPartLabel,
+  dayPartTimesLabel,
+  daysFromNow,
+  groupByDayPart,
+  relativeDay,
+  splitDateLabel,
+  statusLabel,
+  to12h,
+  visitTypeLabel,
+} from './format';
 
 const STUB_ACTIVE = ['#DCEBFF', '#BCD5FF'] as const;
 const STUB_TODAY = ['#FFF0C2', '#FFDC85'] as const;
@@ -39,13 +50,14 @@ type StackScreenProps = {
 
 /** Pushed screens in the visits flow: back button, large title, scrolling body, pinned footer. */
 export function StackScreen({ title, subtitle, children, footer, onBack }: StackScreenProps) {
+  const { t } = useTranslation('common');
   const insets = useSafeAreaInsets();
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/patient/visits')));
   return (
     <View style={{ flex: 1 }}>
       <MeshBackground />
       <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 18 }}>
-        <IconButton icon="back" label="Back" size={44} onPress={back} />
+        <IconButton icon="back" label={t('back')} size={44} onPress={back} />
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -116,7 +128,7 @@ export function ErrorNote({ message }: { message: string | null | undefined }) {
 function statusTone(a: Appointment): ChipTone {
   if (a.status === 'cancelled' || a.status === 'no_show') return 'urgent';
   if (a.status === 'completed') return 'verified';
-  return relativeDay(a.starts_at) === 'Today' ? 'today' : 'week';
+  return daysFromNow(a.starts_at) === 0 ? 'today' : 'week';
 }
 
 /**
@@ -124,13 +136,20 @@ function statusTone(a: Appointment): ChipTone {
  * then the time, doctor and kind of visit. Today's visit gets a warm stub.
  */
 export function VisitTicket({ appointment: a, onPress }: { appointment: Appointment; onPress?: () => void }) {
+  const { t } = useTranslation('visits');
   const { weekday, day, month } = splitDateLabel(a.date_label);
   const active = a.status === 'booked';
-  const isToday = active && relativeDay(a.starts_at) === 'Today';
+  const isToday = active && daysFromNow(a.starts_at) === 0;
   const stub = !active ? STUB_INACTIVE : isToday ? STUB_TODAY : STUB_ACTIVE;
   const stubInk = !active ? colors.subtle : isToday ? colors.today : colors['blue-deep'];
-  const chip = active ? relativeDay(a.starts_at) : STATUS_LABEL[a.status];
-  const spoken = `${STATUS_LABEL[a.status]} visit with ${a.doctor.full_name}, ${a.date_label} at ${to12h(a.time_label)}, ${VISIT_TYPE_LABEL[a.consultation_type]}`;
+  const chip = active ? relativeDay(a.starts_at) : statusLabel(a.status);
+  const spoken = t('ticketA11y', {
+    status: statusLabel(a.status),
+    doctor: a.doctor.full_name,
+    date: a.date_label,
+    time: to12h(a.time_label),
+    type: visitTypeLabel(a.consultation_type),
+  });
 
   return (
     <PressableScale
@@ -197,8 +216,8 @@ export function VisitTicket({ appointment: a, onPress }: { appointment: Appointm
           <Icon name={a.consultation_type === 'video' ? 'video' : 'location'} size={15} color={colors.muted} />
           <Text variant="caption" numberOfLines={1} style={{ flex: 1 }}>
             {a.consultation_type === 'video'
-              ? 'Video call'
-              : [a.doctor.department, a.doctor.hospital].filter(Boolean).join(', ') || 'In person'}
+              ? visitTypeLabel('video')
+              : [a.doctor.department, a.doctor.hospital].filter(Boolean).join(', ') || visitTypeLabel('in_person')}
           </Text>
         </View>
       </View>
@@ -209,7 +228,8 @@ export function VisitTicket({ appointment: a, onPress }: { appointment: Appointm
 /* --- Doctors ------------------------------------------------------------------------- */
 
 export function DoctorRow({ doctor, onPress }: { doctor: DoctorCard; onPress?: () => void }) {
-  const details = [doctor.specialty_name, doctor.years_experience ? `${doctor.years_experience} yrs` : null]
+  const { t } = useTranslation('visits');
+  const details = [doctor.specialty_name, doctor.years_experience ? t('years', { n: doctor.years_experience }) : null]
     .filter(Boolean)
     .join(', ');
   return (
@@ -217,7 +237,11 @@ export function DoctorRow({ doctor, onPress }: { doctor: DoctorCard; onPress?: (
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : 'summary'}
-      accessibilityLabel={`${doctor.full_name}, ${details}${doctor.next_available_label ? `, next free ${whenLabel12h(doctor.next_available_label)}` : ''}`}
+      accessibilityLabel={
+        doctor.next_available_label
+          ? t('doctorA11yNext', { name: doctor.full_name, details, when: whenLabel12h(doctor.next_available_label) })
+          : `${doctor.full_name}, ${details}`
+      }
       style={[{ backgroundColor: '#FFFFFF', borderRadius: 24, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }, shadows.soft]}
     >
       <Avatar name={doctor.full_name} size={54} />
@@ -235,12 +259,12 @@ export function DoctorRow({ doctor, onPress }: { doctor: DoctorCard; onPress?: (
         ) : null}
         {doctor.next_available_label ? (
           <Chip
-            label={`Next free ${whenLabel12h(doctor.next_available_label)}`}
+            label={t('nextFree', { when: whenLabel12h(doctor.next_available_label) })}
             tone="verified"
             style={{ marginTop: 4 }}
           />
         ) : (
-          <Chip label="No free times in the next 2 weeks" tone="neutral" style={{ marginTop: 4 }} />
+          <Chip label={t('noFreeTimes')} tone="neutral" style={{ marginTop: 4 }} />
         )}
       </View>
       {onPress ? <Icon name="chevronRight" size={18} color={colors.subtle} /> : null}
@@ -261,12 +285,13 @@ export function TypePicker({
   onChange: (v: ConsultationType) => void;
   place?: string | null;
 }) {
+  const { t } = useTranslation('visits');
   const options: { value: ConsultationType; icon: 'location' | 'video'; detail: string }[] = [
-    { value: 'in_person', icon: 'location', detail: place || 'At the clinic' },
-    { value: 'video', icon: 'video', detail: 'From home, on your phone' },
+    { value: 'in_person', icon: 'location', detail: place || t('atClinic') },
+    { value: 'video', icon: 'video', detail: t('fromHome') },
   ];
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Kind of visit" style={{ flexDirection: 'row', gap: 10 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('kindOfVisit')} style={{ flexDirection: 'row', gap: 10 }}>
       {options
         .filter((o) => offered.includes(o.value))
         .map((o) => {
@@ -277,7 +302,7 @@ export function TypePicker({
               onPress={() => onChange(o.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${VISIT_TYPE_LABEL[o.value]}, ${o.detail}`}
+              accessibilityLabel={`${visitTypeLabel(o.value)}, ${o.detail}`}
               style={[
                 {
                   flex: 1,
@@ -303,7 +328,7 @@ export function TypePicker({
               </View>
               <View style={{ gap: 2 }}>
                 <Text variant="bodyMedium" color={on ? '#FFFFFF' : colors.ink}>
-                  {VISIT_TYPE_LABEL[o.value]}
+                  {visitTypeLabel(o.value)}
                 </Text>
                 <Text variant="caption" color={on ? 'rgba(255,255,255,0.72)' : colors.muted} numberOfLines={2}>
                   {o.detail}
@@ -328,6 +353,7 @@ export function DateStrip({
   selected: string | null;
   onSelect: (date: string) => void;
 }) {
+  const { t } = useTranslation('visits');
   return (
     <ScrollView
       horizontal
@@ -335,7 +361,7 @@ export function DateStrip({
       contentContainerStyle={{ gap: 8, paddingHorizontal: 18, paddingVertical: 6 }}
       style={{ marginHorizontal: -18 }}
       accessibilityRole="radiogroup"
-      accessibilityLabel="Day"
+      accessibilityLabel={t('day')}
     >
       {days.map((d) => {
         const free = d.slots.length;
@@ -347,7 +373,7 @@ export function DateStrip({
             disabled={!free}
             accessibilityRole="radio"
             accessibilityState={{ selected: on, disabled: !free }}
-            accessibilityLabel={`${d.label}, ${free ? `${free} free times` : 'no free times'}`}
+            accessibilityLabel={`${d.label}, ${free ? t('freeTimes', { n: free }) : t('noFreeTimesShort')}`}
             style={[
               {
                 width: 60,
@@ -391,16 +417,17 @@ export function SlotGrid({
   selected: string | null;
   onSelect: (startsAt: string) => void;
 }) {
+  useTranslation('visits'); // re-render when the language changes
   return (
     <View style={{ gap: 16 }}>
       {groupByDayPart(slots).map((group) => (
         <View key={group.part} style={{ gap: 8 }}>
           <Text variant="label" color={colors.muted}>
-            {group.part}
+            {dayPartLabel(group.part)}
           </Text>
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel={`${group.part} times`}
+            accessibilityLabel={dayPartTimesLabel(group.part)}
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
           >
             {group.slots.map((s) => {

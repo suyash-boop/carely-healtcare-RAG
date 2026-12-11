@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Icon } from '@/components/icons/icon';
@@ -12,18 +13,19 @@ import { useDose, useMedicinesToday, type MedicineToday } from './api';
 
 /** Today's medicines with a tick for each dose. Opened from the home gauge. */
 export function MedicinesSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { t } = useTranslation(['home', 'common']);
   const list = useMedicinesToday(visible);
   const dose = useDose();
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Today's medicines">
+    <Sheet visible={visible} onClose={onClose} title={t('todaysMedicines')}>
       {list.isPending ? (
         <ActivityIndicator color={colors.violet} style={{ marginVertical: 24 }} />
       ) : list.isError ? (
         <ErrorNote message={list.error.message} />
       ) : list.data.length === 0 ? (
         <Text variant="body" color={colors.muted}>
-          You haven’t added any medicines. You can add them in your profile.
+          {t('medicines.none')}
         </Text>
       ) : (
         <View style={{ gap: 10 }}>
@@ -39,7 +41,7 @@ export function MedicinesSheet({ visible, onClose }: { visible: boolean; onClose
         </View>
       )}
       <ErrorNote message={dose.error?.message} />
-      <Button title="Done" variant="secondary" fullWidth onPress={onClose} />
+      <Button title={t('common:done')} variant="secondary" fullWidth onPress={onClose} />
     </Sheet>
   );
 }
@@ -55,6 +57,7 @@ function MedicineRow({
   onTake: () => void;
   onUndo: () => void;
 }) {
+  const { t } = useTranslation('home');
   const asNeeded = m.doses_per_day === 0;
   const done = !asNeeded && m.taken_today >= m.doses_per_day;
   const detail = [m.dose, m.frequency].filter(Boolean).join(', ');
@@ -88,7 +91,7 @@ function MedicineRow({
         </Text>
         {detail ? <Text variant="caption">{detail}</Text> : null}
         {!asNeeded ? (
-          <View style={{ flexDirection: 'row', gap: 4 }} accessibilityLabel={`${m.taken_today} of ${m.doses_per_day} taken today`}>
+          <View style={{ flexDirection: 'row', gap: 4 }} accessibilityLabel={t('medicines.takenOf', { taken: m.taken_today, total: m.doses_per_day })}>
             {Array.from({ length: m.doses_per_day }, (_, i) => (
               <View
                 key={i}
@@ -102,7 +105,7 @@ function MedicineRow({
             ))}
           </View>
         ) : (
-          <Text variant="caption">Taken {m.taken_today} times today</Text>
+          <Text variant="caption">{t('medicines.takenTimes', { n: m.taken_today })}</Text>
         )}
       </View>
       {m.taken_today > 0 ? (
@@ -110,21 +113,21 @@ function MedicineRow({
           onPress={onUndo}
           disabled={busy}
           accessibilityRole="button"
-          accessibilityLabel={`Undo last dose of ${m.name}`}
+          accessibilityLabel={t('medicines.undoA11y', { name: m.name })}
           style={{ height: 36, paddingHorizontal: 10, justifyContent: 'center' }}
         >
           <Text variant="label" color={colors.muted}>
-            Undo
+            {t('medicines.undo')}
           </Text>
         </PressableScale>
       ) : null}
       {!done ? (
         <Button
-          title={busy ? 'Saving' : 'Taken'}
+          title={busy ? t('medicines.saving') : t('medicines.taken')}
           size="md"
           onPress={onTake}
           loading={busy}
-          accessibilityHint={`Marks a dose of ${m.name} as taken now`}
+          accessibilityHint={t('medicines.takeHint', { name: m.name })}
         />
       ) : null}
     </View>

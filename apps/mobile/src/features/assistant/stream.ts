@@ -49,6 +49,7 @@ export async function sendMessage(
   text: string,
   onEvent: (e: StreamEvent) => void,
   signal?: AbortSignal,
+  spoken?: { language: string | null },
 ): Promise<void> {
   const url = `${apiBaseUrl}/assistant/sessions/${sessionId}/messages`;
   const post = () =>
@@ -59,7 +60,7 @@ export async function sendMessage(
         Accept: 'text/event-stream',
         Authorization: `Bearer ${useSession.getState().accessToken ?? ''}`,
       },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify(spoken ? { text, voice: true, language: spoken.language } : { text }),
       signal,
     });
 
@@ -89,15 +90,6 @@ export async function sendMessage(
   }
   if (buffer.trim()) parseEvents(`${buffer}\n\n`).events.forEach(onEvent);
 }
-
-export const STAGE_LABEL: Record<Stage, string> = {
-  safety: 'Reading your message…',
-  understanding: 'Understanding your question…',
-  searching: 'Looking through the hospital’s library…',
-  writing: 'Writing an answer…',
-  checking: 'Checking every sentence against the sources…',
-  booking: 'Finding a free time…',
-};
 
 /** Splits answer text into plain runs and citation labels ("[S1]" -> "S1"). */
 export function splitCitations(text: string): ({ text: string } | { label: string })[] {

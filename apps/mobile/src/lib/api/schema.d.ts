@@ -1444,6 +1444,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assistant/transcribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transcribe Question
+         * @description A spoken question (up to 30 seconds) in any supported language, as text.
+         */
+        post: operations["transcribe_question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/messages/{message_id}/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Reply Aloud */
+        post: operations["read_reply_aloud"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/speech/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Play Reply Audio */
+        get: operations["play_reply_audio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/assistant/safety": {
         parameters: {
             query?: never;
@@ -1612,6 +1666,11 @@ export interface components {
             reason: string | null;
             /** Consented */
             consented: boolean;
+            /**
+             * Voice
+             * @default false
+             */
+            voice: boolean;
         };
         /** AvailabilityIn */
         AvailabilityIn: {
@@ -1631,6 +1690,18 @@ export interface components {
             weight_kg: number;
             /** Blood Group */
             blood_group?: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+        };
+        /** Body_transcribe_question */
+        Body_transcribe_question: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Language */
+            language?: string | null;
         };
         /** Body_upload_document */
         Body_upload_document: {
@@ -3096,6 +3167,13 @@ export interface components {
         SendIn: {
             /** Text */
             text: string;
+            /** Language */
+            language?: string | null;
+            /**
+             * Voice
+             * @default false
+             */
+            voice: boolean;
         };
         /** SessionOut */
         SessionOut: {
@@ -3181,6 +3259,13 @@ export interface components {
             /** Years Experience */
             years_experience: number;
         };
+        /** SpeechLink */
+        SpeechLink: {
+            /** Url */
+            url: string;
+            /** Cached */
+            cached: boolean;
+        };
         /** Spending */
         Spending: {
             /** Today Usd */
@@ -3193,6 +3278,13 @@ export interface components {
             answers_today: number;
             /** Configured */
             configured: boolean;
+        };
+        /** TranscriptOut */
+        TranscriptOut: {
+            /** Text */
+            text: string;
+            /** Language */
+            language: string | null;
         };
         /** UserOut */
         UserOut: {
@@ -5960,6 +6052,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcribe_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_transcribe_question"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_reply_aloud: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    play_reply_audio: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

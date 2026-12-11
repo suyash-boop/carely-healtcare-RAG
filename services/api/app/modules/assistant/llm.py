@@ -65,6 +65,7 @@ class BookingRequest(BaseModel):
 
 class RouteDecision(BaseModel):
     intent: Literal["medical", "records", "booking", "greeting", "other"]
+    language: Literal["en", "hi", "bn", "mr", "ta", "te", "gu", "kn", "ml", "pa", "od"] = "en"
     urgency: Literal["emergency", "urgent", "routine"]
     search_query: str
     use_records: bool

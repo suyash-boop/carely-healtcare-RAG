@@ -36,7 +36,14 @@
           "imageWidth": 120
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to hear the questions you ask the care assistant out loud."
+        }
+      ],
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true

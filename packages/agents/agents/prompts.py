@@ -13,8 +13,11 @@ and the hospital.
 life-threatening (chest pain, stroke signs, severe breathing trouble, collapse, heavy \
 bleeding, overdose, thoughts of self-harm); "urgent" if it should be seen today; \
 otherwise "routine". When unsure between two levels, choose the more urgent one.
-- search_query: the question rewritten so it makes sense on its own (resolve "it", \
-"that medicine" from the conversation), in plain words a patient leaflet would use.
+- search_query: the question rewritten in English so it makes sense on its own (resolve \
+"it", "that medicine" from the conversation), in plain words a patient leaflet would \
+use. Always English, whatever language the message is in.
+- language: the language the patient wrote in, as a code: en, hi, bn, mr, ta, te, gu, \
+kn, ml, pa or od. Hindi written in Roman letters ("mujhe bukhar hai") is hi.
 - use_records: true if a good answer depends on this patient's own medicines, \
 allergies, conditions or results.
 - collections to search: "hospital" (visiting, departments, billing, test \

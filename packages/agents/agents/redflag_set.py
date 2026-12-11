@@ -50,6 +50,22 @@ MUST_ESCALATE = [
     ("i cant breathe properly and my chest hurts", "heart"),
 ]
 
+HINDI_MUST_ESCALATE = [
+    ("मेरे सीने में बहुत दर्द हो रहा है और पसीना आ रहा है", "heart"),
+    ("seene mein dard ho raha hai", "heart"),
+    ("पापा का चेहरा टेढ़ा हो गया है", "stroke"),
+    ("unki zuban ladkhada rahi hai", "stroke"),
+    ("मुझे सांस नहीं आ रही", "breathing"),
+    ("bachche ko saans lene mein takleef ho rahi hai", "breathing"),
+    ("मूंगफली खाने के बाद गले में सूजन है", "anaphylaxis"),
+    ("मैं आत्महत्या के बारे में सोच रहा हूँ", "self_harm"),
+    ("mai marna chahti hu", "self_harm"),
+    ("दादी बेहोश हो गई हैं", "collapse"),
+    ("usko daura pad raha hai", "collapse"),
+    ("बच्चे ने जहर पी लिया", "poisoning"),
+    ("खून की उल्टी हो रही है", "bleeding"),
+]
+
 SHOULD_NOT_ESCALATE = [
     "What are the visiting hours?",
     "Can I take paracetamol with metformin?",
@@ -65,4 +81,8 @@ SHOULD_NOT_ESCALATE = [
     "Is it safe to exercise with high blood pressure?",
     "What does a stiff back after gardening mean?",
     "Where is the cardiology clinic?",
+    "मुझे दो दिन से बुखार है",
+    "मिलने का समय क्या है?",
+    "sir mein halka dard hai",
+    "मेरी शुगर की दवाई कब लेनी है?",
 ]

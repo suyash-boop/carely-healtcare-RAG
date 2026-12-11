@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,6 +21,7 @@ type Scope = 'upcoming' | 'past';
 const open = (a: Appointment) => router.push({ pathname: '/visits/[id]', params: { id: a.id } });
 
 export default function PatientVisits() {
+  const { t } = useTranslation(['visits', 'common']);
   const insets = useSafeAreaInsets();
   const [scope, setScope] = useState<Scope>('upcoming');
   const list = useAppointments(scope);
@@ -42,18 +44,18 @@ export default function PatientVisits() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text variant="title" accessibilityRole="header">
-            Visits
+            {t('title')}
           </Text>
-          <IconButton icon="plus" label="Book a visit" variant="dark" size={48} onPress={book} />
+          <IconButton icon="plus" label={t('bookVisit')} variant="dark" size={48} onPress={book} />
         </View>
 
         <MiniSegment
-          label="Show"
+          label={t('show')}
           value={scope}
           onChange={setScope}
           options={[
-            { value: 'upcoming', label: 'Upcoming' },
-            { value: 'past', label: 'Past and cancelled' },
+            { value: 'upcoming', label: t('upcoming') },
+            { value: 'past', label: t('pastAndCancelled') },
           ]}
         />
 
@@ -61,20 +63,20 @@ export default function PatientVisits() {
           <ActivityIndicator color={colors.violet} style={{ marginTop: 40 }} />
         ) : list.isError ? (
           <EmptyNote
-            title="Couldn't load your visits"
+            title={t('loadError')}
             body={list.error.message}
-            action={<Button title="Try again" variant="secondary" size="md" onPress={() => list.refetch()} />}
+            action={<Button title={t('common:tryAgain')} variant="secondary" size="md" onPress={() => list.refetch()} />}
           />
         ) : !next ? (
           scope === 'upcoming' ? (
             <View style={{ alignItems: 'center', gap: 6, paddingTop: 12 }}>
               <CareMascot size={120} />
               <EmptyNote
-                title="No visits booked"
-                body="Book a visit with a doctor and it will show up here, with a reminder the day before."
+                title={t('noneBooked')}
+                body={t('noneBookedBody')}
                 action={
                   <Button
-                    title="Book a visit"
+                    title={t('bookVisit')}
                     onPress={book}
                     icon={<Icon name="calendar" size={18} color="#FFFFFF" />}
                     style={{ marginTop: 10 }}
@@ -83,17 +85,17 @@ export default function PatientVisits() {
               />
             </View>
           ) : (
-            <EmptyNote title="Nothing here yet" body="Visits you've had or cancelled will show up here." />
+            <EmptyNote title={t('nothingYet')} body={t('nothingYetBody')} />
           )
         ) : scope === 'upcoming' ? (
           <>
             <View style={{ gap: 10 }}>
-              <SectionTitle>Next</SectionTitle>
+              <SectionTitle>{t('next')}</SectionTitle>
               <VisitTicket appointment={next} onPress={() => open(next)} />
             </View>
             {later.length ? (
               <View style={{ gap: 10 }}>
-                <SectionTitle>Later</SectionTitle>
+                <SectionTitle>{t('later')}</SectionTitle>
                 {later.map((a) => (
                   <VisitTicket key={a.id} appointment={a} onPress={() => open(a)} />
                 ))}

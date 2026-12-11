@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Icon } from '@/components/icons/icon';
@@ -27,6 +28,7 @@ export default function Consent() {
 }
 
 function ConsentForm({ data }: { data: PatientOnboarding }) {
+  const { t } = useTranslation('onboarding');
   const { run, busy, error, setError, progress } = usePatientStep('consent');
   const [ai, setAi] = useState(data.consent?.ai_records ?? true);
   const [privacy, setPrivacy] = useState(data.consent?.privacy ?? false);
@@ -49,37 +51,37 @@ function ConsentForm({ data }: { data: PatientOnboarding }) {
 
   return (
     <FormScreen
-      title="Your privacy"
-      subtitle="You're in control of how your information is used. You can change these in settings."
+      title={t('consent.title')}
+      subtitle={t('consent.subtitle')}
       step={progress}
-      primary={{ title: 'Finish', onPress: finish, loading: busy, disabled: !(privacy && terms) }}
+      primary={{ title: t('consent.finish'), onPress: finish, loading: busy, disabled: !(privacy && terms) }}
       error={error}
     >
       <ToggleCard
-        title="Personalised answers"
-        description="Let the care assistant read your allergies, medicines and records so its answers are about you. Recommended."
+        title={t('consent.aiTitle')}
+        description={t('consent.aiBody')}
         icon={<Badge name="sparkle" bg={colors['violet-soft']} ink={colors.violet} />}
         value={ai}
         onChange={setAi}
       />
       <ToggleCard
-        title="Privacy notice"
-        description="I've read how my health information is stored, who can see it and how to delete it."
+        title={t('consent.privacyTitle')}
+        description={t('consent.privacyBody')}
         icon={<Badge name="document" bg={colors['blue-soft']} ink={colors['blue-deep']} />}
         value={privacy}
         onChange={setPrivacy}
         required
       />
       <ToggleCard
-        title="Terms of use"
-        description="I agree to the terms. The assistant gives information, not a diagnosis; in an emergency I'll call for help."
+        title={t('consent.termsTitle')}
+        description={t('consent.termsBody')}
         icon={<Badge name="check" bg={colors['mint-soft']} ink={colors['mint-deep']} />}
         value={terms}
         onChange={setTerms}
         required
       />
       <Text variant="caption" align="center">
-        * Needed to use the app
+        {t('consent.required')}
       </Text>
     </FormScreen>
   );

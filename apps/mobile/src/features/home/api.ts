@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, errorMessage, type Schemas } from '@/lib/api/client';
+import { i18n } from '@/lib/i18n';
 import { visitKeys } from '@/features/visits/api';
 
 export type MedicineToday = Schemas['MedicineToday'];
@@ -10,7 +11,7 @@ export type ReadingKind = ReadingIn['kind'];
 const MEDICINES_KEY = ['medicines-today'] as const;
 
 function unwrap<T>({ data, error }: { data?: T; error?: unknown }): T {
-  if (data === undefined) throw new Error(errorMessage(error, 'Please check the numbers.'));
+  if (data === undefined) throw new Error(errorMessage(error, i18n.t('home:reading.checkNumbers')));
   return data;
 }
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
@@ -17,12 +18,13 @@ type Props = {
 
 /** Day strip and time grid for one doctor. Opens on the first day with a free time. */
 export function TimePicker({ doctorId, value, onChange }: Props) {
+  const { t } = useTranslation(['visits', 'common']);
   const slots = useSlots(doctorId);
   const [chosenDay, setChosenDay] = useState<string | null>(null);
 
   if (slots.isPending) {
     return (
-      <View style={{ paddingVertical: 30 }} accessibilityLabel="Loading free times">
+      <View style={{ paddingVertical: 30 }} accessibilityLabel={t('loadingTimes')}>
         <ActivityIndicator color={colors.violet} />
       </View>
     );
@@ -30,9 +32,9 @@ export function TimePicker({ doctorId, value, onChange }: Props) {
   if (slots.isError) {
     return (
       <EmptyNote
-        title="Couldn't load free times"
+        title={t('timesError')}
         body={slots.error.message}
-        action={<Button title="Try again" variant="secondary" size="md" onPress={() => slots.refetch()} />}
+        action={<Button title={t('common:tryAgain')} variant="secondary" size="md" onPress={() => slots.refetch()} />}
       />
     );
   }
@@ -44,15 +46,15 @@ export function TimePicker({ doctorId, value, onChange }: Props) {
   if (!firstFree) {
     return (
       <EmptyNote
-        title="No free times in the next 2 weeks"
-        body="Try another doctor in the same specialty, or check back later."
+        title={t('noFreeTimes')}
+        body={t('noFreeTimesBody')}
       />
     );
   }
 
   return (
     <View style={{ gap: 14 }}>
-      <SectionTitle right={<Text variant="caption">{days.length} days shown</Text>}>Day</SectionTitle>
+      <SectionTitle right={<Text variant="caption">{t('daysShown', { n: days.length })}</Text>}>{t('day')}</SectionTitle>
       <DateStrip
         days={days}
         selected={day?.date ?? null}
@@ -61,7 +63,7 @@ export function TimePicker({ doctorId, value, onChange }: Props) {
           onChange(null);
         }}
       />
-      <SectionTitle right={day ? <Text variant="caption">{day.label}</Text> : undefined}>Time</SectionTitle>
+      <SectionTitle right={day ? <Text variant="caption">{day.label}</Text> : undefined}>{t('time')}</SectionTitle>
       {day ? <SlotGrid slots={day.slots} selected={value} onSelect={onChange} /> : null}
     </View>
   );

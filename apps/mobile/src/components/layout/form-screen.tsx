@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +10,7 @@ import { MeshBackground } from '@/components/ui/mesh-background';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Stepper } from '@/components/ui/stepper';
 import { Text } from '@/components/ui/text';
+import { i18n } from '@/lib/i18n';
 import { colors } from '@/theme/tokens';
 
 type Props = {
@@ -41,6 +43,7 @@ export function FormScreen({
   showBack = true,
   headerRight,
 }: Props) {
+  const { t } = useTranslation('common', { i18n });
   const insets = useSafeAreaInsets();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/welcome'));
 
@@ -50,7 +53,7 @@ export function FormScreen({
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 20, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
-            {showBack ? <IconButton icon="back" label="Back" size={44} onPress={back} /> : null}
+            {showBack ? <IconButton icon="back" label={t('back')} size={44} onPress={back} /> : null}
             <View style={{ flex: 1 }}>{step ? <Stepper current={step.current} total={step.total} label={step.label} /> : null}</View>
             {headerRight}
           </View>

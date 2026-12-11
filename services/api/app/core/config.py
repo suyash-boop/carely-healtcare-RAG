@@ -86,6 +86,16 @@ class Settings(BaseSettings):
     # A source must score at least this with the reranker to be given to the answer writer.
     min_source_score: float = 0.25
 
+    # Voice and Indian languages (Sarvam AI). New accounts get Rs 100 of free credit; the
+    # app stops calling Sarvam once its own estimate of use reaches sarvam_credit_limit_inr.
+    sarvam_api_key: str = ""
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_tts_model: str = "bulbul:v3"
+    sarvam_tts_speaker: str = "priya"
+    sarvam_translate_model: str = "mayura:v1"
+    sarvam_credit_limit_inr: float = 90.0
+    voice_max_seconds: int = 30
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

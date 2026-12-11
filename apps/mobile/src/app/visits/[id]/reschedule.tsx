@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { LoadingScreen } from '@/components/layout/loading-screen';
@@ -21,6 +22,7 @@ export default function RescheduleVisit() {
 }
 
 function Reschedule({ appointment: a }: { appointment: Appointment }) {
+  const { t } = useTranslation('visits');
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const move = useReschedule(a.id);
   const slots = useSlots(a.doctor.id);
@@ -31,20 +33,20 @@ function Reschedule({ appointment: a }: { appointment: Appointment }) {
 
   return (
     <StackScreen
-      title="Move your visit"
-      subtitle={`With ${a.doctor.full_name}. We'll email you the new time.`}
+      title={t('moveTitle')}
+      subtitle={t('moveSubtitle', { name: a.doctor.full_name })}
       footer={
         <>
           <ErrorNote message={move.error?.message} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Text variant="caption">New time</Text>
+              <Text variant="caption">{t('newTime')}</Text>
               <Text variant="subheading" numberOfLines={1} color={slot ? colors.ink : colors.subtle}>
-                {slot ? `${slot.day}, ${to12h(slot.time_label)}` : 'Choose a time'}
+                {slot ? `${slot.day}, ${to12h(slot.time_label)}` : t('chooseTime')}
               </Text>
             </View>
             <Button
-              title="Move visit"
+              title={t('moveVisit')}
               disabled={!startsAt}
               loading={move.isPending}
               onPress={() =>
@@ -64,7 +66,7 @@ function Reschedule({ appointment: a }: { appointment: Appointment }) {
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <Text variant="label" color={colors.muted}>
-          Now
+          {t('now')}
         </Text>
         <Chip label={`${a.date_label}, ${to12h(a.time_label)}`} tone="week" size="md" />
       </View>

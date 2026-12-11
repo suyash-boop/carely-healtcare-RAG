@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Platform } from 'react-native';
 
 import { api, errorMessage, type Schemas } from '@/lib/api/client';
+import { i18n } from '@/lib/i18n';
 
 export type UploadedDocument = Schemas['DocumentOut'];
 
@@ -28,6 +29,6 @@ export async function pickAndUpload(kind: 'registration_certificate' | 'profile_
     body: form as never,
     bodySerializer: (body) => body as unknown as FormData,
   });
-  if (!data) throw new Error(errorMessage(error, "The file couldn't be uploaded. Try again."));
+  if (!data) throw new Error(errorMessage(error, i18n.t('records:uploadFailedTryAgain')));
   return data;
 }

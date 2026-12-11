@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,16 +31,16 @@ const NONE = '–';
 type Props = { home: PatientHome; refreshing?: boolean; onRefresh?: () => void };
 
 export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
+  const { t } = useTranslation('home');
   const insets = useSafeAreaInsets();
   const [logging, setLogging] = useState<LoggableKind | null>(null);
   const [medicinesOpen, setMedicinesOpen] = useState(false);
 
-  const firstName = home.first_name ?? 'there';
-  const fullName = [home.first_name, home.last_name].filter(Boolean).join(' ') || 'You';
+  const fullName = [home.first_name, home.last_name].filter(Boolean).join(' ') || t('you');
   const { heart_rate: heart, sleep, blood_sugar: sugar } = home.latest;
   const sleepParts = sleep ? hoursAndMinutes(sleep.value) : null;
   const { taken, planned, days } = home.doses;
-  const window = days <= 1 ? 'today' : `last ${days} days`;
+  const window = days <= 1 ? t('windowToday') : t('windowDays', { n: days });
 
   return (
     <View style={{ flex: 1 }}>
@@ -55,9 +56,9 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <IconButton icon="menu" label="Settings" onPress={() => router.push('/patient/settings')} />
+          <IconButton icon="menu" label={t('settings')} onPress={() => router.push('/patient/settings')} />
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <IconButton icon="bell" label="Notifications" />
+            <IconButton icon="bell" label={t('notifications')} />
             <Avatar name={fullName} size={48} />
           </View>
         </View>
@@ -66,19 +67,19 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
           <Chip
             tone="glass"
             size="md"
-            label="Care assistant"
+            label={t('careAssistant')}
             icon={<Icon name="sparkle" size={15} color="#0E1320" />}
             style={{ alignSelf: 'center' }}
           />
           <Text variant="display" align="center" style={{ maxWidth: 340 }} accessibilityRole="header">
-            Hi {firstName}, how are you feeling?
+            {home.first_name ? t('greetingNamed', { name: home.first_name }) : t('greeting')}
           </Text>
         </View>
 
         <PressableScale
           onPress={() => router.push('/assistant')}
           accessibilityRole="button"
-          accessibilityLabel="Talk to your care assistant"
+          accessibilityLabel={t('talkToAssistant')}
           style={{ alignSelf: 'center', marginVertical: 2 }}
         >
           <CareMascot size={150} />
@@ -87,11 +88,11 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
         <Card radius={32} padding={16} style={{ paddingTop: 20 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingLeft: 4 }}>
             <Text variant="heading" accessibilityRole="header">
-              Health overview
+              {t('healthOverview')}
             </Text>
             <IconButton
               icon="pill"
-              label="Today's medicines"
+              label={t('todaysMedicines')}
               variant="dark"
               size={48}
               iconSize={19}
@@ -103,16 +104,16 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
             <PressableScale
               onPress={() => setMedicinesOpen(true)}
               accessibilityRole="button"
-              accessibilityLabel={`Medicine doses taken, ${window}: ${taken} of ${planned}. Open today's medicines`}
+              accessibilityLabel={t('dosesA11y', { window, taken, planned })}
               style={{ marginTop: 2 }}
             >
-              <Gauge value={taken} max={planned} label={`Doses taken, ${window}`} />
+              <Gauge value={taken} max={planned} label={t('dosesGauge', { window })} />
             </PressableScale>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4, paddingVertical: 14 }}>
               <Icon name="pill" size={20} color={colors.muted} />
               <Text variant="body" color={colors.muted} style={{ flex: 1 }}>
-                No daily medicines to track. Tap a tile below to log a reading.
+                {t('noDailyMedicines')}
               </Text>
             </View>
           )}
@@ -120,13 +121,13 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
           <View style={{ flexDirection: 'row', gap: 9, marginTop: 14 }}>
             <MetricTile
               icon={<HeartMetricIcon />}
-              label="Heart"
+              label={t('heart')}
               parts={[heart ? { value: String(Math.round(heart.value)), unit: 'bpm' } : { value: NONE }]}
               onPress={() => setLogging('heart_rate')}
             />
             <MetricTile
               icon={<SleepMetricIcon />}
-              label="Sleep"
+              label={t('sleep')}
               parts={
                 sleepParts
                   ? [
@@ -139,7 +140,7 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
             />
             <MetricTile
               icon={<SugarMetricIcon />}
-              label="Sugar"
+              label={t('sugar')}
               parts={[sugar ? { value: String(Math.round(sugar.value)), unit: 'mg/dL' } : { value: NONE }]}
               onPress={() => setLogging('blood_sugar')}
             />
@@ -155,12 +156,12 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
                 style={{ minHeight: 32, justifyContent: 'center' }}
               >
                 <Text variant="label" color={colors['blue-deep']}>
-                  All visits
+                  {t('allVisits')}
                 </Text>
               </PressableScale>
             }
           >
-            Next visit
+            {t('nextVisit')}
           </SectionTitle>
           {home.next_visit ? (
             <VisitTicket
@@ -182,10 +183,10 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
                 <Icon name="calendar" size={22} color={colors['blue-deep']} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text variant="bodyMedium">No visit booked</Text>
-                <Text variant="caption">See a doctor in person or by video.</Text>
+                <Text variant="bodyMedium">{t('noVisit')}</Text>
+                <Text variant="caption">{t('noVisitBody')}</Text>
               </View>
-              <Button title="Book" size="md" onPress={() => router.push('/visits/book')} />
+              <Button title={t('book')} size="md" onPress={() => router.push('/visits/book')} />
             </Card>
           )}
         </View>

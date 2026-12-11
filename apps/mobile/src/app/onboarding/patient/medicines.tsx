@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { FormScreen } from '@/components/layout/form-screen';
@@ -9,13 +10,12 @@ import { ChoiceChips } from '@/components/ui/choice-chips';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { ToggleCard } from '@/components/ui/toggle-card';
-import { ItemCard } from '@/features/onboarding/list-parts';
+import { ItemCard, savedInEnglish } from '@/features/onboarding/list-parts';
 import { usePatientOnboarding, usePatientStep, type PatientOnboarding } from '@/features/onboarding/patient-steps';
 import { api, type Schemas } from '@/lib/api/client';
+import en from '@/lib/i18n/locales/en/onboarding';
 
 type Medicine = Schemas['MedicineIn'];
-
-const HOW_OFTEN = ['Once a day', 'Twice a day', 'Three times a day', 'When needed'].map((v) => ({ value: v, label: v }));
 
 export default function Medicines() {
   const { data } = usePatientOnboarding();
@@ -24,7 +24,9 @@ export default function Medicines() {
 }
 
 function MedicinesForm({ data }: { data: PatientOnboarding }) {
+  const { t } = useTranslation(['onboarding', 'common']);
   const { run, busy, error, setError, progress } = usePatientStep('medicines');
+  const howOften = savedInEnglish(en.frequency, (k) => t(`frequency.${k}`));
   const [none, setNone] = useState(data.no_current_medicines);
   const [items, setItems] = useState<Medicine[]>(data.medicines);
   const [name, setName] = useState('');
@@ -42,7 +44,7 @@ function MedicinesForm({ data }: { data: PatientOnboarding }) {
 
   const submit = () => {
     if (!none && items.length === 0) {
-      setError(name.trim() ? 'Tap "Add medicine" to add it to your list.' : "Add your medicines, or switch on 'I don't take any medicines'.");
+      setError(name.trim() ? t('medicines.tapAdd') : t('medicines.needOne'));
       return;
     }
     return run(() =>
@@ -54,22 +56,27 @@ function MedicinesForm({ data }: { data: PatientOnboarding }) {
 
   return (
     <FormScreen
-      title="Medicines you take"
-      subtitle="Include tablets, inhalers, injections and supplements you take regularly."
+      title={t('medicines.title')}
+      subtitle={t('medicines.subtitle')}
       step={progress}
-      primary={{ title: 'Continue', onPress: submit, loading: busy }}
+      primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
       error={error}
     >
-      <ToggleCard title="I don't take any medicines" value={none} onChange={(v) => { setNone(v); setError(null); }} />
+      <ToggleCard title={t('medicines.none')} value={none} onChange={(v) => { setNone(v); setError(null); }} />
 
       {!none ? (
         <>
           <Card radius={24} style={{ gap: 14 }}>
-            <Text variant="subheading">Add a medicine</Text>
-            <TextField label="Name" placeholder="e.g. Metformin" value={name} onChangeText={setName} autoCapitalize="words" />
-            <TextField label="Dose (optional)" placeholder="e.g. 500 mg" value={dose} onChangeText={setDose} />
-            <ChoiceChips label="How often (optional)" choices={HOW_OFTEN} value={frequency} onChange={setFrequency} />
-            <Button title="Add medicine" variant="secondary" size="md" onPress={add} disabled={!name.trim()} />
+            <Text variant="subheading">{t('medicines.addTitle')}</Text>
+            <TextField label={t('medicines.name')} placeholder={t('medicines.namePlaceholder')} value={name} onChangeText={setName} autoCapitalize="words" />
+            <TextField label={t('medicines.dose')} placeholder={t('medicines.dosePlaceholder')} value={dose} onChangeText={setDose} />
+            <ChoiceChips
+              label={t('medicines.howOften')}
+              choices={howOften.keys.map((k) => ({ value: howOften.value(k), label: t(`frequency.${k}`) }))}
+              value={frequency}
+              onChange={setFrequency}
+            />
+            <Button title={t('medicines.add')} variant="secondary" size="md" onPress={add} disabled={!name.trim()} />
           </Card>
 
           {items.length ? (
@@ -78,7 +85,7 @@ function MedicinesForm({ data }: { data: PatientOnboarding }) {
                 <ItemCard
                   key={`${m.name}-${i}`}
                   title={m.name}
-                  subtitle={[m.dose, m.frequency].filter(Boolean).join(', ') || undefined}
+                  subtitle={[m.dose, m.frequency && howOften.labelOf(m.frequency)].filter(Boolean).join(', ') || undefined}
                   onRemove={() => setItems((xs) => xs.filter((x) => x !== m))}
                 />
               ))}

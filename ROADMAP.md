@@ -126,7 +126,7 @@ Phases are in dependency order. Each builds on the ones before it.
 
 ---
 
-## Phase 7: Voice and regional languages
+## Phase 7: Voice and regional languages (done)
 
 **Goal:** patients can speak to the assistant and hear answers in their language.
 
@@ -135,6 +135,8 @@ Phases are in dependency order. Each builds on the ones before it.
 - App text translated for the launch languages.
 
 **Done when:** a patient asks a question by voice in Hindi (or another launch language) and hears a cited answer read back.
+
+**As built:** Sarvam is called only through the API (`services/api/app/modules/voice/sarvam.py`): saaras:v4 for speech to text, bulbul:v3 for read-aloud and mayura:v1 for translation. Launch languages are English plus the 10 Indian languages Sarvam covers (Hindi, Bengali, Marathi, Tamil, Telugu, Gujarati, Kannada, Malayalam, Punjabi, Odia). The answer language comes from speech recognition for voice, from the script for typed Indian scripts, and from the router for romanised text; search always runs in English and the writer is told to answer in the patient's language, keeping citations and medicine names. Fixed messages and emergency steps are handwritten in English and Hindi; other languages are translated once by Sarvam and cached, falling back to English within a few seconds. The red-flag rules gained Hindi (Devanagari and romanised) patterns with their own test set, and messages in other scripts are also checked through an English translation, all before any model is called. Read-aloud audio is stored after the first play and served through a short-lived link, so replays cost nothing. The app records with expo-audio (up to 30 seconds), sends the question straight away and reads the answer back; every reply has a Listen button. Patient screens are in English and Hindi through i18next (doctor and admin screens stay English); TypeScript checks every Hindi key exists. A credit counter stops Sarvam calls at `SARVAM_CREDIT_LIMIT_INR`. Tried with real calls: Hindi speech was transcribed in about half a second (WebM from browsers and M4A from phones), a typed Hindi question got a cited Hindi answer, and reading that answer aloud took about 3 seconds after splitting it into pieces made in parallel; the whole session used about ₹4. Still to try: a live recording from a phone microphone. Known gaps: dates the server formats ("Mon 14 Dec") and server error messages are still English on Hindi screens.
 
 ---
 
@@ -169,6 +171,5 @@ Phases are in dependency order. Each builds on the ones before it.
 ## Open decisions to settle along the way
 
 - Which compliance rules apply (HIPAA, India's DPDP Act or GDPR), before Phase 2's consent screens are final.
-- Launch languages for Phase 7.
 - Where medicine images and drug data come from beyond the hospital's own catalogue (open: the upload endpoint is ready, no source chosen).
 - The final care assistant character asset (Phase 1).

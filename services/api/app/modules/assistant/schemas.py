@@ -34,6 +34,14 @@ class ChatMessageOut(BaseModel):
 
 class SendIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+    # Set when the message was spoken: the language speech recognition heard.
+    language: str | None = Field(default=None, max_length=5)
+    voice: bool = False
+
+
+class TranscriptOut(BaseModel):
+    text: str
+    language: str | None
 
 
 class FeedbackIn(BaseModel):
@@ -45,3 +53,5 @@ class AssistantStatus(BaseModel):
     available: bool
     reason: str | None
     consented: bool
+    # Speaking questions and hearing answers (needs Sarvam, with credit left).
+    voice: bool = False

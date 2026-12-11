@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +14,7 @@ import { MeshBackground } from '@/components/ui/mesh-background';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { to12h } from '@/features/visits/format';
+import { i18n } from '@/lib/i18n';
 import { colors, fonts, shadows } from '@/theme/tokens';
 
 import {
@@ -28,6 +30,7 @@ import {
 import {
   ageSex,
   bpLabel,
+  dosingLine,
   durationLabel,
   FLAG_LABEL,
   type Flag,
@@ -56,13 +59,14 @@ type ClinicScreenProps = {
 /** Pushed doctor screens: back button, optional pinned patient strip, scrolling body, footer. */
 export function ClinicScreen({ title, subtitle, pinned, children, footer, onBack, right }: ClinicScreenProps) {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation('common');
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/doctor/queue')));
   return (
     <View style={{ flex: 1 }}>
       <MeshBackground variant="clinic" />
       <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 18, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <IconButton icon="back" label="Back" size={44} onPress={back} />
+          <IconButton icon="back" label={t('back')} size={44} onPress={back} />
           {right}
         </View>
         {pinned}
@@ -110,7 +114,8 @@ export function ClinicScreen({ title, subtitle, pinned, children, footer, onBack
 
 /** Who this screen is about: always visible, with allergies, so two patients never get mixed up. */
 export function PatientStrip({ patient, detail }: { patient: PatientBrief; detail?: string }) {
-  const facts = [ageSex(patient), patient.blood_group ? `Blood group ${patient.blood_group}` : null, detail]
+  const { t } = useTranslation('records');
+  const facts = [ageSex(patient), patient.blood_group ? t('bloodGroup', { group: patient.blood_group }) : null, detail]
     .filter(Boolean)
     .join(', ');
   return (
@@ -218,6 +223,7 @@ const PHASE_RAIL: Record<VisitPhase, string> = {
 
 /** A booked patient in the doctor's day: time, who, why, allergies and where they are. */
 export function QueueCard({ visit, onPress, showDate }: { visit: QueueVisit; onPress: () => void; showDate?: boolean }) {
+  const { t } = useTranslation('common');
   const p = visit.patient;
   const [hm = '', ap = ''] = to12h(visit.time_label).split(' ');
   const done = visit.phase === 'done' || visit.phase === 'no_show';
@@ -256,7 +262,7 @@ export function QueueCard({ visit, onPress, showDate }: { visit: QueueVisit; onP
               {p.full_name}
             </Text>
             <Text variant="caption" numberOfLines={1}>
-              {[ageSex(p), visit.consultation_type === 'video' ? 'Video call' : 'In person'].filter(Boolean).join(', ')}
+              {[ageSex(p), visit.consultation_type === 'video' ? t('videoCall') : t('inPerson')].filter(Boolean).join(', ')}
             </Text>
           </View>
         </View>
@@ -279,12 +285,13 @@ const FLAG_TONE: Record<Flag, { tile: string; ink: string; chip: ChipTone }> = {
 
 /** A lab result waiting for the doctor to look at it. */
 export function ResultCard({ result: r, onPress }: { result: QueueResult; onPress: () => void }) {
+  const { t } = useTranslation('records');
   const tone = FLAG_TONE[r.flag];
   return (
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`New result for ${r.patient.full_name}: ${r.test_name} ${r.value} ${r.unit}, ${FLAG_LABEL[r.flag]}`}
+      accessibilityLabel={t('clinic.newResult', { name: r.patient.full_name, test: r.test_name, value: r.value, unit: r.unit, flag: FLAG_LABEL[r.flag] })}
       style={[{ backgroundColor: '#FFFFFF', borderRadius: 24, padding: 14, gap: 12 }, shadows.soft]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -317,6 +324,7 @@ export function ResultCard({ result: r, onPress }: { result: QueueResult; onPres
  * the last, coloured by where it stands, with a needle at the current time.
  */
 export function DayRail({ visits, now = new Date() }: { visits: QueueVisit[]; now?: Date }) {
+  const { t } = useTranslation('records');
   const span = railSpan(visits, now);
   if (!span) return null;
   const total = span.end - span.start;
@@ -328,7 +336,7 @@ export function DayRail({ visits, now = new Date() }: { visits: QueueVisit[]; no
   const tickEvery = ticks.length > 7 ? 2 : 1;
 
   return (
-    <View accessible accessibilityLabel={`${visits.length} ${visits.length === 1 ? 'visit' : 'visits'} between ${hourLabel(span.start)} and ${hourLabel(span.end)}`} style={{ gap: 8 }}>
+    <View accessible accessibilityLabel={t('clinic.visitsBetween', { count: visits.length, from: hourLabel(span.start), to: hourLabel(span.end) })} style={{ gap: 8 }}>
       <View style={{ height: 34, justifyContent: 'center' }}>
         <View style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(36,89,194,0.08)' }} />
         {visits.map((v) => {
@@ -395,6 +403,7 @@ export function RangeBar({
   flag: Flag;
   unit: string;
 }) {
+  const { t } = useTranslation('records');
   const pos = rangePosition(value, low, high);
   const band = low != null && high != null ? { left: '25%', width: '50%' } : high != null ? { left: '0%', width: '50%' } : { left: '50%', width: '50%' };
   return (
@@ -427,7 +436,7 @@ export function RangeBar({
         />
       </View>
       <Text variant="caption" color={colors.subtle}>
-        Typical: {rangeLabel(low, high, unit)}
+        {t('typical', { range: rangeLabel(low, high, unit) })}
       </Text>
     </View>
   );
@@ -435,6 +444,7 @@ export function RangeBar({
 
 /** A test that was ordered: waiting, or with its result. */
 export function LabRow({ order, action }: { order: LabOrder; action?: ReactNode }) {
+  const { t } = useTranslation('records');
   const r = order.result;
   if (!r) {
     return (
@@ -447,11 +457,10 @@ export function LabRow({ order, action }: { order: LabOrder; action?: ReactNode 
             {order.test_name}
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            Ordered {order.ordered_label}
-            {order.priority === 'urgent' ? ', urgent' : ''}
+            {t(order.priority === 'urgent' ? 'orderedUrgent' : 'ordered', { date: order.ordered_label })}
           </Text>
         </View>
-        {action ?? <Chip label="Waiting" tone="neutral" />}
+        {action ?? <Chip label={t('waiting')} tone="neutral" />}
       </View>
     );
   }
@@ -497,17 +506,19 @@ type VitalCell = { icon: IconName; label: string; value: string; unit: string; t
 
 export function vitalCells(v: Vitals): VitalCell[] {
   const cells: VitalCell[] = [];
+  const label = (k: 'bloodPressure' | 'heartRate' | 'temperature' | 'oxygen' | 'breathing' | 'weight') => i18n.t(`records:vitals.${k}`);
   const bp = bpLabel(v);
-  if (bp) cells.push({ icon: 'pulse', label: 'Blood pressure', value: bp, unit: 'mmHg', tint: '#FFE9EC', ink: '#B32A3C' });
-  if (v.heart_rate != null) cells.push({ icon: 'heart', label: 'Heart rate', value: String(v.heart_rate), unit: 'bpm', tint: '#FFEDE3', ink: '#A6461A' });
-  if (v.temperature_c != null) cells.push({ icon: 'thermometer', label: 'Temperature', value: v.temperature_c.toFixed(1), unit: '°C', tint: '#FFF3D6', ink: '#8F5500' });
-  if (v.spo2 != null) cells.push({ icon: 'drop', label: 'Oxygen', value: String(v.spo2), unit: '%', tint: '#E3F0FF', ink: '#2459C2' });
-  if (v.respiratory_rate != null) cells.push({ icon: 'pulse', label: 'Breathing', value: String(v.respiratory_rate), unit: '/min', tint: '#E5F6EE', ink: '#146B45' });
-  if (v.weight_kg != null) cells.push({ icon: 'user', label: 'Weight', value: String(v.weight_kg), unit: 'kg', tint: '#EEF1F5', ink: colors['ink-soft'] });
+  if (bp) cells.push({ icon: 'pulse', label: label('bloodPressure'), value: bp, unit: 'mmHg', tint: '#FFE9EC', ink: '#B32A3C' });
+  if (v.heart_rate != null) cells.push({ icon: 'heart', label: label('heartRate'), value: String(v.heart_rate), unit: 'bpm', tint: '#FFEDE3', ink: '#A6461A' });
+  if (v.temperature_c != null) cells.push({ icon: 'thermometer', label: label('temperature'), value: v.temperature_c.toFixed(1), unit: '°C', tint: '#FFF3D6', ink: '#8F5500' });
+  if (v.spo2 != null) cells.push({ icon: 'drop', label: label('oxygen'), value: String(v.spo2), unit: '%', tint: '#E3F0FF', ink: '#2459C2' });
+  if (v.respiratory_rate != null) cells.push({ icon: 'pulse', label: label('breathing'), value: String(v.respiratory_rate), unit: '/min', tint: '#E5F6EE', ink: '#146B45' });
+  if (v.weight_kg != null) cells.push({ icon: 'user', label: label('weight'), value: String(v.weight_kg), unit: 'kg', tint: '#EEF1F5', ink: colors['ink-soft'] });
   return cells;
 }
 
 export function VitalsGrid({ vitals }: { vitals: Vitals }) {
+  useTranslation('records'); // re-render when the language changes
   const cells = vitalCells(vitals);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -569,13 +580,14 @@ export function MedicineLine({
 
 export function medicineOnListLines(m: MedicineOnList): string[] {
   return [
-    [m.dose, m.frequency?.toLowerCase(), m.instructions?.toLowerCase()].filter(Boolean).join(', '),
-    m.source === 'prescribed' ? [m.prescribed_by, m.ends_label].filter(Boolean).join(', ') : 'Added by the patient',
+    dosingLine(m),
+    m.source === 'prescribed' ? [m.prescribed_by, m.ends_label].filter(Boolean).join(', ') : i18n.t('records:clinic.addedByPatient'),
   ].filter(Boolean);
 }
 
 /** A signed prescription, drawn like a page from a prescription pad. */
 export function PrescriptionCard({ rx }: { rx: Prescription }) {
+  const { t } = useTranslation('records');
   return (
     <View style={[{ backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' }, shadows.soft]}>
       <View
@@ -601,12 +613,12 @@ export function PrescriptionCard({ rx }: { rx: Prescription }) {
             {[rx.doctor_specialty, rx.date_label].filter(Boolean).join(', ')}
           </Text>
         </View>
-        <Chip label={`${rx.items.length} ${rx.items.length === 1 ? 'medicine' : 'medicines'}`} tone="week" />
+        <Chip label={t('medicineCount', { count: rx.items.length })} tone="week" />
       </View>
       <View style={{ padding: 14, gap: 14 }}>
         {rx.diagnosis ? (
           <Text variant="label" color={colors['ink-soft']}>
-            For: {rx.diagnosis}
+            {t('forDiagnosis', { diagnosis: rx.diagnosis })}
           </Text>
         ) : null}
         {rx.items.map((it) => (
@@ -617,10 +629,10 @@ export function PrescriptionCard({ rx }: { rx: Prescription }) {
             colour={it.colour}
             imageUrl={it.image_url}
             lines={[
-              [it.dose, it.frequency.toLowerCase(), it.instructions?.toLowerCase()].filter(Boolean).join(', '),
+              dosingLine(it),
               durationLabel(it.duration_days),
             ]}
-            right={<Chip label={it.prescription_only ? 'Rx' : 'OTC'} tone={it.prescription_only ? 'prescription' : 'otc'} />}
+            right={<Chip label={it.prescription_only ? t('rx') : t('otc')} tone={it.prescription_only ? 'prescription' : 'otc'} />}
           />
         ))}
         {rx.note ? (

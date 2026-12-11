@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
 import { FormScreen } from '@/components/layout/form-screen';
@@ -9,11 +10,12 @@ import { TextField } from '@/components/ui/text-field';
 import { usePendingSignIn } from '@/features/auth/pending-sign-in';
 import { api, errorMessage } from '@/lib/api/client';
 
-const schema = z.object({ email: z.string().trim().email('Enter a valid email address.') });
-type Form = z.infer<typeof schema>;
+type Form = { email: string };
 
 export default function EmailSignIn() {
+  const { t } = useTranslation('auth');
   const [error, setError] = useState<string | null>(null);
+  const schema = useMemo(() => z.object({ email: z.string().trim().email(t('email.invalid')) }), [t]);
   const { control, handleSubmit, formState } = useForm<Form>({
     resolver: zodResolver(schema),
     defaultValues: { email: '' },
@@ -36,9 +38,9 @@ export default function EmailSignIn() {
 
   return (
     <FormScreen
-      title="What's your email?"
-      subtitle="We'll send you a 6-digit code. No password needed."
-      primary={{ title: 'Send code', onPress: submit, loading: formState.isSubmitting }}
+      title={t('email.title')}
+      subtitle={t('email.subtitle')}
+      primary={{ title: t('email.sendCode'), onPress: submit, loading: formState.isSubmitting }}
       error={error}
     >
       <Controller
@@ -46,8 +48,8 @@ export default function EmailSignIn() {
         name="email"
         render={({ field, fieldState }) => (
           <TextField
-            label="Email"
-            placeholder="you@example.com"
+            label={t('email.label')}
+            placeholder={t('email.placeholder')}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"

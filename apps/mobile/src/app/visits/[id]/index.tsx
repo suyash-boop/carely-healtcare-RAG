@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -13,8 +14,9 @@ import { Text } from '@/components/ui/text';
 import { VisitSummaryCard } from '@/features/records/visit-summary';
 import { useAppointment, useCancel, type Appointment } from '@/features/visits/api';
 import { ErrorNote, StackScreen, VisitTicket } from '@/features/visits/components';
-import { relativeDay, STATUS_LABEL, to12h, VISIT_TYPE_LABEL } from '@/features/visits/format';
-import { NOTICE_TEXT, useVisitNotices } from '@/features/visits/notice';
+import { relativeDay, to12h, visitTypeLabel } from '@/features/visits/format';
+import { noticeText, useVisitNotices } from '@/features/visits/notice';
+import en from '@/lib/i18n/locales/en/visits';
 import { colors } from '@/theme/tokens';
 
 export default function VisitDetails() {
@@ -52,12 +54,8 @@ function remindsLater(startsAt: string): boolean {
   return new Date(startsAt).getTime() - Date.now() > 24 * 60 * 60 * 1000;
 }
 
-const CANCEL_REASONS = [
-  { value: 'Feeling better', label: 'Feeling better' },
-  { value: "Can't make it", label: "Can't make it" },
-  { value: 'Booked by mistake', label: 'Booked by mistake' },
-  { value: 'Seeing someone else', label: 'Seeing someone else' },
-];
+/** Saved in English, so the doctor reads the reason in English whatever the patient's language. */
+const CANCEL_REASON_KEYS = ['better', 'cantMake', 'mistake', 'someoneElse'] as const;
 
 /** fromBooking: opened straight after booking, so Back goes to the visits list, not the booking flow. */
 function Details({ appointment: a, fromBooking }: { appointment: Appointment; fromBooking: boolean }) {
@@ -67,7 +65,9 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
   const notice = useVisitNotices((s) => s.notices[a.id]);
   const clearNotice = useVisitNotices((s) => s.clear);
   const setNotice = useVisitNotices((s) => s.set);
+  const { t } = useTranslation('visits');
   const place = [a.doctor.department, a.doctor.hospital].filter(Boolean).join(', ');
+  const cancelReasons = CANCEL_REASON_KEYS.map((k) => ({ value: en.cancelReasons[k] as string, label: t(`cancelReasons.${k}`) }));
 
   // The banner is for this visit only once: drop it when the screen goes away.
   useEffect(() => () => clearNotice(a.id), [a.id, clearNotice]);
@@ -75,9 +75,9 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
   const title =
     a.status === 'booked'
       ? notice === 'booked'
-        ? 'You’re booked'
-        : 'Your visit'
-      : `${STATUS_LABEL[a.status]} visit`;
+        ? t('youreBooked')
+        : t('yourVisit')
+      : t(`statusTitle.${a.status}`);
 
   return (
     <StackScreen
@@ -87,20 +87,20 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
         a.can_change ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button
-              title="Cancel visit"
+              title={t('cancelVisit')}
               variant="secondary"
               style={{ flex: 1 }}
               onPress={() => setCancelOpen(true)}
             />
             <Button
-              title="Reschedule"
+              title={t('reschedule')}
               style={{ flex: 1 }}
               onPress={() => router.push({ pathname: '/visits/[id]/reschedule', params: { id: a.id } })}
             />
           </View>
         ) : a.status === 'cancelled' ? (
           <Button
-            title="Book again"
+            title={t('bookAgain')}
             fullWidth
             onPress={() => router.push({ pathname: '/visits/book/[doctorId]', params: { doctorId: a.doctor.id } })}
           />
@@ -138,7 +138,7 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
             color={notice === 'cancelled' ? colors['ink-soft'] : colors['mint-deep']}
             style={{ flex: 1 }}
           >
-            {notice === 'booked' && !remindsLater(a.starts_at) ? NOTICE_TEXT.bookedSoon : NOTICE_TEXT[notice]}
+            {noticeText(notice === 'booked' && !remindsLater(a.starts_at) ? 'bookedSoon' : notice)}
           </Text>
         </Animated.View>
       ) : null}
@@ -148,38 +148,38 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
       <Card radius={26} padding={16} style={{ gap: 16 }}>
         <DetailRow
           icon="calendar"
-          label="When"
+          label={t('when')}
           value={`${a.date_label}, ${to12h(a.time_label)}${a.status === 'booked' ? ` (${relativeDay(a.starts_at).toLowerCase()})` : ''}`}
         />
         <DetailRow
           icon={a.consultation_type === 'video' ? 'video' : 'location'}
-          label={VISIT_TYPE_LABEL[a.consultation_type]}
+          label={visitTypeLabel(a.consultation_type)}
           value={
             a.consultation_type === 'video'
               ? a.status === 'booked'
-                ? 'The doctor will call you in the app at this time.'
-                : 'From home, on your phone'
-              : place || 'At the clinic'
+                ? t('videoBooked')
+                : t('fromHome')
+              : place || t('atClinic')
           }
         />
-        {a.reason ? <DetailRow icon="document" label="Reason" value={a.reason} /> : null}
+        {a.reason ? <DetailRow icon="document" label={t('reason')} value={a.reason} /> : null}
         {a.status === 'cancelled' && a.cancel_reason ? (
-          <DetailRow icon="close" label="Why it was cancelled" value={a.cancel_reason} />
+          <DetailRow icon="close" label={t('whyCancelled')} value={a.cancel_reason} />
         ) : null}
       </Card>
 
       {a.status === 'completed' ? <VisitSummaryCard appointmentId={a.id} doctorName={a.doctor.full_name} /> : null}
 
-      <Sheet visible={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel this visit?">
+      <Sheet visible={cancelOpen} onClose={() => setCancelOpen(false)} title={t('cancelTitle')}>
         <Text variant="body" color={colors.muted}>
-          {a.doctor.full_name}, {a.date_label} at {to12h(a.time_label)}. The time goes back on the doctor’s list.
+          {t('cancelBody', { doctor: a.doctor.full_name, date: a.date_label, time: to12h(a.time_label) })}
         </Text>
-        <ChoiceChips label="Reason (optional)" choices={CANCEL_REASONS} value={reason} onChange={setReason} />
+        <ChoiceChips label={t('reasonOptional')} choices={cancelReasons} value={reason} onChange={setReason} />
         <ErrorNote message={cancel.error?.message} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button title="Keep visit" variant="secondary" style={{ flex: 1 }} onPress={() => setCancelOpen(false)} />
+          <Button title={t('keepVisit')} variant="secondary" style={{ flex: 1 }} onPress={() => setCancelOpen(false)} />
           <Button
-            title="Cancel visit"
+            title={t('cancelVisit')}
             style={{ flex: 1, backgroundColor: colors.urgent }}
             loading={cancel.isPending}
             onPress={() =>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Svg, { Defs, Line, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 
@@ -23,6 +24,7 @@ const ARC = `M32 138A${R} ${R} 0 0 1 268 138`;
  * The number sits inside the arc; screen readers hear "label: value of max".
  */
 export function Gauge({ value, max, label, width = 300 }: Props) {
+  const { t } = useTranslation('home');
   const id = useSvgId('gauge');
   const height = (width * 158) / 300;
   const fill = gaugeFillLength(value, max, R);
@@ -32,7 +34,7 @@ export function Gauge({ value, max, label, width = 300 }: Props) {
       style={{ width, height, alignSelf: 'center' }}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`${label}: ${value} of ${max}`}
+      accessibilityLabel={t('gaugeA11y', { label, value, max })}
       accessibilityValue={{ min: 0, max, now: value }}
     >
       <Svg width={width} height={height} viewBox="0 0 300 158">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { FormScreen } from '@/components/layout/form-screen';
@@ -6,32 +7,23 @@ import { LoadingScreen } from '@/components/layout/loading-screen';
 import { ChoiceChips } from '@/components/ui/choice-chips';
 import { TextField } from '@/components/ui/text-field';
 import { ToggleCard } from '@/components/ui/toggle-card';
-import { AddField, ItemCard, MiniSegment, Suggestions } from '@/features/onboarding/list-parts';
+import { AddField, ItemCard, MiniSegment, Suggestions, savedInEnglish } from '@/features/onboarding/list-parts';
 import { usePatientOnboarding, usePatientStep, type PatientOnboarding } from '@/features/onboarding/patient-steps';
 import { api, type Schemas } from '@/lib/api/client';
+import en from '@/lib/i18n/locales/en/onboarding';
 
 type Allergy = Schemas['AllergyIn'];
 type Category = Allergy['category'];
+type Allergen = keyof typeof en.allergens;
 
-const GROUPS: { title: string; category: Category; items: string[] }[] = [
-  { title: 'Medicines', category: 'medicine', items: ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Ibuprofen', 'Codeine'] },
-  { title: 'Foods', category: 'food', items: ['Peanuts', 'Tree nuts', 'Shellfish', 'Eggs', 'Milk', 'Wheat'] },
-  { title: 'Other', category: 'environment', items: ['Dust', 'Pollen', 'Latex', 'Insect stings'] },
+const GROUPS: { title: 'groupMedicines' | 'groupFoods' | 'groupOther'; category: Category; items: Allergen[] }[] = [
+  { title: 'groupMedicines', category: 'medicine', items: ['penicillin', 'sulfa', 'aspirin', 'ibuprofen', 'codeine'] },
+  { title: 'groupFoods', category: 'food', items: ['peanuts', 'treeNuts', 'shellfish', 'eggs', 'milk', 'wheat'] },
+  { title: 'groupOther', category: 'environment', items: ['dust', 'pollen', 'latex', 'insectStings'] },
 ];
 
-const CATEGORY_LABEL: Record<Category, string> = {
-  medicine: 'Medicine',
-  food: 'Food',
-  environment: 'Environment',
-  other: 'Other',
-};
-
-const SEVERITY: { value: Allergy['severity']; label: string }[] = [
-  { value: 'mild', label: 'Mild' },
-  { value: 'moderate', label: 'Moderate' },
-  { value: 'severe', label: 'Severe' },
-  { value: 'anaphylaxis', label: 'Life-threatening' },
-];
+const CATEGORIES: Category[] = ['medicine', 'food', 'environment', 'other'];
+const SEVERITIES: Allergy['severity'][] = ['mild', 'moderate', 'severe', 'anaphylaxis'];
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -42,10 +34,13 @@ export default function Allergies() {
 }
 
 function AllergiesForm({ data }: { data: PatientOnboarding }) {
+  const { t } = useTranslation(['onboarding', 'common']);
   const { run, busy, error, setError, progress } = usePatientStep('allergies');
   const [none, setNone] = useState(data.no_known_allergies);
   const [items, setItems] = useState<Allergy[]>(data.allergies);
   const [customCategory, setCustomCategory] = useState<Category>('medicine');
+  const allergen = savedInEnglish(en.allergens, (k) => t(`allergens.${k}`));
+  const severities = SEVERITIES.map((value) => ({ value, label: t(`severity.${value}`) }));
 
   const add = (substance: string, category: Category) => {
     setError(null);
@@ -56,7 +51,7 @@ function AllergiesForm({ data }: { data: PatientOnboarding }) {
 
   const submit = () => {
     if (!none && items.length === 0) {
-      setError("Add your allergies, or switch on 'I don't have any known allergies'.");
+      setError(t('allergies.needOne'));
       return;
     }
     return run(() =>
@@ -68,14 +63,14 @@ function AllergiesForm({ data }: { data: PatientOnboarding }) {
 
   return (
     <FormScreen
-      title="Any allergies?"
-      subtitle="Your care team and assistant check every medicine against this list."
+      title={t('allergies.title')}
+      subtitle={t('allergies.subtitle')}
       step={progress}
-      primary={{ title: 'Continue', onPress: submit, loading: busy }}
+      primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
       error={error}
     >
       <ToggleCard
-        title="I don't have any known allergies"
+        title={t('allergies.none')}
         value={none}
         onChange={(v) => {
           setNone(v);
@@ -88,8 +83,9 @@ function AllergiesForm({ data }: { data: PatientOnboarding }) {
           {GROUPS.map((g) => (
             <Suggestions
               key={g.title}
-              title={g.title}
-              items={g.items}
+              title={t(`allergies.${g.title}`)}
+              items={g.items.map(allergen.value)}
+              labelOf={allergen.labelOf}
               isAdded={(s) => items.some((a) => same(a.substance, s))}
               onToggle={(s) => {
                 const existing = items.find((a) => same(a.substance, s));
@@ -100,15 +96,10 @@ function AllergiesForm({ data }: { data: PatientOnboarding }) {
           ))}
 
           <View style={{ gap: 10 }}>
-            <AddField label="Something else" placeholder="e.g. Contrast dye" onAdd={(s) => add(s, customCategory)} />
+            <AddField label={t('somethingElse')} placeholder={t('allergies.placeholder')} onAdd={(s) => add(s, customCategory)} />
             <ChoiceChips
-              accessibilityLabel="Type of the allergy you're adding"
-              choices={[
-                { value: 'medicine', label: 'Medicine' },
-                { value: 'food', label: 'Food' },
-                { value: 'environment', label: 'Environment' },
-                { value: 'other', label: 'Other' },
-              ]}
+              accessibilityLabel={t('allergies.typeLabel')}
+              choices={CATEGORIES.map((value) => ({ value, label: t(`allergyCategory.${value}`) }))}
               value={customCategory}
               onChange={setCustomCategory}
             />
@@ -116,17 +107,20 @@ function AllergiesForm({ data }: { data: PatientOnboarding }) {
 
           {items.length ? (
             <View style={{ gap: 10 }}>
-              {items.map((a) => (
-                <ItemCard key={a.substance} title={a.substance} subtitle={CATEGORY_LABEL[a.category]} onRemove={() => remove(a)}>
-                  <MiniSegment label={`${a.substance} severity`} options={SEVERITY} value={a.severity} onChange={(severity) => update(a, { severity })} />
-                  <TextField
-                    label="What happens?"
-                    placeholder="e.g. Rash, swelling, trouble breathing"
-                    value={a.reaction ?? ''}
-                    onChangeText={(reaction) => update(a, { reaction: reaction || null })}
-                  />
-                </ItemCard>
-              ))}
+              {items.map((a) => {
+                const name = allergen.labelOf(a.substance);
+                return (
+                  <ItemCard key={a.substance} title={name} subtitle={t(`allergyCategory.${a.category}`)} onRemove={() => remove(a)}>
+                    <MiniSegment label={t('allergies.severityOf', { name })} options={severities} value={a.severity} onChange={(severity) => update(a, { severity })} />
+                    <TextField
+                      label={t('allergies.whatHappens')}
+                      placeholder={t('allergies.reactionPlaceholder')}
+                      value={a.reaction ?? ''}
+                      onChangeText={(reaction) => update(a, { reaction: reaction || null })}
+                    />
+                  </ItemCard>
+                );
+              })}
             </View>
           ) : null}
         </>

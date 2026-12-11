@@ -97,6 +97,15 @@ The app's development start screen links to the **design system** screen (`/desi
 - Each reply is saved with its sources, the checker's verdicts, token usage and an append-only audit entry (`audit_events`, protected by a database trigger).
 - Tests never call Claude: they use a scripted stand-in. The admin **Run answer check** button does call Claude, and asks before it spends.
 
+## Voice and languages
+
+- Needs `SARVAM_API_KEY` in `.env` (from dashboard.sarvam.ai). Without it the mic and **Listen** buttons are hidden and everything else works. Restart the API afterwards: `docker compose up -d api worker`.
+- **Sarvam usage is counted.** The app estimates the cost of every call (speech to text about ₹0.49 a minute, read-aloud about ₹3 per 1,000 characters, translation about ₹2 per 1,000 characters) and stops calling Sarvam once the total reaches `SARVAM_CREDIT_LIMIT_INR`. Set it a little below the credit you have. Read-aloud audio is stored after the first play, so replays cost nothing.
+- The assistant answers in the language the patient writes or speaks: English, Hindi, Bengali, Marathi, Tamil, Telugu, Gujarati, Kannada, Malayalam, Punjabi or Odia. Hindi typed in Roman letters ("mujhe bukhar hai") counts as Hindi. Search always runs in English.
+- Emergency rules also understand Hindi (Devanagari and Roman letters). Messages in other Indian scripts are also checked through a quick English translation before any model sees them.
+- App text: patient screens are in English and Hindi (Settings, then **App language**; the phone's language until a patient picks one). Doctor and admin screens are English only. Text lives in `apps/mobile/src/lib/i18n/locales/`; the Hindi files must have every English key, which TypeScript checks.
+- Tests never call Sarvam: speech, read-aloud and translation are faked, even when `.env` has a key.
+
 ## Adding a database change
 
 1. Add or change models in a module's `models.py`, and import that module in `services/api/app/models.py`.

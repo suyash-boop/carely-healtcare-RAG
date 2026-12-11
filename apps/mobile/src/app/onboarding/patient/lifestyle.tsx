@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FormScreen } from '@/components/layout/form-screen';
 import { LoadingScreen } from '@/components/layout/loading-screen';
@@ -15,6 +16,7 @@ export default function LifestyleStep() {
 }
 
 function LifestyleForm({ data }: { data: PatientOnboarding }) {
+  const { t } = useTranslation(['onboarding', 'common']);
   const { run, skip, busy, error, progress } = usePatientStep('lifestyle');
   const [answers, setAnswers] = useState<Lifestyle>({
     smoking: data.smoking as Lifestyle['smoking'],
@@ -24,39 +26,39 @@ function LifestyleForm({ data }: { data: PatientOnboarding }) {
 
   return (
     <FormScreen
-      title="Your everyday habits"
-      subtitle="These help your care team give advice that fits your life. There are no wrong answers."
+      title={t('lifestyle.title')}
+      subtitle={t('lifestyle.subtitle')}
       step={progress}
-      primary={{ title: 'Continue', onPress: () => run(() => api.PUT('/patient/onboarding/lifestyle', { body: answers })), loading: busy }}
-      secondary={{ title: 'Skip for now', onPress: skip }}
+      primary={{ title: t('common:continue'), onPress: () => run(() => api.PUT('/patient/onboarding/lifestyle', { body: answers })), loading: busy }}
+      secondary={{ title: t('skipForNow'), onPress: skip }}
       error={error}
     >
       <ChoiceChips
-        label="Do you smoke?"
+        label={t('lifestyle.smoke')}
         choices={[
-          { value: 'never', label: 'Never' },
-          { value: 'former', label: 'I used to' },
-          { value: 'current', label: 'Yes' },
+          { value: 'never', label: t('lifestyle.smokeNever') },
+          { value: 'former', label: t('lifestyle.smokeFormer') },
+          { value: 'current', label: t('lifestyle.smokeCurrent') },
         ]}
         value={answers.smoking}
         onChange={(smoking) => setAnswers((a) => ({ ...a, smoking }))}
       />
       <ChoiceChips
-        label="Do you drink alcohol?"
+        label={t('lifestyle.drink')}
         choices={[
-          { value: 'none', label: 'No' },
-          { value: 'occasional', label: 'Sometimes' },
-          { value: 'regular', label: 'Regularly' },
+          { value: 'none', label: t('lifestyle.drinkNone') },
+          { value: 'occasional', label: t('lifestyle.drinkOccasional') },
+          { value: 'regular', label: t('lifestyle.drinkRegular') },
         ]}
         value={answers.alcohol}
         onChange={(alcohol) => setAnswers((a) => ({ ...a, alcohol }))}
       />
       <ChoiceChips
-        label="How active are you?"
+        label={t('lifestyle.active')}
         choices={[
-          { value: 'low', label: 'Mostly sitting' },
-          { value: 'moderate', label: 'Some walking or exercise' },
-          { value: 'high', label: 'Very active' },
+          { value: 'low', label: t('lifestyle.activeLow') },
+          { value: 'moderate', label: t('lifestyle.activeModerate') },
+          { value: 'high', label: t('lifestyle.activeHigh') },
         ]}
         value={answers.activity}
         onChange={(activity) => setAnswers((a) => ({ ...a, activity }))}

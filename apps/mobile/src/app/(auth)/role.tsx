@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
@@ -115,6 +116,7 @@ function RoleCard({
 }
 
 export default function ChooseRole() {
+  const { t } = useTranslation(['auth', 'common']);
   const { signOut } = useAuth();
   const [role, setRole] = useState<Role | null>(null);
   const [busy, setBusy] = useState(false);
@@ -136,10 +138,10 @@ export default function ChooseRole() {
 
   return (
     <FormScreen
-      title="How will you use the app?"
-      subtitle="This sets up the right experience for you. You can't change it later."
-      primary={{ title: 'Continue', onPress: submit, loading: busy, disabled: !role }}
-      secondary={{ title: 'Use a different email', onPress: signOut }}
+      title={t('role.title')}
+      subtitle={t('role.subtitle')}
+      primary={{ title: t('common:continue'), onPress: submit, loading: busy, disabled: !role }}
+      secondary={{ title: t('role.differentEmail'), onPress: signOut }}
       error={error}
       showBack={false}
     >
@@ -147,15 +149,15 @@ export default function ChooseRole() {
         <RoleCard
           selected={role === 'patient'}
           onPress={() => setRole('patient')}
-          title="I'm a patient"
-          description="Ask health questions, book visits and keep your records in one place."
+          title={t('role.patientTitle')}
+          description={t('role.patientBody')}
           art={<PatientArt />}
         />
         <RoleCard
           selected={role === 'doctor'}
           onPress={() => setRole('doctor')}
-          title="I'm a doctor"
-          description="See your patients, schedule and copilot. We'll verify your registration first."
+          title={t('role.doctorTitle')}
+          description={t('role.doctorBody')}
           art={<DoctorArt />}
         />
       </View>

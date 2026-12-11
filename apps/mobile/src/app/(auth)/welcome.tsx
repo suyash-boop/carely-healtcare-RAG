@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,6 +18,7 @@ import { api, errorMessage } from '@/lib/api/client';
 import { colors } from '@/theme/tokens';
 
 export default function Welcome() {
+  const { t } = useTranslation('auth');
   const insets = useSafeAreaInsets();
   const { startSession } = useAuth();
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -31,7 +33,7 @@ export default function Welcome() {
       if (data) await startSession(data);
       else setError(errorMessage(apiError));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Google sign-in failed. Try again.');
+      setError(e instanceof Error ? e.message : t('welcome.googleFailed'));
     } finally {
       setGoogleBusy(false);
     }
@@ -45,15 +47,15 @@ export default function Welcome() {
         <Chip
           tone="glass"
           size="md"
-          label="Care assistant"
+          label={t('welcome.badge')}
           icon={<Icon name="sparkle" size={15} color={colors.ink} />}
           style={{ alignSelf: 'center' }}
         />
         <Text variant="display" align="center" style={{ maxWidth: 330 }} accessibilityRole="header">
-          Your care, all in one place
+          {t('welcome.title')}
         </Text>
         <Text variant="body" align="center" color={colors.muted} style={{ maxWidth: 310 }}>
-          Book visits, keep your health records together and get answers you can trust.
+          {t('welcome.body')}
         </Text>
       </View>
 
@@ -64,7 +66,7 @@ export default function Welcome() {
           </View>
         ) : null}
         <Button
-          title="Continue with Google"
+          title={t('welcome.google')}
           variant="secondary"
           icon={<GoogleLogo size={20} />}
           loading={googleBusy}
@@ -72,17 +74,17 @@ export default function Welcome() {
           fullWidth
         />
         <Button
-          title="Continue with email"
+          title={t('welcome.email')}
           icon={<Icon name="document" size={18} color="#FFFFFF" />}
           onPress={() => router.push('/sign-in/email')}
           fullWidth
         />
         <Text variant="caption" align="center" style={{ marginTop: 4 }}>
-          By continuing, you agree to the terms of use and privacy notice.
+          {t('welcome.terms')}
         </Text>
         {__DEV__ ? (
           <PressableScale onPress={() => router.push('/dev')} accessibilityRole="button" style={{ alignSelf: 'center', padding: 6 }}>
-            <Text variant="caption" color={colors['blue-deep']}>Developer tools</Text>
+            <Text variant="caption" color={colors['blue-deep']}>{t('welcome.devTools')}</Text>
           </PressableScale>
         ) : null}
       </View>

@@ -1,21 +1,23 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { api, errorMessage, type Schemas } from '@/lib/api/client';
 
 export type PatientOnboarding = Schemas['PatientOnboardingOut'];
 
+/** The steps in order. Their names are translated where they're shown (onboarding:steps.<key>). */
 export const PATIENT_STEPS = [
-  { key: 'about', route: '/onboarding/patient/about', label: 'About you' },
-  { key: 'body', route: '/onboarding/patient/body', label: 'Your body' },
-  { key: 'history', route: '/onboarding/patient/history', label: 'Health history' },
-  { key: 'allergies', route: '/onboarding/patient/allergies', label: 'Allergies' },
-  { key: 'medicines', route: '/onboarding/patient/medicines', label: 'Medicines' },
-  { key: 'lifestyle', route: '/onboarding/patient/lifestyle', label: 'Lifestyle' },
-  { key: 'emergency_contact', route: '/onboarding/patient/emergency-contact', label: 'Emergency contact' },
-  { key: 'consent', route: '/onboarding/patient/consent', label: 'Consent' },
-] as const satisfies readonly { key: string; route: Href; label: string }[];
+  { key: 'about', route: '/onboarding/patient/about' },
+  { key: 'body', route: '/onboarding/patient/body' },
+  { key: 'history', route: '/onboarding/patient/history' },
+  { key: 'allergies', route: '/onboarding/patient/allergies' },
+  { key: 'medicines', route: '/onboarding/patient/medicines' },
+  { key: 'lifestyle', route: '/onboarding/patient/lifestyle' },
+  { key: 'emergency_contact', route: '/onboarding/patient/emergency-contact' },
+  { key: 'consent', route: '/onboarding/patient/consent' },
+] as const satisfies readonly { key: string; route: Href }[];
 
 export type PatientStepKey = (typeof PATIENT_STEPS)[number]['key'];
 
@@ -37,6 +39,7 @@ type Result = { data?: PatientOnboarding; error?: unknown };
 
 /** Saves one step, stores the new progress and moves to the next step. */
 export function usePatientStep(step: PatientStepKey) {
+  const { t } = useTranslation('onboarding');
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +53,7 @@ export function usePatientStep(step: PatientStepKey) {
       try {
         const { data, error: apiError } = await call();
         if (!data) {
-          setError(errorMessage(apiError, 'Please check the highlighted answers.'));
+          setError(errorMessage(apiError, t('checkAnswers')));
           return;
         }
         queryClient.setQueryData(PATIENT_ONBOARDING_KEY, data);
@@ -60,7 +63,7 @@ export function usePatientStep(step: PatientStepKey) {
         setBusy(false);
       }
     },
-    [index, queryClient],
+    [index, queryClient, t],
   );
 
   const skip = useCallback(
@@ -77,6 +80,6 @@ export function usePatientStep(step: PatientStepKey) {
     busy,
     error,
     setError,
-    progress: { current: index + 1, total: PATIENT_STEPS.length, label: meta.label },
+    progress: { current: index + 1, total: PATIENT_STEPS.length, label: t(`steps.${meta.key}`) },
   };
 }

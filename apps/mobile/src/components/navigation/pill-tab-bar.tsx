@@ -1,5 +1,6 @@
 import type { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -33,6 +34,7 @@ export const PILL_TAB_BAR_SPACE = 110;
  * the centre button: violet, because it's the AI.
  */
 export function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+  const { t } = useTranslation('home');
   const insets = useSafeAreaInsets();
   const routes = state.routes;
   const centreIndex = routes.findIndex((r) => r.name === 'assistant' || r.name === 'copilot');
@@ -110,7 +112,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBa
           onPress={() => go(centre.key, centreFocused)}
           accessibilityRole="tab"
           accessibilityState={{ selected: centreFocused }}
-          accessibilityLabel={descriptors[centre.key]?.options.title ?? 'Assistant'}
+          accessibilityLabel={descriptors[centre.key]?.options.title ?? t('assistantTab')}
           pressedScale={0.9}
           style={[
             {

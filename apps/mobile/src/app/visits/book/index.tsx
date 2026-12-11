@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import { Icon } from '@/components/icons/icon';
@@ -12,6 +13,7 @@ import { colors } from '@/theme/tokens';
 
 /** Step 1 of booking: pick a specialty (only ones with doctors) and a doctor. */
 export default function ChooseDoctor() {
+  const { t } = useTranslation(['visits', 'common']);
   const doctors = useDoctors();
   const [specialty, setSpecialty] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -32,10 +34,10 @@ export default function ChooseDoctor() {
   }, [doctors.data, specialty, query]);
 
   return (
-    <StackScreen title="Book a visit" subtitle="Choose who you'd like to see.">
+    <StackScreen title={t('bookVisit')} subtitle={t('chooseWho')}>
       <TextField
-        label="Search"
-        placeholder="Doctor or specialty"
+        label={t('search')}
+        placeholder={t('searchPlaceholder')}
         value={query}
         onChangeText={setQuery}
         autoCorrect={false}
@@ -51,7 +53,7 @@ export default function ChooseDoctor() {
           contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}
         >
           <Chip
-            label="All"
+            label={t('all')}
             size="md"
             tone={specialty === null ? 'week' : 'glass'}
             onPress={() => setSpecialty(null)}
@@ -72,14 +74,14 @@ export default function ChooseDoctor() {
         <ActivityIndicator color={colors.violet} style={{ marginTop: 30 }} />
       ) : doctors.isError ? (
         <EmptyNote
-          title="Couldn't load doctors"
+          title={t('doctorsError')}
           body={doctors.error.message}
-          action={<Button title="Try again" variant="secondary" size="md" onPress={() => doctors.refetch()} />}
+          action={<Button title={t('common:tryAgain')} variant="secondary" size="md" onPress={() => doctors.refetch()} />}
         />
       ) : shown.length === 0 ? (
         <EmptyNote
-          title="No doctors match"
-          body={query ? 'Try a different name or specialty.' : 'No doctors are taking bookings yet.'}
+          title={t('noMatch')}
+          body={query ? t('noMatchQuery') : t('noDoctors')}
         />
       ) : (
         <View style={{ gap: 12 }}>

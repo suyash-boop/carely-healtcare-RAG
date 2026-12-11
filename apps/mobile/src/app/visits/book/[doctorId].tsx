@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { LoadingScreen } from '@/components/layout/loading-screen';
@@ -8,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { useBook, useDoctor, useSlots, type ConsultationType, type DoctorCard } from '@/features/visits/api';
 import { DoctorRow, ErrorNote, SectionTitle, StackScreen, TypePicker } from '@/features/visits/components';
-import { to12h, VISIT_TYPE_LABEL } from '@/features/visits/format';
+import { to12h, visitTypeLabel } from '@/features/visits/format';
 import { useVisitNotices } from '@/features/visits/notice';
 import { TimePicker } from '@/features/visits/time-picker';
 import { colors } from '@/theme/tokens';
@@ -22,6 +23,7 @@ export default function BookWithDoctor() {
 
 /** Step 2 of booking: kind of visit, day and time, an optional reason, then confirm. */
 function BookForm({ doctor }: { doctor: DoctorCard }) {
+  const { t } = useTranslation('visits');
   const offered = doctor.consultation_types as ConsultationType[];
   const [type, setType] = useState<ConsultationType>(offered[0] ?? 'in_person');
   const [startsAt, setStartsAt] = useState<string | null>(null);
@@ -48,18 +50,18 @@ function BookForm({ doctor }: { doctor: DoctorCard }) {
 
   return (
     <StackScreen
-      title="Pick a time"
+      title={t('pickTime')}
       footer={
         <>
           <ErrorNote message={book.error?.message} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Text variant="caption">{VISIT_TYPE_LABEL[type]}</Text>
+              <Text variant="caption">{visitTypeLabel(type)}</Text>
               <Text variant="subheading" numberOfLines={1} color={slot ? colors.ink : colors.subtle}>
-                {slot ? `${slot.day}, ${to12h(slot.time_label)}` : 'Choose a time'}
+                {slot ? `${slot.day}, ${to12h(slot.time_label)}` : t('chooseTime')}
               </Text>
             </View>
-            <Button title="Confirm booking" onPress={confirm} disabled={!startsAt} loading={book.isPending} />
+            <Button title={t('confirmBooking')} onPress={confirm} disabled={!startsAt} loading={book.isPending} />
           </View>
         </>
       }
@@ -68,7 +70,7 @@ function BookForm({ doctor }: { doctor: DoctorCard }) {
 
       {offered.length > 1 ? (
         <View style={{ gap: 10 }}>
-          <SectionTitle>Kind of visit</SectionTitle>
+          <SectionTitle>{t('kindOfVisit')}</SectionTitle>
           <TypePicker
             offered={offered}
             value={type}
@@ -81,9 +83,9 @@ function BookForm({ doctor }: { doctor: DoctorCard }) {
       <TimePicker doctorId={doctor.id} value={startsAt} onChange={setStartsAt} />
 
       <TextField
-        label="Reason for the visit (optional)"
-        helper="A few words help the doctor prepare."
-        placeholder="e.g. Sugar levels follow-up"
+        label={t('reasonLabel')}
+        helper={t('reasonHelper')}
+        placeholder={t('reasonPlaceholder')}
         value={reason}
         onChangeText={setReason}
         maxLength={300}

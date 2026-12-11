@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { PressableScale } from '@/components/ui/pressable-scale';
@@ -17,9 +18,10 @@ type Props = {
 
 /** Small grey tile: glossy icon and label on top, a large number with small units below. */
 export function MetricTile({ icon, label, parts, onPress }: Props) {
+  const { t } = useTranslation('home');
   const empty = parts.every((p) => p.value === '–');
-  const value = empty ? 'no reading yet' : parts.map((p) => `${p.value} ${p.unit ?? ''}`.trim()).join(' ');
-  const spoken = `${label}: ${value}${onPress ? '. Tap to log a reading' : ''}`;
+  const value = empty ? t('noReadingYet') : parts.map((p) => `${p.value} ${p.unit ?? ''}`.trim()).join(' ');
+  const spoken = t(onPress ? 'metricA11yTap' : 'metricA11y', { label, value });
   return (
     <PressableScale
       onPress={onPress}

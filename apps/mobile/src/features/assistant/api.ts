@@ -100,12 +100,14 @@ export function useChat(initialId: string | null, onEmergency?: (e: Extract<Stre
     [qc],
   );
 
+  /** Sends a message; resolves to the assistant's reply once it's finished (or null). */
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, spoken?: { language: string | null }): Promise<ChatMessage | null> => {
       const clean = text.trim();
-      if (!clean || pending) return;
+      if (!clean || pending) return null;
       setError(null);
       let id = sessionId;
+      let reply: ChatMessage | null = null;
       try {
         if (!id) {
           id = (await start.mutateAsync()).id;
@@ -123,7 +125,10 @@ export function useChat(initialId: string | null, onEmergency?: (e: Extract<Stre
               case 'user':
               case 'done':
                 append(sid, e.message);
-                if (e.type === 'done') setPending(null);
+                if (e.type === 'done') {
+                  reply = e.message;
+                  setPending(null);
+                }
                 break;
               case 'status':
                 setPending((p) => (p ? { ...p, stage: e.stage } : p));
@@ -144,6 +149,7 @@ export function useChat(initialId: string | null, onEmergency?: (e: Extract<Stre
             }
           },
           abort.current.signal,
+          spoken,
         );
         void qc.invalidateQueries({ queryKey: chatKeys.sessions });
         void qc.invalidateQueries({ queryKey: chatKeys.status });
@@ -153,6 +159,7 @@ export function useChat(initialId: string | null, onEmergency?: (e: Extract<Stre
         setPending(null);
         abort.current = null;
       }
+      return reply;
     },
     [append, onEmergency, pending, qc, sessionId, start],
   );

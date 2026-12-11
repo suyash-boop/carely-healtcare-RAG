@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
 import { Icon } from '@/components/icons/icon';
@@ -24,14 +25,16 @@ const decimal = (s: string) => {
 /* --- Vitals -------------------------------------------------------------------------------- */
 
 export function VitalsSheet({ encounterId, visible, onClose }: { encounterId: string; visible: boolean; onClose: () => void }) {
+  const { t } = useTranslation('records');
   return (
-    <Sheet visible={visible} onClose={onClose} title="Record vitals">
+    <Sheet visible={visible} onClose={onClose} title={t('clinic.recordVitals')}>
       {visible ? <VitalsForm encounterId={encounterId} onDone={onClose} /> : null}
     </Sheet>
   );
 }
 
 function VitalsForm({ encounterId, onDone }: { encounterId: string; onDone: () => void }) {
+  const { t } = useTranslation('records');
   const [f, setF] = useState({ sys: '', dia: '', hr: '', temp: '', spo2: '', rr: '', wt: '' });
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
   const save = useRecordVitals(encounterId);
@@ -51,34 +54,34 @@ function VitalsForm({ encounterId, onDone }: { encounterId: string; onDone: () =
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }} contentContainerStyle={{ gap: 12 }}>
-      <Text variant="caption">Fill in what you measured. Everything is optional, but not all of it.</Text>
+      <Text variant="caption">{t('clinic.vitalsIntro')}</Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <TextField label="Systolic" placeholder="120" keyboardType="number-pad" value={f.sys} onChangeText={(v) => set('sys', whole(v))} />
+          <TextField label={t('clinic.systolic')} placeholder="120" keyboardType="number-pad" value={f.sys} onChangeText={(v) => set('sys', whole(v))} />
         </View>
         <View style={{ flex: 1 }}>
-          <TextField label="Diastolic" placeholder="80" keyboardType="number-pad" value={f.dia} onChangeText={(v) => set('dia', whole(v))} />
+          <TextField label={t('clinic.diastolic')} placeholder="80" keyboardType="number-pad" value={f.dia} onChangeText={(v) => set('dia', whole(v))} />
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <TextField label="Heart rate (bpm)" placeholder="72" keyboardType="number-pad" value={f.hr} onChangeText={(v) => set('hr', whole(v))} />
+          <TextField label={t('clinic.heartRateBpm')} placeholder="72" keyboardType="number-pad" value={f.hr} onChangeText={(v) => set('hr', whole(v))} />
         </View>
         <View style={{ flex: 1 }}>
-          <TextField label="Oxygen (%)" placeholder="98" keyboardType="number-pad" value={f.spo2} onChangeText={(v) => set('spo2', whole(v))} />
+          <TextField label={t('clinic.oxygenPct')} placeholder="98" keyboardType="number-pad" value={f.spo2} onChangeText={(v) => set('spo2', whole(v))} />
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <TextField label="Temperature (°C)" placeholder="36.8" keyboardType="decimal-pad" value={f.temp} onChangeText={(v) => set('temp', decimal(v))} />
+          <TextField label={t('clinic.temperatureC')} placeholder="36.8" keyboardType="decimal-pad" value={f.temp} onChangeText={(v) => set('temp', decimal(v))} />
         </View>
         <View style={{ flex: 1 }}>
-          <TextField label="Breaths per min" placeholder="16" keyboardType="number-pad" value={f.rr} onChangeText={(v) => set('rr', whole(v, 2))} />
+          <TextField label={t('clinic.breathsPerMin')} placeholder="16" keyboardType="number-pad" value={f.rr} onChangeText={(v) => set('rr', whole(v, 2))} />
         </View>
       </View>
-      <TextField label="Weight (kg)" placeholder="68" keyboardType="decimal-pad" value={f.wt} onChangeText={(v) => set('wt', decimal(v))} />
-      <ErrorNote message={halfBp ? 'Enter both blood pressure numbers.' : save.error?.message} />
-      <Button title="Save vitals" disabled={empty || halfBp} loading={save.isPending} onPress={() => save.mutate(body, { onSuccess: onDone })} />
+      <TextField label={t('clinic.weightKg')} placeholder="68" keyboardType="decimal-pad" value={f.wt} onChangeText={(v) => set('wt', decimal(v))} />
+      <ErrorNote message={halfBp ? t('clinic.bothBp') : save.error?.message} />
+      <Button title={t('clinic.saveVitals')} disabled={empty || halfBp} loading={save.isPending} onPress={() => save.mutate(body, { onSuccess: onDone })} />
     </ScrollView>
   );
 }
@@ -96,14 +99,16 @@ export function LabOrderSheet({
   onClose: () => void;
   alreadyOrdered: string[];
 }) {
+  const { t } = useTranslation('records');
   return (
-    <Sheet visible={visible} onClose={onClose} title="Order tests">
+    <Sheet visible={visible} onClose={onClose} title={t('clinic.orderTests')}>
       {visible ? <LabOrderForm encounterId={encounterId} onDone={onClose} alreadyOrdered={alreadyOrdered} /> : null}
     </Sheet>
   );
 }
 
 function LabOrderForm({ encounterId, onDone, alreadyOrdered }: { encounterId: string; onDone: () => void; alreadyOrdered: string[] }) {
+  const { t } = useTranslation('records');
   const tests = useLabTests();
   const order = useOrderLabs(encounterId);
   const [picked, setPicked] = useState<string[]>([]);
@@ -111,7 +116,7 @@ function LabOrderForm({ encounterId, onDone, alreadyOrdered }: { encounterId: st
 
   const groups = useMemo(() => {
     const out = new Map<string, LabTest[]>();
-    for (const t of tests.data ?? []) out.set(t.group, [...(out.get(t.group) ?? []), t]);
+    for (const test of tests.data ?? []) out.set(test.group, [...(out.get(test.group) ?? []), test]);
     return [...out.entries()];
   }, [tests.data]);
 
@@ -126,17 +131,17 @@ function LabOrderForm({ encounterId, onDone, alreadyOrdered }: { encounterId: st
               {group}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {items.map((t) => {
-                const on = picked.includes(t.code);
-                const done = alreadyOrdered.includes(t.code);
+              {items.map((test) => {
+                const on = picked.includes(test.code);
+                const done = alreadyOrdered.includes(test.code);
                 return (
                   <PressableScale
-                    key={t.code}
+                    key={test.code}
                     disabled={done}
-                    onPress={() => toggle(t.code)}
+                    onPress={() => toggle(test.code)}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on, disabled: done }}
-                    accessibilityLabel={`${t.name}${done ? ', already ordered' : ''}`}
+                    accessibilityLabel={done ? t('clinic.alreadyOrdered', { name: test.name }) : test.name}
                     style={{
                       minHeight: 38,
                       paddingHorizontal: 12,
@@ -149,7 +154,7 @@ function LabOrderForm({ encounterId, onDone, alreadyOrdered }: { encounterId: st
                   >
                     {on || done ? <Icon name="check" size={13} color={on ? '#FFFFFF' : colors['mint-deep']} strokeWidth={2.6} /> : null}
                     <Text variant="label" color={on ? '#FFFFFF' : done ? colors['mint-deep'] : colors.ink}>
-                      {t.name}
+                      {test.name}
                     </Text>
                   </PressableScale>
                 );
@@ -159,17 +164,17 @@ function LabOrderForm({ encounterId, onDone, alreadyOrdered }: { encounterId: st
         ))}
       </ScrollView>
       <ChoiceChips
-        label="Priority"
+        label={t('clinic.priority')}
         value={priority}
         onChange={(v) => setPriority(v)}
         choices={[
-          { value: 'routine', label: 'Routine' },
-          { value: 'urgent', label: 'Urgent' },
+          { value: 'routine', label: t('clinic.routine') },
+          { value: 'urgent', label: t('clinic.urgent') },
         ]}
       />
       <ErrorNote message={order.error?.message ?? (tests.isError ? tests.error.message : null)} />
       <Button
-        title={picked.length ? `Order ${picked.length} ${picked.length === 1 ? 'test' : 'tests'}` : 'Choose tests'}
+        title={picked.length ? t('clinic.orderCount', { count: picked.length }) : t('clinic.chooseTests')}
         disabled={!picked.length}
         loading={order.isPending}
         onPress={() => order.mutate({ tests: picked, priority }, { onSuccess: onDone })}
@@ -181,34 +186,36 @@ function LabOrderForm({ encounterId, onDone, alreadyOrdered }: { encounterId: st
 /* --- Lab result ---------------------------------------------------------------------------- */
 
 export function ResultSheet({ order, tests, onClose }: { order: LabOrder | null; tests: LabTest[]; onClose: () => void }) {
+  const { t } = useTranslation('records');
   return (
-    <Sheet visible={order != null} onClose={onClose} title={order ? `${order.test_name} result` : undefined}>
-      {order ? <ResultForm key={order.id} order={order} test={tests.find((t) => t.code === order.test_code)} onDone={onClose} /> : null}
+    <Sheet visible={order != null} onClose={onClose} title={order ? t('clinic.resultTitle', { test: order.test_name }) : undefined}>
+      {order ? <ResultForm key={order.id} order={order} test={tests.find((x) => x.code === order.test_code)} onDone={onClose} /> : null}
     </Sheet>
   );
 }
 
 function ResultForm({ order, test, onDone }: { order: LabOrder; test?: LabTest; onDone: () => void }) {
+  const { t } = useTranslation('records');
   const [value, setValue] = useState('');
   const [comment, setComment] = useState('');
   const save = useRecordResult();
   return (
     <View style={{ gap: 12 }}>
       <Text variant="caption">
-        For a result from a report the patient brought, or a test done in clinic.
-        {test ? ` Typical: ${rangeLabel(test.low, test.high, test.unit)}.` : ''}
+        {t('clinic.resultIntro')}
+        {test ? t('clinic.resultTypical', { range: rangeLabel(test.low, test.high, test.unit) }) : ''}
       </Text>
       <TextField
-        label={test ? `Value (${test.unit})` : 'Value'}
+        label={test ? t('clinic.valueUnit', { unit: test.unit }) : t('clinic.value')}
         keyboardType="decimal-pad"
         value={value}
         onChangeText={(v) => setValue(decimal(v))}
         autoFocus
       />
-      <TextField label="Comment (optional)" value={comment} onChangeText={setComment} maxLength={300} />
+      <TextField label={t('clinic.commentOptional')} value={comment} onChangeText={setComment} maxLength={300} />
       <ErrorNote message={save.error?.message} />
       <Button
-        title="Save result"
+        title={t('clinic.saveResult')}
         disabled={!value}
         loading={save.isPending}
         onPress={() => save.mutate({ orderId: order.id, value: Number(value), comment: comment.trim() || null }, { onSuccess: onDone })}
@@ -233,16 +240,17 @@ export function FinishSheet({
   error?: string | null;
   summary: { advice: boolean; medicines: number; tests: number };
 }) {
+  const { t } = useTranslation('records');
   const lines = [
-    summary.advice ? 'Your diagnosis and advice' : null,
-    summary.medicines ? `${summary.medicines} ${summary.medicines === 1 ? 'medicine' : 'medicines'}, added to their medicine list` : null,
-    summary.tests ? `${summary.tests} ${summary.tests === 1 ? 'test' : 'tests'} to get done` : null,
+    summary.advice ? t('clinic.finishAdvice') : null,
+    summary.medicines ? t('clinic.finishMedicines', { count: summary.medicines }) : null,
+    summary.tests ? t('clinic.finishTests', { count: summary.tests }) : null,
   ].filter(Boolean) as string[];
   return (
-    <Sheet visible={visible} onClose={onClose} title="Finish this visit?">
+    <Sheet visible={visible} onClose={onClose} title={t('clinic.finishTitle')}>
       <View style={{ gap: 12 }}>
         <Text variant="body" color={colors.muted}>
-          The patient gets an email that their summary is ready, and sees in the app:
+          {t('clinic.finishIntro')}
         </Text>
         {lines.length ? (
           lines.map((l) => (
@@ -254,12 +262,12 @@ export function FinishSheet({
             </View>
           ))
         ) : (
-          <Text variant="bodyMedium">That the visit happened. You haven’t added advice, medicines or tests.</Text>
+          <Text variant="bodyMedium">{t('clinic.finishNothing')}</Text>
         )}
-        <Text variant="caption">Notes stay with the care team. You can’t change the visit after this.</Text>
+        <Text variant="caption">{t('clinic.finishNotes')}</Text>
         <ErrorNote message={error} />
-        <Button title="Finish visit" loading={loading} onPress={onConfirm} />
-        <Button title="Keep working" variant="ghost" size="md" onPress={onClose} />
+        <Button title={t('clinic.finishVisit')} loading={loading} onPress={onConfirm} />
+        <Button title={t('clinic.keepWorking')} variant="ghost" size="md" onPress={onClose} />
       </View>
     </Sheet>
   );

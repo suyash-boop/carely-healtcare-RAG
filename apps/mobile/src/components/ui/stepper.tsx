@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { i18n } from '@/lib/i18n';
 import { colors } from '@/theme/tokens';
 
 import { Text } from './text';
@@ -13,12 +15,14 @@ type Props = {
 
 /** Segmented progress for onboarding: done segments ink, the current one violet. */
 export function Stepper({ current, total, label }: Props) {
+  const { t } = useTranslation('onboarding', { i18n });
+  const stepOf = t('stepOf', { current, total });
   return (
     <View
       style={{ gap: 8 }}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 1, max: total, now: current }}
-      accessibilityLabel={label ? `${label}, step ${current} of ${total}` : `Step ${current} of ${total}`}
+      accessibilityLabel={label ? t('stepOfNamed', { label, current, total }) : stepOf}
     >
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {Array.from({ length: total }, (_, i) => {
@@ -28,9 +32,7 @@ export function Stepper({ current, total, label }: Props) {
         })}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text variant="caption">
-          Step {current} of {total}
-        </Text>
+        <Text variant="caption">{stepOf}</Text>
         {label ? (
           <Text variant="caption" color={colors['ink-soft']}>
             {label}

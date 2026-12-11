@@ -28,10 +28,11 @@ from typing import Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.guard import GENERIC, RedFlag, check
+from agents.guard import GENERIC, RedFlag, check, hindi_match
 from app.core.config import get_settings
 from app.core.timefmt import today
 from app.modules.assistant import booking
+from app.modules.assistant import language as lang_text
 from app.modules.assistant.context import Record, consented, patient_records, personal_note
 from app.modules.assistant.llm import (
     AnswerResult,
@@ -58,16 +59,6 @@ EMERGENCY_NUMBERS = [
 ]
 MENTAL_HEALTH = {"label": "Tele-MANAS", "number": "14416"}
 
-GREETING = (
-    "Hello! I can answer questions about your health, your medicines and the hospital, "
-    "look things up in your records, and book a visit for you. What would you like to know?"
-)
-OUT_OF_SCOPE = (
-    "I can help with health questions, your records and medicines, and visits at this "
-    "hospital. I can't help with that one."
-)
-ABSTAIN = "I can't answer this reliably from the information I have."
-
 
 @dataclass
 class Source:
@@ -92,6 +83,10 @@ class Ctx:
     message: str
     history: list[Turn]
     emit: Callable[[dict], Awaitable[None]]
+    # The answer language. Fixed up front when speech recognition or the script says;
+    # otherwise the router decides.
+    language: str = "en"
+    language_known: bool = False
     usages: list[Usage] = field(default_factory=list)
     verdicts: list[tuple[Verdict, Usage]] = field(default_factory=list)
     sources: list[Source] = field(default_factory=list)
@@ -119,6 +114,14 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
     async def guard(_: State) -> State:
         await ctx.emit({"type": "status", "stage": "safety"})
         ctx.flag = check(ctx.message)
+        if ctx.flag is None:
+            # Other languages: the rules also read an English translation.
+            english = await lang_text.to_english(ctx.message)
+            if english:
+                ctx.meta["english"] = english
+                ctx.flag = check(english)
+        if ctx.flag is not None and not ctx.language_known and hindi_match(ctx.message):
+            ctx.language = "hi"
         return {"next": "emergency" if ctx.flag else "route"}
 
     async def route(_: State) -> State:
@@ -133,6 +136,8 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
         )
         ctx.usages.append(usage)
         ctx.route_intent = decision.intent
+        if not ctx.language_known:
+            ctx.language = lang_text.normalise(decision.language)
         ctx.search_query = decision.search_query or ctx.message
         ctx.meta["route"] = decision.model_dump()
         if decision.urgency == "emergency":
@@ -146,15 +151,16 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
 
     async def emergency(_: State) -> State:
         flag = ctx.flag or GENERIC
+        title, steps = await lang_text.emergency(flag, ctx.language)
         ctx.kind = MessageKind.EMERGENCY
-        ctx.content = flag.title
+        ctx.content = title
         numbers = list(EMERGENCY_NUMBERS)
         if flag.kind == "self_harm":
             numbers.append(MENTAL_HEALTH)
         ctx.meta["emergency"] = {
             "kind": flag.kind,
-            "title": flag.title,
-            "steps": list(flag.steps),
+            "title": title,
+            "steps": steps,
             "numbers": numbers,
         }
         await ctx.emit({"type": "emergency", **ctx.meta["emergency"]})
@@ -162,7 +168,8 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
 
     async def info(_: State) -> State:
         ctx.kind = MessageKind.INFO
-        ctx.content = GREETING if ctx.route_intent == "greeting" else OUT_OF_SCOPE
+        key = "greeting" if ctx.route_intent == "greeting" else "out_of_scope"
+        ctx.content = await lang_text.text(key, ctx.language)
         return {}
 
     async def book(_: State) -> State:
@@ -177,11 +184,11 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
         proposal, why_not = await booking.propose(ctx.db, BookingRequest(**request))
         if proposal is None:
             ctx.kind = MessageKind.INFO
-            ctx.content = f"{why_not} You can pick another time on the booking screen."
+            ctx.content = await lang_text.text("no_times", ctx.language, reason=why_not or "")
             ctx.meta["open_booking"] = True
             return {}
         ctx.kind = MessageKind.BOOKING
-        ctx.content = booking.proposal_text(proposal)
+        ctx.content = await booking.proposal_text(proposal, ctx.language)
         ctx.meta["booking"] = proposal.as_meta()
         return {}
 
@@ -300,9 +307,7 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
         if note:
             ctx.meta["personal_note"] = note
         if ctx.records_skipped:
-            ctx.meta["records_note"] = (
-                "Not using your records: you haven't allowed the assistant to."
-            )
+            ctx.meta["records_note"] = await lang_text.text("records_note", ctx.language)
         cards = await cards_for(
             ctx.db, verdict.suggested_medicines, ctx.patient, verdict.medicine_concerns
         )
@@ -316,12 +321,10 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
         if ctx.attempts:
             await ctx.emit({"type": "rewrite"})
         ctx.kind = MessageKind.ABSTAIN
-        ctx.content = ABSTAIN
+        ctx.content = await lang_text.text("abstain", ctx.language)
         ctx.meta["suggest_booking"] = True
         if ctx.records_skipped:
-            ctx.meta["records_note"] = (
-                "Not using your records: you haven't allowed the assistant to."
-            )
+            ctx.meta["records_note"] = await lang_text.text("records_note", ctx.language)
         return {}
 
     g = StateGraph(State)
@@ -381,6 +384,11 @@ def _sources_block(ctx: Ctx) -> str:
 
 def _answer_context(ctx: Ctx) -> str:
     text = f"{_sources_block(ctx)}\n\nPATIENT'S MESSAGE:\n{ctx.message}"
+    if ctx.language != "en":
+        text += (
+            f"\n\nWrite your answer in {lang_text.NAMES[ctx.language]}, in its own script. "
+            "Keep medicine names, numbers and the [S1] / [R1] labels exactly as they are."
+        )
     if ctx.feedback:
         lines = "\n".join(f"- {s}" for s in ctx.feedback)
         text += (

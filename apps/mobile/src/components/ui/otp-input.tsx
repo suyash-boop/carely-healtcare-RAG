@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 
+import { i18n } from '@/lib/i18n';
 import { colors, fonts } from '@/theme/tokens';
 
 import { Text } from './text';
@@ -25,6 +27,7 @@ export function sanitizeCode(input: string, length: number): string {
  * "from Messages / Mail" autofill both work.
  */
 export function OtpInput({ value, onChange, onComplete, length = 6, error, autoFocus }: Props) {
+  const { t } = useTranslation('auth', { i18n });
   const inputRef = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
   const digits = value.split('');
@@ -73,7 +76,7 @@ export function OtpInput({ value, onChange, onComplete, length = 6, error, autoF
         autoComplete="one-time-code"
         // No maxLength: a rejected character (a letter, a space from a pasted code) would still
         // count towards it and block the last digit. sanitizeCode caps the length instead.
-        accessibilityLabel={`${length}-digit code`}
+        accessibilityLabel={t('ui.codeDigits', { length })}
         caretHidden
         style={{ position: 'absolute', opacity: 0, width: '100%', height: '100%' }}
       />

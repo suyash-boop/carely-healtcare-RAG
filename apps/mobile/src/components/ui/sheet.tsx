@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { i18n } from '@/lib/i18n';
 import { radii } from '@/theme/tokens';
 
 import { IconButton } from './icon-button';
@@ -20,6 +22,7 @@ type Props = {
  * Reanimated's entering/exiting animations follow the phone's reduce-motion setting.
  */
 export function Sheet({ visible, onClose, title, children }: Props) {
+  const { t } = useTranslation('common', { i18n });
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
@@ -30,7 +33,7 @@ export function Sheet({ visible, onClose, title, children }: Props) {
               style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,19,32,0.32)' }]}
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t('close')}
             />
           </Animated.View>
           <Animated.View
@@ -62,7 +65,7 @@ export function Sheet({ visible, onClose, title, children }: Props) {
                 <Text variant="heading" style={{ flex: 1 }}>
                   {title}
                 </Text>
-                <IconButton icon="close" label="Close" variant="soft" size={40} onPress={onClose} />
+                <IconButton icon="close" label={t('close')} variant="soft" size={40} onPress={onClose} />
               </View>
             ) : null}
             {children}

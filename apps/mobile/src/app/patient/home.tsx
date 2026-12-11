@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { LoadingScreen } from '@/components/layout/loading-screen';
@@ -9,6 +10,7 @@ import { usePatientHome } from '@/features/visits/api';
 import { EmptyNote } from '@/features/visits/components';
 
 export default function PatientHome() {
+  const { t } = useTranslation(['home', 'common']);
   const isPatient = useSession((s) => s.user?.role === 'patient');
   const home = usePatientHome(isPatient);
 
@@ -17,9 +19,9 @@ export default function PatientHome() {
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 24 }}>
         <MeshBackground />
         <EmptyNote
-          title="Couldn't load your home screen"
+          title={t('loadError')}
           body={home.error.message}
-          action={<Button title="Try again" variant="secondary" size="md" onPress={() => void home.refetch()} />}
+          action={<Button title={t('common:tryAgain')} variant="secondary" size="md" onPress={() => void home.refetch()} />}
         />
       </View>
     );

@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Linking, Modal, ScrollView, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Linking, Modal, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MedicineArt } from '@/components/health/medicine-art';
@@ -18,7 +19,8 @@ import { to12h } from '@/features/visits/format';
 import { colors, fonts, gradients, shadows } from '@/theme/tokens';
 
 import type { Pending } from './api';
-import { splitCitations, STAGE_LABEL, type ChatMessage } from './stream';
+import { splitCitations, type ChatMessage } from './stream';
+import type { SpeechState } from './voice';
 
 type Source = ChatMessage['sources'][number];
 type MedicineCard = {
@@ -47,6 +49,7 @@ type Emergency = { kind: string; title: string; steps: string[]; numbers: { labe
 
 /** Answer text where [S1] / [R2] become small numbered violet chips you can tap. */
 export function AnswerText({ text, order, onCite }: { text: string; order: string[]; onCite?: (label: string) => void }) {
+  const { t } = useTranslation('assistant');
   const parts = splitCitations(text);
   return (
     <Text variant="body" style={{ lineHeight: 23 }}>
@@ -60,7 +63,7 @@ export function AnswerText({ text, order, onCite }: { text: string; order: strin
             key={i}
             onPress={onCite ? () => onCite(p.label) : undefined}
             accessibilityRole="link"
-            accessibilityLabel={`Source ${order.indexOf(p.label) + 1}`}
+            accessibilityLabel={t('sourceN', { n: order.indexOf(p.label) + 1 })}
             style={{
               fontFamily: fonts.semibold,
               fontSize: 11.5,
@@ -142,6 +145,8 @@ export function AssistantMessage({
   confirming,
   onFeedback,
   onEmergency,
+  speech,
+  onSpeak,
 }: {
   message: ChatMessage;
   onCite: (message: ChatMessage, label: string) => void;
@@ -149,8 +154,15 @@ export function AssistantMessage({
   confirming: boolean;
   onFeedback: (message: ChatMessage, helpful: boolean) => void;
   onEmergency: (e: Emergency) => void;
+  /** Read-aloud: left out when voice isn't available. */
+  speech?: SpeechState;
+  onSpeak?: (message: ChatMessage) => void;
 }) {
+  const { t } = useTranslation('assistant');
   const meta = m.meta as Record<string, unknown>;
+  const listen = onSpeak ? (
+    <ListenButton phase={speech?.id === m.id ? speech.phase : null} onPress={() => onSpeak(m)} />
+  ) : null;
   if (m.kind === 'emergency') {
     const e = meta.emergency as Emergency;
     return (
@@ -161,7 +173,8 @@ export function AssistantMessage({
             {e.title}
           </Text>
         </View>
-        <Button title="Show what to do" variant="secondary" size="md" onPress={() => onEmergency(e)} />
+        <Button title={t('showWhatToDo')} variant="secondary" size="md" onPress={() => onEmergency(e)} />
+        {listen}
       </AssistantShell>
     );
   }
@@ -171,6 +184,7 @@ export function AssistantMessage({
       <AssistantShell>
         <Text variant="body">{m.content}</Text>
         <BookingCard booking={meta.booking as Booking} onConfirm={() => onConfirm(m)} confirming={confirming} />
+        {listen}
       </AssistantShell>
     );
   }
@@ -179,16 +193,15 @@ export function AssistantMessage({
     return (
       <AssistantShell tone="plain">
         <Text variant="body">{m.content}</Text>
-        <Text variant="caption">
-          I only answer from the hospital’s checked information and your records. A doctor can help with this.
-        </Text>
+        <Text variant="caption">{t('abstainNote')}</Text>
         {typeof meta.records_note === 'string' ? <Text variant="caption">{meta.records_note}</Text> : null}
         <Button
-          title="Book a doctor"
+          title={t('bookDoctor')}
           size="md"
           icon={<Icon name="calendar" size={16} color="#FFFFFF" />}
           onPress={() => router.push('/visits/book')}
         />
+        {listen}
       </AssistantShell>
     );
   }
@@ -203,12 +216,12 @@ export function AssistantMessage({
         {medicines.length ? <MedicineRow items={medicines} /> : null}
         {leftOut.length ? (
           <Text variant="caption">
-            {leftOut.map((x) => `I left out ${x.name.toLowerCase()} because ${x.reason}.`).join(' ')}
+            {leftOut.map((x) => t('leftOut', { name: x.name.toLowerCase(), reason: x.reason })).join(' ')}
           </Text>
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Chip
-            label={`Checked against ${order.length} ${order.length === 1 ? 'source' : 'sources'}`}
+            label={t('checkedAgainst', { count: order.length })}
             tone="ai"
             check
             onPress={() => order[0] && onCite(m, order[0])}
@@ -216,7 +229,7 @@ export function AssistantMessage({
           {typeof meta.personal_note === 'string' ? <Chip label={meta.personal_note} tone="neutral" /> : null}
         </View>
         {typeof meta.records_note === 'string' ? <Text variant="caption">{meta.records_note}</Text> : null}
-        <Feedback value={m.helpful} onChange={(v) => onFeedback(m, v)} />
+        <Feedback value={m.helpful} onChange={(v) => onFeedback(m, v)} listen={listen} />
       </AssistantShell>
     );
   }
@@ -225,17 +238,20 @@ export function AssistantMessage({
     <AssistantShell tone="plain">
       <Text variant="body">{m.content}</Text>
       {meta.open_booking ? (
-        <Button title="Choose a time" size="md" variant="secondary" onPress={() => router.push('/visits/book')} />
+        <Button title={t('chooseTime')} size="md" variant="secondary" onPress={() => router.push('/visits/book')} />
       ) : null}
+      {listen}
     </AssistantShell>
   );
 }
 
-function Feedback({ value, onChange }: { value: boolean | null; onChange: (v: boolean) => void }) {
+function Feedback({ value, onChange, listen }: { value: boolean | null; onChange: (v: boolean) => void; listen?: ReactNode }) {
+  const { t } = useTranslation('assistant');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {listen}
       <Text variant="caption" style={{ flex: 1 }}>
-        {value == null ? 'Was this helpful?' : value ? 'Thanks for telling us.' : 'Thanks. We’ll use this to improve.'}
+        {value == null ? t('helpfulQuestion') : value ? t('helpfulThanks') : t('unhelpfulThanks')}
       </Text>
       {[true, false].map((v) => (
         <PressableScale
@@ -243,7 +259,7 @@ function Feedback({ value, onChange }: { value: boolean | null; onChange: (v: bo
           onPress={() => onChange(v)}
           accessibilityRole="button"
           accessibilityState={{ selected: value === v }}
-          accessibilityLabel={v ? 'Helpful' : 'Not helpful'}
+          accessibilityLabel={v ? t('helpful') : t('notHelpful')}
           style={{
             width: 34,
             height: 34,
@@ -263,13 +279,14 @@ function Feedback({ value, onChange }: { value: boolean | null; onChange: (v: bo
 }
 
 function MedicineRow({ items }: { items: MedicineCard[] }) {
+  const { t } = useTranslation('assistant');
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
       {items.map((m) => (
         <View
           key={m.id}
           accessible
-          accessibilityLabel={`${m.name}, ${m.prescription_only ? 'prescription needed' : 'over the counter'}`}
+          accessibilityLabel={`${m.name}, ${m.prescription_only ? t('prescriptionNeeded') : t('overTheCounter')}`}
           style={{ width: 168, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 10, gap: 8, borderWidth: 1, borderColor: colors.line }}
         >
           <MedicineArt form={m.form} colour={m.colour} imageUrl={absoluteUrl(m.image_url)} size={48} />
@@ -277,7 +294,7 @@ function MedicineRow({ items }: { items: MedicineCard[] }) {
             {m.name}
           </Text>
           <Chip
-            label={m.prescription_only ? 'Prescription needed' : 'Over the counter'}
+            label={m.prescription_only ? t('prescriptionNeeded') : t('overTheCounter')}
             tone={m.prescription_only ? 'prescription' : 'otc'}
           />
         </View>
@@ -287,6 +304,7 @@ function MedicineRow({ items }: { items: MedicineCard[] }) {
 }
 
 function BookingCard({ booking: b, onConfirm, confirming }: { booking: Booking; onConfirm: () => void; confirming: boolean }) {
+  const { t } = useTranslation(['assistant', 'common']);
   const [weekday, day, month] = b.date_label.split(' ');
   return (
     <View style={{ borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line, overflow: 'hidden' }}>
@@ -314,7 +332,7 @@ function BookingCard({ booking: b, onConfirm, confirming }: { booking: Booking; 
                 {b.doctor_name}
               </Text>
               <Text variant="caption" numberOfLines={1}>
-                {b.specialty_name}, {b.consultation_type === 'video' ? 'video call' : 'in person'}
+                {b.specialty_name}, {(b.consultation_type === 'video' ? t('common:videoCall') : t('common:inPerson')).toLowerCase()}
               </Text>
             </View>
           </View>
@@ -323,10 +341,10 @@ function BookingCard({ booking: b, onConfirm, confirming }: { booking: Booking; 
       <View style={{ padding: 12, paddingTop: 0, gap: 8 }}>
         {b.status === 'booked' ? (
           <>
-            <Chip label="Booked. We’ve emailed you a confirmation." tone="verified" check size="md" />
+            <Chip label={t('booked')} tone="verified" check size="md" />
             {b.appointment_id ? (
               <Button
-                title="See the visit"
+                title={t('seeVisit')}
                 variant="secondary"
                 size="md"
                 onPress={() => router.push({ pathname: '/visits/[id]', params: { id: b.appointment_id! } })}
@@ -335,18 +353,18 @@ function BookingCard({ booking: b, onConfirm, confirming }: { booking: Booking; 
           </>
         ) : b.status === 'taken' ? (
           <>
-            <Chip label="Someone took this time just now" tone="today" size="md" />
+            <Chip label={t('taken')} tone="today" size="md" />
             <Button
-              title="Choose another time"
+              title={t('chooseAnotherTime')}
               size="md"
               onPress={() => router.push({ pathname: '/visits/book/[doctorId]', params: { doctorId: b.doctor_id } })}
             />
           </>
         ) : (
           <View style={{ gap: 6 }}>
-            <Button title="Confirm booking" size="md" fullWidth loading={confirming} onPress={onConfirm} />
+            <Button title={t('confirmBooking')} size="md" fullWidth loading={confirming} onPress={onConfirm} />
             <Button
-              title="Choose another time"
+              title={t('chooseAnotherTime')}
               variant="ghost"
               size="md"
               fullWidth
@@ -377,6 +395,7 @@ function Dots() {
 }
 
 export function PendingMessage({ pending }: { pending: Pending }) {
+  const { t } = useTranslation('assistant');
   const checking = pending.stage === 'checking';
   return (
     <AssistantShell>
@@ -388,26 +407,81 @@ export function PendingMessage({ pending }: { pending: Pending }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityLiveRegion="polite">
         <Dots />
         <Text variant="caption" color={colors['violet-deep']} style={{ flex: 1 }}>
-          {STAGE_LABEL[pending.stage]}
-          {pending.stage === 'writing' && pending.sources ? ` ${pending.sources} sources found.` : ''}
+          {t(`stage.${pending.stage}`)}
+          {pending.stage === 'writing' && pending.sources ? ` ${t('sourcesFound', { count: pending.sources })}` : ''}
         </Text>
       </View>
     </AssistantShell>
   );
 }
 
+/* --- Read aloud ---------------------------------------------------------------------------- */
+
+/** "Listen" pill: a speaker while idle, a spinner while the audio is made, moving bars while playing. */
+function ListenButton({ phase, onPress }: { phase: 'loading' | 'playing' | null; onPress: () => void }) {
+  const { t } = useTranslation('assistant');
+  const playing = phase === 'playing';
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={phase ? t('stopReading') : t('readAloud')}
+      accessibilityState={{ busy: phase === 'loading' }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        gap: 7,
+        height: 34,
+        paddingHorizontal: 12,
+        borderRadius: 17,
+        overflow: 'hidden',
+        backgroundColor: playing ? undefined : colors['violet-soft'],
+      }}
+    >
+      {playing ? <LinearGradient colors={[...gradients.assistant]} style={{ position: 'absolute', inset: 0 }} /> : null}
+      {phase === 'loading' ? (
+        <ActivityIndicator size="small" color={colors['violet-deep']} />
+      ) : playing ? (
+        <SoundBars />
+      ) : (
+        <Icon name="speaker" size={16} color={colors['violet-deep']} strokeWidth={2} />
+      )}
+      <Text variant="label" color={playing ? '#FFFFFF' : colors['violet-deep']} style={{ fontSize: 13 }}>
+        {phase === 'loading' ? t('gettingAudio') : playing ? t('stop') : t('listen')}
+      </Text>
+    </PressableScale>
+  );
+}
+
+function SoundBars() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 16 }}>
+      {[0, 1, 2, 3].map((i) => (
+        <SoundBar key={i} delay={i * 120} />
+      ))}
+    </View>
+  );
+}
+
+function SoundBar({ delay }: { delay: number }) {
+  const h = useSharedValue(0.35);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      h.value = withRepeat(withTiming(1, { duration: 380 }), -1, true);
+    }, delay);
+    return () => clearTimeout(t);
+  }, [delay, h]);
+  const style = useAnimatedStyle(() => ({ height: 16 * h.value }));
+  return <Animated.View style={[{ width: 3, borderRadius: 2, backgroundColor: '#FFFFFF' }, style]} />;
+}
+
 /* --- Sources ------------------------------------------------------------------------------- */
 
-const COLLECTION: Record<string, string> = {
-  hospital: 'Hospital information',
-  drugs: 'Medicine information',
-  guidelines: 'Clinical guidelines',
-  patient_docs: 'Your uploaded report',
-};
-
 export function SourceSheet({ message, label, onClose }: { message: ChatMessage | null; label: string | null; onClose: () => void }) {
+  const { t } = useTranslation('assistant');
   return (
-    <Sheet visible={message != null} onClose={onClose} title="Sources">
+    <Sheet visible={message != null} onClose={onClose} title={t('sources')}>
       {/* Keyed so each opening starts on the source that was tapped. */}
       {message ? <SourceTabs key={`${message.id}-${label}`} message={message} initial={label} /> : null}
     </Sheet>
@@ -415,11 +489,12 @@ export function SourceSheet({ message, label, onClose }: { message: ChatMessage 
 }
 
 function SourceTabs({ message, initial }: { message: ChatMessage; initial: string | null }) {
+  const { t } = useTranslation('assistant');
   const order = ((message.meta as Record<string, unknown>).citations as string[]) ?? [];
   const cited = message.sources.filter((s) => s.cited);
   const [current, setCurrent] = useState(initial);
   const source = cited.find((s) => s.label === current) ?? cited[0];
-  if (!source) return <Text variant="body">No sources.</Text>;
+  if (!source) return <Text variant="body">{t('noSources')}</Text>;
   return (
     <View style={{ gap: 12 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -446,7 +521,11 @@ function sourceName(s: Source): string {
   return name.length > 28 ? `${name.slice(0, 27)}…` : name;
 }
 
+const COLLECTIONS = ['hospital', 'drugs', 'guidelines', 'patient_docs'] as const;
+
 function SourceBody({ source: s }: { source: Source }) {
+  const { t } = useTranslation('assistant');
+  const known = COLLECTIONS.find((c) => c === s.collection);
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -456,7 +535,7 @@ function SourceBody({ source: s }: { source: Source }) {
         </Text>
       </View>
       <Text variant="caption">
-        {s.kind === 'record' ? 'From your health record' : [COLLECTION[s.collection ?? ''] ?? s.collection, s.heading].filter(Boolean).join(', ')}
+        {s.kind === 'record' ? t('fromRecord') : [known ? t(`collection.${known}`) : s.collection, s.heading].filter(Boolean).join(', ')}
       </Text>
       <ScrollView style={{ maxHeight: 300 }}>
         <View style={{ backgroundColor: '#F6F4FF', borderRadius: 16, padding: 14 }}>
@@ -472,8 +551,15 @@ function SourceBody({ source: s }: { source: Source }) {
 /* --- Emergency ----------------------------------------------------------------------------- */
 
 /** Replaces everything until dismissed: what to do now, and buttons that call for help. */
+const NUMBER_NAMES = { '108': 'ambulance', '112': 'emergency', '14416': 'teleManas' } as const;
+
 export function EmergencyTakeover({ emergency: e, onClose }: { emergency: Emergency | null; onClose: () => void }) {
+  const { t } = useTranslation('assistant');
   const insets = useSafeAreaInsets();
+  const numberName = (n: { label: string; number: string }) => {
+    const key = NUMBER_NAMES[n.number as keyof typeof NUMBER_NAMES];
+    return key ? t(`numbers.${key}`) : n.label;
+  };
   return (
     <Modal visible={e != null} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       {e ? (
@@ -511,7 +597,7 @@ export function EmergencyTakeover({ emergency: e, onClose }: { emergency: Emerge
                   key={n.number}
                   onPress={() => Linking.openURL(`tel:${n.number}`)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Call ${n.label}, ${n.number}`}
+                  accessibilityLabel={t('call', { label: numberName(n), number: n.number })}
                   style={[
                     {
                       height: i === 0 ? 62 : 54,
@@ -529,7 +615,7 @@ export function EmergencyTakeover({ emergency: e, onClose }: { emergency: Emerge
                 >
                   <Icon name="phone" size={22} color={i === 0 ? colors.urgent : '#FFFFFF'} />
                   <Text variant="subheading" color={i === 0 ? colors.urgent : '#FFFFFF'} style={{ fontSize: 18 }}>
-                    Call {n.label} {n.number}
+                    {t('call', { label: numberName(n), number: n.number })}
                   </Text>
                 </PressableScale>
               ))}
@@ -537,11 +623,11 @@ export function EmergencyTakeover({ emergency: e, onClose }: { emergency: Emerge
             <PressableScale
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="I'm safe, go back to the chat"
+              accessibilityLabel={t('imSafe')}
               style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 18 }}
             >
               <Text variant="label" color="rgba(255,255,255,0.9)" style={{ textDecorationLine: 'underline' }}>
-                I’m safe. Go back to the chat
+                {t('imSafe')}
               </Text>
             </PressableScale>
           </ScrollView>

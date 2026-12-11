@@ -1,3 +1,5 @@
+import { i18n } from '@/lib/i18n';
+
 /**
  * Google sign-in.
  *
@@ -12,7 +14,5 @@
 export const googleSignInAvailable = false;
 
 export async function getGoogleIdToken(): Promise<string> {
-  throw new Error(
-    "Google sign-in isn't set up in this build yet. Use your email for now.",
-  );
+  throw new Error(i18n.t('auth:googleNotSetUp'));
 }

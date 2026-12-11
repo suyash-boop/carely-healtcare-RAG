@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { i18n } from '@/lib/i18n';
+
 /** What just happened to a visit, shown once as a banner on its details screen. */
 export type VisitNotice = 'booked' | 'moved' | 'cancelled';
 
@@ -19,9 +21,7 @@ export const useVisitNotices = create<State>((set) => ({
     }),
 }));
 
-export const NOTICE_TEXT: Record<VisitNotice | 'bookedSoon', string> = {
-  booked: 'We’ve emailed you a confirmation, and we’ll remind you the day before.',
-  bookedSoon: 'We’ve emailed you a confirmation.',
-  moved: 'Visit moved. We’ve emailed you the new time.',
-  cancelled: 'Visit cancelled. The time is free for someone else now.',
-};
+/** The banner's text, in the current language. */
+export function noticeText(notice: VisitNotice | 'bookedSoon'): string {
+  return i18n.t(`visits:notice.${notice}`);
+}

@@ -1,16 +1,19 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
-from app.modules.assistant import service
+from app.core.security import check_link_token
+from app.modules.assistant import service, voice
 from app.modules.assistant.schemas import (
     AssistantStatus,
     ChatMessageOut,
     ChatSessionOut,
     FeedbackIn,
     SendIn,
+    TranscriptOut,
 )
 from app.modules.identity.deps import DbSession, require_role
 from app.modules.identity.models import User
@@ -69,7 +72,7 @@ async def send(
     user_id = user.id
     await session.rollback()
     return StreamingResponse(
-        service.stream_turn(user_id, session_id, body.text),
+        service.stream_turn(user_id, session_id, body.text, body.language, body.voice),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
@@ -92,3 +95,37 @@ async def rate(
 ) -> Response:
     await service.feedback(session, user, message_id, body.helpful, body.note)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/transcribe", response_model=TranscriptOut, name="transcribe_question")
+async def transcribe(
+    user: PatientUser,
+    file: Annotated[UploadFile, File()],
+    duration_ms: Annotated[int, Form(ge=0)],
+    language: Annotated[str | None, Form(max_length=5)] = None,
+) -> TranscriptOut:
+    """A spoken question (up to 30 seconds) in any supported language, as text."""
+    text, lang = await voice.transcribe(file, duration_ms, language)
+    return TranscriptOut(text=text, language=lang)
+
+
+class SpeechLink(BaseModel):
+    url: str
+    cached: bool
+
+
+@router.post("/messages/{message_id}/speech", response_model=SpeechLink, name="read_reply_aloud")
+async def speech(message_id: uuid.UUID, user: PatientUser, session: DbSession) -> SpeechLink:
+    m = await service._own_message(session, user, message_id)
+    url, cached = await voice.speech_link(session, user, m)
+    return SpeechLink(url=url, cached=cached)
+
+
+@router.get("/speech/{message_id}", name="play_reply_audio", include_in_schema=True)
+async def play(message_id: uuid.UUID, token: Annotated[str, Query()]) -> StreamingResponse:
+    check_link_token(token, "speech", message_id)
+    return StreamingResponse(
+        voice.stream(message_id),
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "private, max-age=600"},
+    )

@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { z } from 'zod';
 
@@ -11,15 +13,12 @@ import { useAuth } from '@/features/auth/use-auth';
 import { formatDateInput, isoToDisplay, parseDob } from '@/features/onboarding/date';
 import { usePatientOnboarding, usePatientStep } from '@/features/onboarding/patient-steps';
 import { api } from '@/lib/api/client';
+import { useLanguage } from '@/lib/i18n/language';
 import { colors } from '@/theme/tokens';
 
-const SEX = [
-  { value: 'female', label: 'Female' },
-  { value: 'male', label: 'Male' },
-  { value: 'other', label: 'Other' },
-  { value: 'undisclosed', label: 'Prefer not to say' },
-] as const;
+const SEX = ['female', 'male', 'other', 'undisclosed'] as const;
 
+/** Each language in its own script, so they read the same whatever the app's language. */
 const LANGUAGES = [
   { value: 'en', label: 'English' },
   { value: 'hi', label: 'हिन्दी' },
@@ -33,19 +32,30 @@ const LANGUAGES = [
   { value: 'pa', label: 'ਪੰਜਾਬੀ' },
 ];
 
-const schema = z.object({
-  first_name: z.string().trim().min(1, 'Enter your first name.').max(60),
-  last_name: z.string().trim().min(1, 'Enter your last name.').max(60),
-  dob: z.string().refine((v) => parseDob(v) !== null, 'Enter a real date as DD/MM/YYYY.'),
-  sex: z.enum(['female', 'male', 'other', 'undisclosed'], { message: 'Choose one.' }),
-  preferred_language: z.string().min(2),
-});
-type Form = z.infer<typeof schema>;
+type Form = {
+  first_name: string;
+  last_name: string;
+  dob: string;
+  sex: (typeof SEX)[number];
+  preferred_language: string;
+};
 
 export default function About() {
   const { data } = usePatientOnboarding();
   const { signOut } = useAuth();
+  const { t } = useTranslation(['onboarding', 'common']);
   const { run, busy, error, progress } = usePatientStep('about');
+  const schema = useMemo(
+    () =>
+      z.object({
+        first_name: z.string().trim().min(1, t('about.firstNameMissing')).max(60),
+        last_name: z.string().trim().min(1, t('about.lastNameMissing')).max(60),
+        dob: z.string().refine((v) => parseDob(v) !== null, t('about.dobInvalid')),
+        sex: z.enum(SEX, { message: t('about.chooseOne') }),
+        preferred_language: z.string().min(2),
+      }),
+    [t],
+  );
   const { control, handleSubmit } = useForm<Form>({
     resolver: zodResolver(schema),
     values: {
@@ -58,8 +68,8 @@ export default function About() {
   });
 
   const submit = handleSubmit((f) =>
-    run(() =>
-      api.PUT('/patient/onboarding/about', {
+    run(async () => {
+      const result = await api.PUT('/patient/onboarding/about', {
         body: {
           first_name: f.first_name,
           last_name: f.last_name,
@@ -67,17 +77,22 @@ export default function About() {
           sex: f.sex,
           preferred_language: f.preferred_language,
         },
-      }),
-    ),
+      });
+      // Someone who never picked an app language and wants their assistant in Hindi
+      // most likely wants the whole app in Hindi too.
+      const language = useLanguage.getState();
+      if (result.data && f.preferred_language === 'hi' && language.choice === null) language.choose('hi');
+      return result;
+    }),
   );
 
   return (
     <FormScreen
-      title="Let's get to know you"
-      subtitle="Your care team and assistant use this to look after you properly."
+      title={t('about.title')}
+      subtitle={t('about.subtitle')}
       step={progress}
-      primary={{ title: 'Continue', onPress: submit, loading: busy }}
-      secondary={{ title: 'Sign out', onPress: signOut }}
+      primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
+      secondary={{ title: t('signOut'), onPress: signOut }}
       error={error}
       showBack={false}
     >
@@ -87,7 +102,7 @@ export default function About() {
             control={control}
             name="first_name"
             render={({ field, fieldState }) => (
-              <TextField label="First name" autoComplete="given-name" textContentType="givenName" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
+              <TextField label={t('about.firstName')} autoComplete="given-name" textContentType="givenName" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
             )}
           />
         </View>
@@ -96,7 +111,7 @@ export default function About() {
             control={control}
             name="last_name"
             render={({ field, fieldState }) => (
-              <TextField label="Last name" autoComplete="family-name" textContentType="familyName" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
+              <TextField label={t('about.lastName')} autoComplete="family-name" textContentType="familyName" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
             )}
           />
         </View>
@@ -107,12 +122,12 @@ export default function About() {
         name="dob"
         render={({ field, fieldState }) => (
           <TextField
-            label="Date of birth"
-            placeholder="DD/MM/YYYY"
+            label={t('about.dob')}
+            placeholder={t('about.dobPlaceholder')}
             keyboardType="number-pad"
             autoComplete="birthdate-full"
             value={field.value}
-            onChangeText={(t) => field.onChange(formatDateInput(t))}
+            onChangeText={(text) => field.onChange(formatDateInput(text))}
             onBlur={field.onBlur}
             error={fieldState.error?.message}
           />
@@ -124,7 +139,7 @@ export default function About() {
         name="sex"
         render={({ field, fieldState }) => (
           <View style={{ gap: 6 }}>
-            <ChoiceChips label="Sex" choices={[...SEX]} value={field.value} onChange={field.onChange} />
+            <ChoiceChips label={t('about.sex')} choices={SEX.map((value) => ({ value, label: t(`sex.${value}`) }))} value={field.value} onChange={field.onChange} />
             {fieldState.error ? <Text variant="caption" color={colors.urgent}>{fieldState.error.message}</Text> : null}
           </View>
         )}
@@ -134,7 +149,7 @@ export default function About() {
         control={control}
         name="preferred_language"
         render={({ field }) => (
-          <ChoiceChips label="Language for your care assistant" choices={LANGUAGES} value={field.value} onChange={field.onChange} />
+          <ChoiceChips label={t('about.language')} choices={LANGUAGES} value={field.value} onChange={field.onChange} />
         )}
       />
     </FormScreen>

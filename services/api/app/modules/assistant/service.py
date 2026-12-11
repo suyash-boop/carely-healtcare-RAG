@@ -19,6 +19,7 @@ from app.core.config import get_settings
 from app.core.db import get_session_factory
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.assistant import graph
+from app.modules.assistant import language as lang_text
 from app.modules.assistant.context import consented
 from app.modules.assistant.llm import AssistantUnavailable, Turn, get_brain
 from app.modules.assistant.models import (
@@ -74,8 +75,14 @@ async def status(db: AsyncSession, user: User) -> AssistantStatus:
         reason = "The care assistant isn't set up yet."
     elif await spent_today(db) >= get_settings().claude_daily_budget_usd:
         reason = "The care assistant has reached today's limit. It will be back tomorrow."
+    from app.modules.voice import sarvam
+
+    voice = sarvam.configured() and await sarvam.used_inr() < get_settings().sarvam_credit_limit_inr
     return AssistantStatus(
-        available=reason is None, reason=reason, consented=bool(patient and consented(patient))
+        available=reason is None,
+        reason=reason,
+        consented=bool(patient and consented(patient)),
+        voice=voice,
     )
 
 
@@ -188,7 +195,13 @@ def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
 
 
-async def stream_turn(user_id: uuid.UUID, session_id: uuid.UUID, text: str) -> AsyncIterator[str]:
+async def stream_turn(
+    user_id: uuid.UUID,
+    session_id: uuid.UUID,
+    text: str,
+    language: str | None = None,
+    voice: bool = False,
+) -> AsyncIterator[str]:
     async with session_maker() as db:
         user = await db.get(User, user_id)
         if user is None:
@@ -199,7 +212,20 @@ async def stream_turn(user_id: uuid.UUID, session_id: uuid.UUID, text: str) -> A
         history = await _history(db, chat.id)
         text = text.strip()
 
-        user_msg = ChatMessage(session_id=chat.id, role="user", kind=MessageKind.TEXT, content=text)
+        # The answer language: what speech recognition heard, else what the script shows;
+        # otherwise the router decides from the words.
+        known = (
+            lang_text.normalise(language)
+            if language
+            else lang_text.script_language(text, patient.preferred_language if patient else None)
+        )
+        user_msg = ChatMessage(
+            session_id=chat.id,
+            role="user",
+            kind=MessageKind.TEXT,
+            content=text,
+            meta={"voice": voice, **({"language": known} if known else {})},
+        )
         db.add(user_msg)
         if not chat.title:
             chat.title = text[:80]
@@ -231,6 +257,8 @@ async def stream_turn(user_id: uuid.UUID, session_id: uuid.UUID, text: str) -> A
                 message=text,
                 history=history,
                 emit=emit,
+                language=known or "en",
+                language_known=known is not None,
             )
 
             async def work() -> None:
@@ -271,7 +299,7 @@ async def stream_turn(user_id: uuid.UUID, session_id: uuid.UUID, text: str) -> A
             role="assistant",
             kind=ctx.kind,
             content=ctx.content,
-            meta=ctx.meta,
+            meta={**ctx.meta, "language": ctx.language, "voice_question": voice},
             model=next((u.model for u in ctx.usages if u.step == "answer"), None),
             latency_ms=latency,
         )

@@ -1,5 +1,6 @@
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { FormScreen } from '@/components/layout/form-screen';
@@ -20,6 +21,7 @@ export default function CodeSignIn() {
 }
 
 function CodeForm({ email }: { email: string }) {
+  const { t } = useTranslation(['auth', 'common']);
   const pending = usePendingSignIn.getState();
   const { startSession } = useAuth();
 
@@ -51,11 +53,7 @@ function CodeForm({ email }: { email: string }) {
     const reason = errorCode(apiError);
     if (reason === 'code_expired' || reason === 'code_attempts_exceeded') setWait(0);
     const left = (apiError as { error?: { details?: { attempts_left?: number } } })?.error?.details?.attempts_left;
-    setError(
-      left !== undefined
-        ? `${errorMessage(apiError)} ${left} ${left === 1 ? 'try' : 'tries'} left.`
-        : errorMessage(apiError),
-    );
+    setError(left !== undefined ? `${errorMessage(apiError)} ${t('code.triesLeft', { count: left })}` : errorMessage(apiError));
   };
 
   const resend = async () => {
@@ -72,20 +70,20 @@ function CodeForm({ email }: { email: string }) {
 
   return (
     <FormScreen
-      title="Check your email"
-      subtitle={`We sent a 6-digit code to ${email}.`}
-      primary={{ title: 'Continue', onPress: () => verify(code), loading: busy, disabled: code.length !== 6 }}
+      title={t('code.title')}
+      subtitle={t('code.subtitle', { email })}
+      primary={{ title: t('common:continue'), onPress: () => verify(code), loading: busy, disabled: code.length !== 6 }}
       error={error}
     >
       <OtpInput value={code} onChange={setCode} onComplete={verify} autoFocus error={!!error} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-        <Text variant="body" color={colors.muted}>Didn&apos;t get it?</Text>
+        <Text variant="body" color={colors.muted}>{t('code.notReceived')}</Text>
         {wait > 0 ? (
-          <Text variant="bodyMedium" color={colors.subtle}>Send again in {wait}s</Text>
+          <Text variant="bodyMedium" color={colors.subtle}>{t('code.sendAgainIn', { seconds: wait })}</Text>
         ) : (
           <PressableScale onPress={resend} accessibilityRole="button" style={{ paddingVertical: 8 }}>
-            <Text variant="bodyMedium" color={colors['blue-deep']}>Send a new code</Text>
+            <Text variant="bodyMedium" color={colors['blue-deep']}>{t('code.sendNew')}</Text>
           </PressableScale>
         )}
       </View>
@@ -94,7 +92,7 @@ function CodeForm({ email }: { email: string }) {
         <Chip
           tone="ai"
           size="md"
-          label={`Development code: ${devCode}. Tap to fill.`}
+          label={t('code.devCode', { code: devCode })}
           onPress={() => {
             setCode(devCode);
             verify(devCode);

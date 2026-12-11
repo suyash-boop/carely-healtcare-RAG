@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { z } from 'zod';
 
@@ -12,21 +14,15 @@ import { api } from '@/lib/api/client';
 import { colors } from '@/theme/tokens';
 
 const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
-const BLOOD = [...GROUPS.map((g) => ({ value: g, label: g })), { value: 'unknown', label: 'Not sure' }];
 
-const number = (min: number, max: number, what: string) =>
+const number = (min: number, max: number, missing: string, outOfRange: string) =>
   z
     .string()
     .trim()
-    .refine((v) => v !== '' && !Number.isNaN(Number(v)), `Enter your ${what}.`)
-    .refine((v) => Number(v) >= min && Number(v) <= max, `Enter a ${what} between ${min} and ${max}.`);
+    .refine((v) => v !== '' && !Number.isNaN(Number(v)), missing)
+    .refine((v) => Number(v) >= min && Number(v) <= max, outOfRange);
 
-const schema = z.object({
-  height_cm: number(30, 250, 'height'),
-  weight_kg: number(2, 300, 'weight'),
-  blood_group: z.string(),
-});
-type Form = z.infer<typeof schema>;
+type Form = { height_cm: string; weight_kg: string; blood_group: string };
 
 function Unit({ children }: { children: string }) {
   return <Text variant="bodyMedium" color={colors.subtle}>{children}</Text>;
@@ -34,7 +30,18 @@ function Unit({ children }: { children: string }) {
 
 export default function Body() {
   const { data } = usePatientOnboarding();
+  const { t } = useTranslation(['onboarding', 'common']);
   const { run, busy, error, progress } = usePatientStep('body');
+  const schema = useMemo(
+    () =>
+      z.object({
+        height_cm: number(30, 250, t('body.enterHeight'), t('body.heightRange', { min: 30, max: 250 })),
+        weight_kg: number(2, 300, t('body.enterWeight'), t('body.weightRange', { min: 2, max: 300 })),
+        blood_group: z.string(),
+      }),
+    [t],
+  );
+  const blood = [...GROUPS.map((g) => ({ value: g as string, label: g as string })), { value: 'unknown', label: t('body.notSure') }];
   const { control, handleSubmit } = useForm<Form>({
     resolver: zodResolver(schema),
     values: {
@@ -58,10 +65,10 @@ export default function Body() {
 
   return (
     <FormScreen
-      title="A few measurements"
-      subtitle="Doses and health advice often depend on your height and weight."
+      title={t('body.title')}
+      subtitle={t('body.subtitle')}
       step={progress}
-      primary={{ title: 'Continue', onPress: submit, loading: busy }}
+      primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
       error={error}
     >
       <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -70,7 +77,7 @@ export default function Body() {
             control={control}
             name="height_cm"
             render={({ field, fieldState }) => (
-              <TextField label="Height" placeholder="170" keyboardType="decimal-pad" trailing={<Unit>cm</Unit>} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
+              <TextField label={t('body.height')} placeholder="170" keyboardType="decimal-pad" trailing={<Unit>{t('body.cm')}</Unit>} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
             )}
           />
         </View>
@@ -79,7 +86,7 @@ export default function Body() {
             control={control}
             name="weight_kg"
             render={({ field, fieldState }) => (
-              <TextField label="Weight" placeholder="70" keyboardType="decimal-pad" trailing={<Unit>kg</Unit>} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
+              <TextField label={t('body.weight')} placeholder="70" keyboardType="decimal-pad" trailing={<Unit>{t('body.kg')}</Unit>} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
             )}
           />
         </View>
@@ -89,7 +96,7 @@ export default function Body() {
         control={control}
         name="blood_group"
         render={({ field }) => (
-          <ChoiceChips label="Blood group" choices={BLOOD} value={field.value} onChange={field.onChange} />
+          <ChoiceChips label={t('body.bloodGroup')} choices={blood} value={field.value} onChange={field.onChange} />
         )}
       />
     </FormScreen>

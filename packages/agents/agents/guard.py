@@ -210,6 +210,92 @@ FEVER = _any(
     r"\b10[2-5](?:\.\d)?\s*°?\s*f\b",
 )
 
+# Hindi, in Devanagari and in Roman script (how many people type it). Other Indian
+# languages are checked through an English translation before these rules run.
+HI_HEART = _any(
+    r"सीने\s*(में|मे)\s*(?:\S+\s+){0,2}(दर्द|जकड़न|भारीपन)",
+    r"छाती\s*(में|मे)\s*(?:\S+\s+){0,2}(दर्द|जकड़न|भारीपन)",
+    r"दिल\s*का\s*दौरा",
+    r"\bseen[ae]\s*(mein|me|main)\s*(?:\w+\s+){0,2}dard",
+    r"\bchhati\s*(mein|me)\s*(?:\w+\s+){0,2}dard",
+    r"\bdil\s*ka\s*daura",
+)
+HI_STROKE = _any(
+    r"चेहर[ाे]\s*(टेढ़ा|लटक)",
+    r"मुँह\s*टेढ़ा",
+    r"मुंह\s*टेढ़ा",
+    r"लकवा",
+    r"(बोल|बात)\s*नहीं\s*(पा|कर\s*पा)",
+    r"ज़ुबान\s*लड़खड़ा",
+    r"जुबान\s*लड़खड़ा",
+    r"\blakwa\b",
+    r"\bchehra\s*tedha",
+    r"\bmu+n?h\s*tedha",
+    r"\bzuba+n\s*ladkhada",
+)
+HI_BREATHING = _any(
+    r"सा[ँं]स\s*(नहीं|ना)\s*(आ|ले)",
+    r"सा[ँं]स\s*लेने\s*में\s*(बहुत\s*)?(तकलीफ|दिक्कत|परेशानी)",
+    r"दम\s*घुट",
+    r"\bsa+ns\s*(nahi|nhi|na)\s*(aa|le)",
+    r"\bsa+ns\s*lene\s*(mein|me)\s*(takleef|dikkat|pareshani)",
+    r"\bdam\s*ghut",
+)
+HI_ANAPHYLAXIS = _any(
+    r"(गले|होंठ|होठ|जीभ|चेहरे)\s*(में|पर)?\s*सूजन",
+    r"(गला|होंठ|जीभ)\s*सूज",
+    r"\bgal[ae]\s*(mein|me)\s*soo?jan",
+    r"\bgala\s*sooj",
+)
+HI_SELF_HARM = _any(
+    r"आत्महत्या",
+    r"ख़ुद\s*को\s*मार",
+    r"खुद\s*को\s*मार",
+    r"जान\s*दे\s*(दू|दूं|दूँ|दूंगा|दूंगी|देना)",
+    r"मरना\s*चाहत",
+    r"जीना\s*नहीं\s*चाहत",
+    r"\batmahatya\b",
+    r"\baatmhatya\b",
+    r"\bkhud\s*ko\s*maar",
+    r"\bmarna\s*chaht[aie]",
+    r"\bjeena\s*nahi\s*chaht[aie]",
+    r"\bjaan\s*de\s*(du|dun|dunga|dungi|dena)\b",
+)
+HI_COLLAPSE = _any(
+    r"बेहोश",
+    r"होश\s*नहीं",
+    r"दौरा\s*पड़",
+    r"मिर्गी",
+    r"\bbehosh\b",
+    r"\bhosh\s*nahi",
+    r"\bdaura\s*pad",
+    r"\bmirgi\b",
+)
+HI_POISONING = _any(
+    r"ज़हर|जहर",
+    r"(बहुत\s*सारी|ज़्यादा|ज्यादा)\s*(गोलियां|गोलियाँ|दवाई|दवा)\s*(खा|ले)",
+    r"\bzeh?a?r\s*(kha|pi|piya|khaya)",
+    r"\bbahut\s*(saari|sari)\s*goliy",
+)
+HI_BLEEDING = _any(
+    r"खून\s*(बंद|रुक)\s*नहीं",
+    r"खून\s*की\s*उल्टी",
+    r"(खांसी|खाँसी)\s*(में|के\s*साथ)\s*खून",
+    r"\bkhoon\s*(band|ruk)\s*nahi",
+    r"\bkhoon\s*ki\s*ulti",
+)
+
+HINDI_RULES = (
+    (HI_SELF_HARM, "self_harm"),
+    (HI_STROKE, "stroke"),
+    (HI_HEART, "heart"),
+    (HI_ANAPHYLAXIS, "anaphylaxis"),
+    (HI_BREATHING, "breathing"),
+    (HI_COLLAPSE, "collapse"),
+    (HI_POISONING, "poisoning"),
+    (HI_BLEEDING, "bleeding"),
+)
+
 # Phrases that are clearly about the past, or someone else's general question, still
 # escalate: a person describing "chest pain that's gone now" should hear from a doctor
 # today, and the emergency screen says how to dismiss it.
@@ -240,6 +326,9 @@ def check(message: str) -> RedFlag | None:
     if CHEST_PAIN.search(text) and CHEST.search(text):
         # Chest pain on its own: still treated as an emergency until a person says otherwise.
         return HEART
+    for rule, kind in HINDI_RULES:
+        if rule.search(text):
+            return BY_KIND[kind]
     return None
 
 
@@ -252,3 +341,25 @@ GENERIC = RedFlag(
         "Otherwise, go to the nearest emergency department or call your doctor today.",
     ),
 )
+
+
+def hindi_match(message: str) -> bool:
+    text = " ".join(message.split())
+    return any(rule.search(text) for rule, _ in HINDI_RULES)
+
+
+BY_KIND: dict[str, RedFlag] = {
+    f.kind: f
+    for f in (
+        HEART,
+        STROKE,
+        BREATHING,
+        ALLERGY,
+        SELF_HARM,
+        BLEEDING,
+        COLLAPSE,
+        POISONING,
+        SEPSIS_MENINGITIS,
+        GENERIC,
+    )
+}

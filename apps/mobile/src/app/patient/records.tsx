@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,21 +23,17 @@ import {
   type MedicineOnList,
 } from '@/features/clinical/api';
 import { LabRow, PrescriptionCard } from '@/features/clinical/components';
-import { fileSize } from '@/features/clinical/format';
+import { dosingLine, fileSize } from '@/features/clinical/format';
 import { pickAndUpload } from '@/features/documents/upload';
 import { EmptyNote, ErrorNote } from '@/features/visits/components';
 import { colors, fonts, shadows } from '@/theme/tokens';
 
 type Tab = 'medicines' | 'prescriptions' | 'results' | 'reports';
 
-const TABS: { value: Tab; label: string }[] = [
-  { value: 'medicines', label: 'Medicines' },
-  { value: 'prescriptions', label: 'Prescriptions' },
-  { value: 'results', label: 'Test results' },
-  { value: 'reports', label: 'Reports' },
-];
+const TABS: Tab[] = ['medicines', 'prescriptions', 'results', 'reports'];
 
 export default function PatientRecords() {
+  const { t } = useTranslation(['records', 'common']);
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('medicines');
   const medicines = useMyMedicines();
@@ -67,31 +64,32 @@ export default function PatientRecords() {
       >
         <View style={{ gap: 4 }}>
           <Text variant="title" accessibilityRole="header">
-            Your records
+            {t('title')}
           </Text>
           <Text variant="body" color={colors.muted}>
-            What your doctors prescribed and tested, and the reports you’ve added.
+            {t('subtitle')}
           </Text>
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
-          {TABS.map((t) => {
-            const on = t.value === tab;
-            const n = counts[t.value];
+          {TABS.map((value) => {
+            const on = value === tab;
+            const n = counts[value];
+            const label = t(`tabs.${value}`);
             return (
               <PressableScale
-                key={t.value}
-                onPress={() => setTab(t.value)}
+                key={value}
+                onPress={() => setTab(value)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${t.label}${n != null ? `, ${n}` : ''}`}
+                accessibilityLabel={`${label}${n != null ? `, ${n}` : ''}`}
                 style={[
                   { height: 40, paddingHorizontal: 15, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: on ? colors.ink : 'rgba(255,255,255,0.85)' },
                   on ? shadows.raised : null,
                 ]}
               >
                 <Text variant="label" color={on ? '#FFFFFF' : colors.ink} style={{ fontFamily: fonts.semibold }}>
-                  {t.label}
+                  {label}
                 </Text>
                 {n ? (
                   <Text variant="caption" color={on ? 'rgba(255,255,255,0.7)' : colors.subtle} style={{ fontFamily: fonts.semibold }}>
@@ -107,9 +105,9 @@ export default function PatientRecords() {
           <ActivityIndicator color={colors.violet} style={{ marginTop: 30 }} />
         ) : active.isError ? (
           <EmptyNote
-            title="Couldn't load this"
+            title={t('loadFailed')}
             body={active.error.message}
-            action={<Button title="Try again" variant="secondary" size="md" onPress={() => active.refetch()} />}
+            action={<Button title={t('common:tryAgain')} variant="secondary" size="md" onPress={() => active.refetch()} />}
           />
         ) : tab === 'medicines' ? (
           <MedicinesList items={medicines.data ?? []} />
@@ -117,7 +115,7 @@ export default function PatientRecords() {
           (prescriptions.data ?? []).length ? (
             prescriptions.data!.map((rx) => <PrescriptionCard key={rx.id} rx={rx} />)
           ) : (
-            <EmptyNote title="No prescriptions yet" body="When a doctor prescribes something at your visit, it appears here." />
+            <EmptyNote title={t('noPrescriptions')} body={t('noPrescriptionsBody')} />
           )
         ) : tab === 'results' ? (
           <Results />
@@ -130,8 +128,9 @@ export default function PatientRecords() {
 }
 
 function MedicinesList({ items }: { items: MedicineOnList[] }) {
+  const { t } = useTranslation('records');
   if (!items.length) {
-    return <EmptyNote title="No medicines" body="Medicines you take and ones your doctor prescribes show up here." />;
+    return <EmptyNote title={t('noMedicines')} body={t('noMedicinesBody')} />;
   }
   return (
     <View style={{ gap: 12 }}>
@@ -143,13 +142,13 @@ function MedicinesList({ items }: { items: MedicineOnList[] }) {
               {m.name}
             </Text>
             <Text variant="label" color={colors['ink-soft']}>
-              {[m.dose, m.frequency?.toLowerCase(), m.instructions?.toLowerCase()].filter(Boolean).join(', ') || 'No dose recorded'}
+              {dosingLine(m) || t('noDose')}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
               {m.source === 'prescribed' ? (
-                <Chip label={m.prescribed_by ? `From ${m.prescribed_by}` : 'Prescribed'} tone="week" />
+                <Chip label={m.prescribed_by ? t('fromDoctor', { name: m.prescribed_by }) : t('prescribed')} tone="week" />
               ) : (
-                <Chip label="Added by you" tone="neutral" />
+                <Chip label={t('addedByYou')} tone="neutral" />
               )}
               {m.ends_label ? <Chip label={m.ends_label} tone="today" /> : null}
             </View>
@@ -161,20 +160,21 @@ function MedicinesList({ items }: { items: MedicineOnList[] }) {
 }
 
 function Results() {
+  const { t } = useTranslation('records');
   const labs = useMyLabs();
   const all = labs.data ?? [];
   const waiting = all.filter((o) => !o.result);
   const done = all.filter((o) => o.result);
   if (!all.length) {
-    return <EmptyNote title="No tests yet" body="Tests your doctor orders show up here, with results once the lab adds them." />;
+    return <EmptyNote title={t('noTests')} body={t('noTestsBody')} />;
   }
   return (
     <View style={{ gap: 14 }}>
       {waiting.length ? (
         <View style={[{ backgroundColor: '#FFFFFF', borderRadius: 26, padding: 16, gap: 14 }, shadows.soft]}>
-          <Text variant="subheading">Waiting for results</Text>
+          <Text variant="subheading">{t('waitingForResults')}</Text>
           {waiting.map((o) => (
-            <LabRow key={o.id} order={o} action={<Chip label={o.priority === 'urgent' ? 'Urgent' : 'To do'} tone={o.priority === 'urgent' ? 'urgent' : 'neutral'} />} />
+            <LabRow key={o.id} order={o} action={<Chip label={o.priority === 'urgent' ? t('urgent') : t('toDo')} tone={o.priority === 'urgent' ? 'urgent' : 'neutral'} />} />
           ))}
         </View>
       ) : null}
@@ -182,7 +182,7 @@ function Results() {
         <View key={o.id} style={[{ backgroundColor: '#FFFFFF', borderRadius: 26, padding: 16, gap: 8 }, shadows.soft]}>
           <LabRow order={o} />
           <Text variant="caption" color={colors.subtle}>
-            Ordered by {o.doctor_name}. Ask them what this means for you.
+            {t('orderedBy', { name: o.doctor_name })}
           </Text>
         </View>
       ))}
@@ -191,6 +191,7 @@ function Results() {
 }
 
 function Reports() {
+  const { t } = useTranslation('records');
   const reports = useMyReports();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -203,7 +204,7 @@ function Reports() {
       const doc = await pickAndUpload('report');
       if (doc) await queryClient.invalidateQueries({ queryKey: recordKeys.reports });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The file couldn’t be uploaded.');
+      setError(e instanceof Error ? e.message : t('uploadFailed'));
     } finally {
       setBusy(false);
     }
@@ -213,7 +214,7 @@ function Reports() {
     try {
       await Linking.openURL(await documentUrl(id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The report couldn’t be opened.');
+      setError(e instanceof Error ? e.message : t('openFailed'));
     }
   };
 
@@ -223,8 +224,8 @@ function Reports() {
         onPress={upload}
         disabled={busy}
         accessibilityRole="button"
-        accessibilityLabel="Upload a report"
-        accessibilityHint="A PDF or photo, up to 10 MB. Your doctors can see it."
+        accessibilityLabel={t('uploadReport')}
+        accessibilityHint={t('uploadHint')}
         style={{
           borderRadius: 26,
           borderWidth: 1.5,
@@ -241,8 +242,8 @@ function Reports() {
           {busy ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="upload" size={22} color="#FFFFFF" />}
         </View>
         <View style={{ flex: 1 }}>
-          <Text variant="subheading">{busy ? 'Uploading…' : 'Upload a report'}</Text>
-          <Text variant="caption">A PDF or photo, up to 10 MB. Doctors you’ve booked with can see it.</Text>
+          <Text variant="subheading">{busy ? t('uploading') : t('uploadReport')}</Text>
+          <Text variant="caption">{t('uploadNote')}</Text>
         </View>
       </PressableScale>
       <ErrorNote message={error} />
@@ -251,7 +252,7 @@ function Reports() {
           key={d.id}
           onPress={() => open(d.id)}
           accessibilityRole="link"
-          accessibilityLabel={`Open ${d.filename}, added ${d.date_label}`}
+          accessibilityLabel={t('openReport', { name: d.filename, date: d.date_label })}
           style={[{ backgroundColor: '#FFFFFF', borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, shadows.soft]}
         >
           <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: colors['blue-soft'], alignItems: 'center', justifyContent: 'center' }}>
@@ -262,7 +263,7 @@ function Reports() {
               {d.filename}
             </Text>
             <Text variant="caption">
-              Added {d.date_label}, {fileSize(d.size_bytes)}
+              {t('addedOn', { date: d.date_label, size: fileSize(d.size_bytes) })}
             </Text>
           </View>
           <Icon name="arrowUpRight" size={16} color={colors.subtle} />
@@ -270,7 +271,7 @@ function Reports() {
       ))}
       {reports.data && !reports.data.length ? (
         <Text variant="caption" align="center" color={colors.subtle}>
-          Nothing uploaded yet.
+          {t('nothingUploaded')}
         </Text>
       ) : null}
     </View>

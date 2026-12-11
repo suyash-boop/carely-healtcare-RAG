@@ -108,9 +108,17 @@ async def propose(session: AsyncSession, req: BookingRequest) -> tuple[Proposal 
     return best, None
 
 
-def proposal_text(p: Proposal) -> str:
-    kind = "a video call" if p.consultation_type == "video" else "an in-person visit"
-    return (
-        f"{p.doctor_name} ({p.specialty_name}) is free on {friendly_when(p.starts_at)}, "
-        f"for {kind}. Shall I book it?"
+async def proposal_text(p: Proposal, language: str = "en") -> str:
+    from app.modules.assistant import language as lang_text
+
+    kind = await lang_text.text(
+        "video" if p.consultation_type == "video" else "in_person", language
+    )
+    return await lang_text.text(
+        "booking",
+        language,
+        doctor=p.doctor_name,
+        specialty=p.specialty_name,
+        when=friendly_when(p.starts_at),
+        kind=kind,
     )

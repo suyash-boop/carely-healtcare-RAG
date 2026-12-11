@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +13,7 @@ import { usePatientOnboarding } from '@/features/onboarding/patient-steps';
 import { colors } from '@/theme/tokens';
 
 export default function PatientDone() {
+  const { t } = useTranslation('onboarding');
   const insets = useSafeAreaInsets();
   const { data } = usePatientOnboarding();
   const allergyCount = data?.allergies.length ?? 0;
@@ -23,19 +25,19 @@ export default function PatientDone() {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 16 }}>
         <CareMascot size={190} />
         <Text variant="display" align="center" accessibilityRole="header">
-          You&apos;re all set{data?.first_name ? `, ${data.first_name}` : ''}
+          {data?.first_name ? t('done.titleNamed', { name: data.first_name }) : t('done.title')}
         </Text>
         <Text variant="body" align="center" color={colors.muted} style={{ maxWidth: 320 }}>
-          Your care assistant now knows your health basics, so its answers are about you, not people in general.
+          {t('done.body')}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 }}>
-          <Chip tone="verified" check label={data?.no_known_allergies ? 'No known allergies' : `${allergyCount} ${allergyCount === 1 ? 'allergy' : 'allergies'} saved`} />
-          <Chip tone="verified" check label={data?.no_current_medicines ? 'No regular medicines' : `${medicineCount} ${medicineCount === 1 ? 'medicine' : 'medicines'} saved`} />
-          {data?.consent?.ai_records ? <Chip tone="ai" icon={<Icon name="sparkle" size={12} color={colors['violet-deep']} />} label="Personalised answers on" /> : null}
+          <Chip tone="verified" check label={data?.no_known_allergies ? t('done.noAllergies') : t('done.allergiesSaved', { count: allergyCount })} />
+          <Chip tone="verified" check label={data?.no_current_medicines ? t('done.noMedicines') : t('done.medicinesSaved', { count: medicineCount })} />
+          {data?.consent?.ai_records ? <Chip tone="ai" icon={<Icon name="sparkle" size={12} color={colors['violet-deep']} />} label={t('done.aiOn')} /> : null}
         </View>
       </View>
       <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
-        <Button title="Go to my home" onPress={() => router.replace('/patient/home')} fullWidth />
+        <Button title={t('done.goHome')} onPress={() => router.replace('/patient/home')} fullWidth />
       </View>
     </View>
   );

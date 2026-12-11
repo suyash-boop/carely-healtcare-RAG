@@ -108,3 +108,29 @@ def check_document_token(token: str, document_id: uuid.UUID) -> uuid.UUID:
     if payload.get("type") != "document" or payload.get("doc") != str(document_id):
         raise UnauthorizedError("This link isn't valid.")
     return uuid.UUID(payload["sub"])
+
+
+LINK_MINUTES = 10
+
+
+def create_link_token(kind: str, object_id: uuid.UUID, user_id: uuid.UUID) -> str:
+    """A short-lived token for one object, for players and viewers that can't send headers."""
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(user_id),
+        "obj": str(object_id),
+        "type": f"link:{kind}",
+        "iat": now,
+        "exp": now + timedelta(minutes=LINK_MINUTES),
+    }
+    return jwt.encode(payload, get_settings().jwt_secret, algorithm=ALGORITHM)
+
+
+def check_link_token(token: str, kind: str, object_id: uuid.UUID) -> uuid.UUID:
+    try:
+        payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[ALGORITHM])
+    except jwt.PyJWTError as exc:
+        raise UnauthorizedError("This link has expired.") from exc
+    if payload.get("type") != f"link:{kind}" or payload.get("obj") != str(object_id):
+        raise UnauthorizedError("This link isn't valid.")
+    return uuid.UUID(payload["sub"])

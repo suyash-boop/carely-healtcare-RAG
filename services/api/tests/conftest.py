@@ -33,11 +33,12 @@ TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{TEST_DB}"
 
 @pytest.fixture(autouse=True)
 def offline_embeddings(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Tests never call Voyage AI: the local stand-in embedder is used and reranking is off,
-    even when a developer's .env has a key."""
+    """Tests never call Voyage AI or Sarvam: the local stand-in embedder is used, reranking
+    is off and voice is unavailable unless a test fakes it, even when .env has keys."""
     from app.core.config import get_settings
 
     monkeypatch.setattr(get_settings(), "voyage_api_key", "")
+    monkeypatch.setattr(get_settings(), "sarvam_api_key", "")
 
 
 @pytest.fixture

@@ -4084,6 +4084,151 @@
         }
       }
     },
+    "/assistant/transcribe": {
+      "post": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "Transcribe Question",
+        "description": "A spoken question (up to 30 seconds) in any supported language, as text.",
+        "operationId": "transcribe_question",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_transcribe_question"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/assistant/messages/{message_id}/speech": {
+      "post": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "Read Reply Aloud",
+        "operationId": "read_reply_aloud",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeechLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/speech/{message_id}": {
+      "get": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "Play Reply Audio",
+        "operationId": "play_reply_audio",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/assistant/safety": {
       "get": {
         "tags": [
@@ -4447,6 +4592,11 @@
           "consented": {
             "type": "boolean",
             "title": "Consented"
+          },
+          "voice": {
+            "type": "boolean",
+            "title": "Voice",
+            "default": false
           }
         },
         "type": "object",
@@ -4530,6 +4680,39 @@
           "weight_kg"
         ],
         "title": "BodyIn"
+      },
+      "Body_transcribe_question": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Duration Ms"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "duration_ms"
+        ],
+        "title": "Body_transcribe_question"
       },
       "Body_upload_document": {
         "properties": {
@@ -8997,6 +9180,23 @@
             "maxLength": 2000,
             "minLength": 1,
             "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "voice": {
+            "type": "boolean",
+            "title": "Voice",
+            "default": false
           }
         },
         "type": "object",
@@ -9206,6 +9406,24 @@
         ],
         "title": "SpecialtyIn"
       },
+      "SpeechLink": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "cached"
+        ],
+        "title": "SpeechLink"
+      },
       "Spending": {
         "properties": {
           "today_usd": {
@@ -9238,6 +9456,31 @@
           "configured"
         ],
         "title": "Spending"
+      },
+      "TranscriptOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "language"
+        ],
+        "title": "TranscriptOut"
       },
       "UserOut": {
         "properties": {
