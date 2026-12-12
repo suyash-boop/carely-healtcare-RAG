@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Healthcare Assistant API",
+    "title": "Carely API",
     "version": "0.1.0"
   },
   "paths": {
@@ -4934,6 +4934,7 @@
           "care assistant"
         ],
         "summary": "Confirm Chat Booking",
+        "description": "Books the proposed time; for a message with several choices, pass which one.",
         "operationId": "confirm_chat_booking",
         "security": [
           {
@@ -4949,6 +4950,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Message Id"
+            }
+          },
+          {
+            "name": "option",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 9,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Option"
             }
           }
         ],
@@ -5138,6 +5157,103 @@
               "type": "string",
               "format": "uuid",
               "title": "Message Id"
+            }
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/attachments": {
+      "post": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "Attach Photo",
+        "description": "Uploads a photo to send with the next message (JPEG, PNG or WebP, up to about 3.5 MB).",
+        "operationId": "attach_photo",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_attach_photo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/assistant/attachments/{attachment_id}": {
+      "get": {
+        "tags": [
+          "care assistant"
+        ],
+        "summary": "View Photo",
+        "operationId": "view_photo",
+        "parameters": [
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Attachment Id"
             }
           },
           {
@@ -5550,6 +5666,30 @@
         ],
         "title": "AssistantStatus"
       },
+      "AttachmentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "content_type"
+        ],
+        "title": "AttachmentOut"
+      },
       "AvailabilityIn": {
         "properties": {
           "weekly_hours": {
@@ -5623,6 +5763,21 @@
           "weight_kg"
         ],
         "title": "BodyIn"
+      },
+      "Body_attach_photo": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_attach_photo"
       },
       "Body_transcribe_question": {
         "properties": {
@@ -5855,6 +6010,14 @@
               }
             ],
             "title": "Helpful"
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentOut"
+            },
+            "type": "array",
+            "title": "Attachments",
+            "default": []
           }
         },
         "type": "object",
@@ -10804,6 +10967,17 @@
           "cited": {
             "type": "boolean",
             "title": "Cited"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           }
         },
         "type": "object",
@@ -11728,8 +11902,17 @@
           "text": {
             "type": "string",
             "maxLength": 2000,
-            "minLength": 1,
-            "title": "Text"
+            "title": "Text",
+            "default": ""
+          },
+          "attachment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Attachment Ids"
           },
           "language": {
             "anyOf": [
@@ -11750,9 +11933,6 @@
           }
         },
         "type": "object",
-        "required": [
-          "text"
-        ],
         "title": "SendIn"
       },
       "app__modules__messaging__schemas__SendIn": {

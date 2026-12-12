@@ -50,6 +50,7 @@ export async function sendMessage(
   onEvent: (e: StreamEvent) => void,
   signal?: AbortSignal,
   spoken?: { language: string | null },
+  attachmentIds: string[] = [],
 ): Promise<void> {
   const url = `${apiBaseUrl}/assistant/sessions/${sessionId}/messages`;
   const post = () =>
@@ -60,7 +61,11 @@ export async function sendMessage(
         Accept: 'text/event-stream',
         Authorization: `Bearer ${useSession.getState().accessToken ?? ''}`,
       },
-      body: JSON.stringify(spoken ? { text, voice: true, language: spoken.language } : { text }),
+      body: JSON.stringify({
+        text,
+        ...(spoken ? { voice: true, language: spoken.language } : {}),
+        ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}),
+      }),
       signal,
     });
 
@@ -94,7 +99,7 @@ export async function sendMessage(
 /** Splits answer text into plain runs and citation labels ("[S1]" -> "S1"). */
 export function splitCitations(text: string): ({ text: string } | { label: string })[] {
   const parts: ({ text: string } | { label: string })[] = [];
-  const re = /\[(S|R)(\d+)\]/g;
+  const re = /\[(S|R|P)(\d+)\]/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {

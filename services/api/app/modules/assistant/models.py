@@ -130,3 +130,21 @@ class LlmUsage(UUIDPrimaryKey, Timestamps, Base):
     output_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     cache_read_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     cost_usd: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+
+
+class ChatAttachment(UUIDPrimaryKey, Timestamps, Base):
+    """A photo a patient attached to a message (a medicine strip, a report, a rash).
+    Stored privately; shown through short-lived links."""
+
+    __tablename__ = "chat_attachments"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # Set when the message is sent; unsent uploads have none.
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("chat_messages.id", ondelete="CASCADE"), index=True
+    )
+    content_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(200), nullable=False)

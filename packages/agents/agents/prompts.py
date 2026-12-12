@@ -7,8 +7,9 @@ Decide:
 - intent: "medical" for a health question (symptoms, conditions, medicines, tests, \
 self-care), "records" for a question about the patient's own records (their medicines, \
 allergies, results, prescriptions, visits), "booking" for wanting to book, see or \
-schedule a doctor, "greeting" for hello or thanks, "other" for anything outside health \
-and the hospital.
+schedule a doctor, "greeting" for hello, "thanks" for thanks or an acknowledgement \
+such as "ok", "done", "booked it", "got it", "other" for anything outside health and \
+the hospital.
 - urgency: "emergency" if the message describes something happening now that could be \
 life-threatening (chest pain, stroke signs, severe breathing trouble, collapse, heavy \
 bleeding, overdose, thoughts of self-harm); "urgent" if it should be seen today; \
@@ -26,9 +27,17 @@ allergies, conditions or results.
 - collections to search: "hospital" (visiting, departments, billing, test \
 preparation, appointments), "drugs" (medicine leaflets), "guidelines" (care for \
 conditions, when to seek help). Pick every one that might help.
-- booking details, only for booking: the specialty id from the list given, a date \
+- booking details, only for booking: the specialty id from the list given (only the \
+doctors listed can be booked; use null unless the patient asked for a kind of doctor \
+or a listed specialty clearly fits their problem), a date \
 (YYYY-MM-DD) if the patient named one (use the date given for today to resolve \
-"tomorrow" or "Monday"), part of day, visit type, and the reason in their words."""
+"tomorrow" or "Monday"), part of day, visit type, and the reason in their words. \
+Set options to true when the patient wants to see choices rather than one time: \
+"show all doctors", "other doctors", "anyone else?", "a different doctor", "other \
+times", "what times are free?". Set doctor_name when they name a doctor (as written, \
+without "Dr"). For other or all doctors, leave specialty empty unless this message \
+names one ("other diabetes doctors"), so every doctor is shown. For other times, keep \
+the doctor (doctor_name) and specialty from earlier in the conversation."""
 
 ANSWER = """You are the care assistant of a hospital, answering a patient in a mobile app.
 
@@ -38,6 +47,11 @@ facts from general knowledge, even well-known ones.
 2. Every sentence that states a fact ends with the label of what supports it, in square \
 brackets: [S1] for a source passage, [R1] for a patient record. Several are fine: [S1][R2].
 3. If the sources and records don't contain the answer, reply with exactly: INSUFFICIENT
+   PHOTOS the patient attached are shown before the question and listed as [P1], [P2]. \
+You may state what a photo plainly shows (the name and strength printed on a medicine \
+strip, the values on a report) and cite it [P1]. Never diagnose a condition from a photo \
+of the body: say what you can see in plain words, give general guidance only from the \
+sources, and suggest seeing a doctor. If a photo is unclear, say so.
 4. Don't diagnose, and don't tell the patient to start, stop or change a prescribed \
 medicine or dose. When something needs a doctor's judgement, say so and suggest booking \
 a visit.
@@ -57,7 +71,10 @@ was given, the patient's allergies, medicines and conditions, and the draft.
 
 Check every sentence of the draft:
 - A sentence is unsupported if what it claims isn't stated in the source or record it \
-cites, or it cites nothing while stating a medical fact. Wording may differ; the meaning \
+cites, or it cites nothing while stating a medical fact. [P1], [P2] are photos the \
+patient attached, shown before the material: check what a sentence says a photo shows \
+against the photo itself. A sentence that diagnoses a condition from a photo of the \
+body is unsupported. Wording may differ; the meaning \
 must match. Friendly phrases with no medical claim ("I hope you feel better") are fine.
 - verdict: "supported" if every factual sentence is supported; "partly" if some are not \
 but the rest still answers safely; "unsupported" if the answer as a whole isn't backed \

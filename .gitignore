@@ -36,3 +36,6 @@ Thumbs.db
 *.log
 npm-debug.log*
 pnpm-debug.log*
+
+# Rendered email previews (python -m app.scripts.email_preview)
+.email-previews/

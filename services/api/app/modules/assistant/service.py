@@ -18,12 +18,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.db import get_session_factory
 from app.core.errors import ConflictError, NotFoundError
-from app.modules.assistant import graph
+from app.modules.assistant import graph, photos
 from app.modules.assistant import language as lang_text
 from app.modules.assistant.context import consented
 from app.modules.assistant.llm import AssistantUnavailable, Brain, Turn, get_brain
 from app.modules.assistant.models import (
     AnswerSource,
+    ChatAttachment,
     ChatMessage,
     ChatSession,
     Feedback,
@@ -31,7 +32,13 @@ from app.modules.assistant.models import (
     MessageKind,
     VerifierResult,
 )
-from app.modules.assistant.schemas import AssistantStatus, ChatMessageOut, ChatSessionOut, SourceOut
+from app.modules.assistant.schemas import (
+    AssistantStatus,
+    AttachmentOut,
+    ChatMessageOut,
+    ChatSessionOut,
+    SourceOut,
+)
 from app.modules.audit.service import record
 from app.modules.identity.models import User
 from app.modules.patients.models import Patient
@@ -129,6 +136,14 @@ async def _message_out(db: AsyncSession, m: ChatMessage) -> ChatMessageOut:
         )
     ).all()
     fb = await db.scalar(select(Feedback).where(Feedback.message_id == m.id))
+    owner = await db.scalar(select(ChatSession.user_id).where(ChatSession.id == m.session_id))
+    attachments = (
+        await db.scalars(
+            select(ChatAttachment)
+            .where(ChatAttachment.message_id == m.id)
+            .order_by(ChatAttachment.created_at)
+        )
+    ).all()
     return ChatMessageOut(
         id=m.id,
         role=m.role,
@@ -145,10 +160,23 @@ async def _message_out(db: AsyncSession, m: ChatMessage) -> ChatMessageOut:
                 collection=s.collection,
                 text=s.text,
                 cited=s.cited,
+                image_url=(
+                    photos.link(s.document_id, owner)
+                    if s.kind == "photo" and s.document_id and owner
+                    else None
+                ),
             )
-            for s in sorted(sources, key=lambda x: (x.kind != "passage", int(x.label[1:])))
+            for s in sorted(
+                sources,
+                key=lambda x: ({"passage": 0, "record": 1}.get(x.kind, 2), int(x.label[1:])),
+            )
         ],
         helpful=fb.helpful if fb else None,
+        attachments=[
+            AttachmentOut(id=a.id, url=photos.link(a.id, owner), content_type=a.content_type)
+            for a in attachments
+            if owner
+        ],
     )
 
 
@@ -198,6 +226,7 @@ async def stream_turn(
     text: str,
     language: str | None = None,
     voice: bool = False,
+    attachment_ids: list[uuid.UUID] | None = None,
 ) -> AsyncIterator[str]:
     async with session_maker() as db:
         user = await db.get(User, user_id)
@@ -208,6 +237,9 @@ async def stream_turn(
         patient = await _patient(db, user)
         history = await _history(db, chat.id)
         text = text.strip()
+        if not text and attachment_ids:
+            lang = language or (patient.preferred_language if patient else "en")
+            text = await lang_text.text("photo_question", lang if lang == "hi" else "en")
 
         # The answer language: what speech recognition heard, else what the script shows;
         # otherwise the router decides from the words.
@@ -228,9 +260,14 @@ async def stream_turn(
         if not chat.title:
             chat.title = text[:80]
         chat.last_message_at = _now()
+        await db.flush()
+        attached = await photos.claim(db, user, attachment_ids or [], user_msg.id)
+        if attached:
+            user_msg.meta = {**user_msg.meta, "attachments": [str(a.id) for a in attached]}
         await db.commit()
         await db.refresh(user_msg)
         user_msg_id = user_msg.id
+        pictures = await photos.load(attached)
         yield _sse("user", (await _message_out(db, user_msg)).model_dump(mode="json"))
 
         queue: asyncio.Queue[dict | None] = asyncio.Queue()
@@ -263,6 +300,7 @@ async def stream_turn(
                 emit=emit,
                 language=known or "en",
                 language_known=known is not None,
+                photos=pictures,
             )
 
             async def work() -> None:
@@ -327,7 +365,14 @@ async def stream_turn(
                     collection=s.collection,
                     text=s.text,
                     chunk_id=uuid.UUID(s.chunk_id) if s.chunk_id else None,
-                    document_id=uuid.UUID(s.document_id) if s.document_id else None,
+                    # For a photo source: the attachment it shows.
+                    document_id=(
+                        attached[int(s.label[1:]) - 1].id
+                        if s.kind == "photo"
+                        else uuid.UUID(s.document_id)
+                        if s.document_id
+                        else None
+                    ),
                     score=s.score,
                 )
             )
@@ -456,17 +501,35 @@ async def _own_message(db: AsyncSession, user: User, message_id: uuid.UUID) -> C
     return m
 
 
-async def confirm_booking(db: AsyncSession, user: User, message_id: uuid.UUID) -> ChatMessageOut:
-    """The patient pressed "Confirm booking". Books through the same service as the app's
-    booking screens, as the patient."""
+async def confirm_booking(
+    db: AsyncSession, user: User, message_id: uuid.UUID, option: int | None = None
+) -> ChatMessageOut:
+    """The patient pressed "Confirm booking" (or picked one of several choices). Books
+    through the same service as the app's booking screens, as the patient."""
     from app.modules.scheduling.service import book
 
     m = await _own_message(db, user, message_id)
-    proposal = dict(m.meta.get("booking") or {})
+    choices = [dict(c) for c in m.meta.get("booking_options") or []]
+    if choices:
+        if option is None or not 0 <= option < len(choices):
+            raise ConflictError("Choose one of the times.", code="choose_option")
+        if any(c.get("status") == "booked" for c in choices):
+            return await _message_out(db, m)
+        proposal = choices[option]
+    else:
+        proposal = dict(m.meta.get("booking") or {})
     if m.kind != MessageKind.BOOKING or not proposal:
         raise ConflictError("There's nothing to confirm here.", code="nothing_to_confirm")
     if proposal.get("status") == "booked":
         return await _message_out(db, m)
+
+    def save(p: dict) -> None:
+        if choices:
+            choices[option] = p  # type: ignore[index]
+            m.meta = {**m.meta, "booking_options": choices}
+        else:
+            m.meta = {**m.meta, "booking": p}
+
     try:
         appt = await book(
             db,
@@ -480,12 +543,12 @@ async def confirm_booking(db: AsyncSession, user: User, message_id: uuid.UUID) -
         )
     except ConflictError:
         proposal["status"] = "taken"
-        m.meta = {**m.meta, "booking": proposal}
+        save(proposal)
         await db.commit()
         raise
     proposal["status"] = "booked"
     proposal["appointment_id"] = str(appt.id)
-    m.meta = {**m.meta, "booking": proposal}
+    save(proposal)
     patient = await _patient(db, user)
     record(
         db,

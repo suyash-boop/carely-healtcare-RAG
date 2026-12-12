@@ -13,6 +13,7 @@ import { Platform } from 'react-native';
 import { apiBaseUrl } from '@/lib/api/base-url';
 import { i18n } from '@/lib/i18n';
 import { api, errorMessage } from '@/lib/api/client';
+import { deviceFile } from '@/lib/api/device-file';
 
 import type { ChatMessage } from './stream';
 
@@ -27,8 +28,7 @@ async function upload(uri: string, durationMs: number): Promise<{ text: string; 
     const blob = await (await fetch(uri)).blob();
     form.append('file', blob, 'question.webm');
   } else {
-    // React Native's FormData accepts a { uri, name, type } descriptor for files.
-    form.append('file', { uri, name: 'question.m4a', type: 'audio/m4a' } as unknown as Blob);
+    form.append('file', deviceFile(uri, 'question.m4a', 'audio/m4a'));
   }
   form.append('duration_ms', String(Math.round(durationMs)));
   const { data, error } = await api.POST('/assistant/transcribe', {
@@ -129,6 +129,18 @@ export function useVoiceQuestion(onText: (text: string, language: string | null)
 
 export type SpeechState = { id: string; phase: 'loading' | 'playing' } | null;
 
+/** Stops a player and frees it. On phones, `remove()` alone frees the player but lets
+ * the sound that's already playing carry on, so pause it first. */
+function silence(p: AudioPlayer | null) {
+  if (!p) return;
+  try {
+    p.pause();
+  } catch {
+    // Already released; nothing is playing.
+  }
+  p.remove();
+}
+
 /** Reads replies aloud, one at a time. Audio is made once on the server and reused. */
 export function useReadAloud() {
   const [current, setCurrent] = useState<SpeechState>(null);
@@ -138,7 +150,7 @@ export function useReadAloud() {
 
   const stop = useCallback(() => {
     request.current += 1;
-    player.current?.remove();
+    silence(player.current);
     player.current = null;
     setCurrent(null);
   }, []);
@@ -159,6 +171,8 @@ export function useReadAloud() {
         return;
       }
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+      // Stop may have been pressed while the audio mode was switching.
+      if (mine !== request.current) return;
       const p = createAudioPlayer(`${apiBaseUrl}${data.url}`);
       player.current = p;
       p.addListener('playbackStatusUpdate', (s) => {
@@ -175,7 +189,8 @@ export function useReadAloud() {
     [current, play, stop],
   );
 
-  useEffect(() => () => player.current?.remove(), []);
+  // Leaving the chat stops any reply being read out.
+  useEffect(() => () => silence(player.current), []);
 
   return { current, error, clearError: () => setError(null), play, stop, toggle };
 }

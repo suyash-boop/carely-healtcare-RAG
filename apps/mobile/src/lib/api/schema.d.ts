@@ -1774,7 +1774,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm Chat Booking */
+        /**
+         * Confirm Chat Booking
+         * @description Books the proposed time; for a message with several choices, pass which one.
+         */
         post: operations["confirm_chat_booking"];
         delete?: never;
         options?: never;
@@ -1845,6 +1848,43 @@ export interface paths {
         };
         /** Play Reply Audio */
         get: operations["play_reply_audio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach Photo
+         * @description Uploads a photo to send with the next message (JPEG, PNG or WebP, up to about 3.5 MB).
+         */
+        post: operations["attach_photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/attachments/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View Photo */
+        get: operations["view_photo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2027,6 +2067,18 @@ export interface components {
              */
             voice: boolean;
         };
+        /** AttachmentOut */
+        AttachmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Content Type */
+            content_type: string;
+        };
         /** AvailabilityIn */
         AvailabilityIn: {
             /** Weekly Hours */
@@ -2045,6 +2097,14 @@ export interface components {
             weight_kg: number;
             /** Blood Group */
             blood_group?: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+        };
+        /** Body_attach_photo */
+        Body_attach_photo: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_transcribe_question */
         Body_transcribe_question: {
@@ -2152,6 +2212,11 @@ export interface components {
             sources: components["schemas"]["SourceOut"][];
             /** Helpful */
             helpful: boolean | null;
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: components["schemas"]["AttachmentOut"][];
         };
         /** ChatSessionOut */
         ChatSessionOut: {
@@ -3810,6 +3875,8 @@ export interface components {
             text: string;
             /** Cited */
             cited: boolean;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** SourceRef */
         SourceRef: {
@@ -4105,8 +4172,13 @@ export interface components {
         };
         /** SendIn */
         app__modules__assistant__schemas__SendIn: {
-            /** Text */
+            /**
+             * Text
+             * @default
+             */
             text: string;
+            /** Attachment Ids */
+            attachment_ids?: string[];
             /** Language */
             language?: string | null;
             /**
@@ -7371,7 +7443,9 @@ export interface operations {
     };
     confirm_chat_booking: {
         parameters: {
-            query?: never;
+            query?: {
+                option?: number | null;
+            };
             header?: never;
             path: {
                 message_id: string;
@@ -7505,6 +7579,72 @@ export interface operations {
             header?: never;
             path: {
                 message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_attach_photo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    view_photo: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                attachment_id: string;
             };
             cookie?: never;
         };

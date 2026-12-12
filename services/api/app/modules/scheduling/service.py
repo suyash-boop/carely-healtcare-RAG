@@ -317,7 +317,10 @@ async def reschedule(
     await session.commit()
     await session.refresh(appt)
     queue_appointment_rescheduled_email(
-        user.email, doctor.full_name or "your doctor", friendly_when(appt.starts_at)
+        user.email,
+        doctor.full_name or "your doctor",
+        friendly_when(appt.starts_at),
+        appt.consultation_type,
     )
     return to_out(appt, doctor)
 
@@ -333,7 +336,10 @@ async def cancel(
     await session.commit()
     await session.refresh(appt)
     queue_appointment_cancelled_email(
-        user.email, doctor.full_name or "your doctor", friendly_when(appt.starts_at)
+        user.email,
+        doctor.full_name or "your doctor",
+        friendly_when(appt.starts_at),
+        appt.consultation_type,
     )
     return to_out(appt, doctor)
 

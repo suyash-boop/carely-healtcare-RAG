@@ -41,8 +41,12 @@ export function useStartChat() {
 export function useConfirmBooking(sessionId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (messageId: string) =>
-      unwrap(await api.POST('/assistant/messages/{message_id}/confirm', { params: { path: { message_id: messageId } } })),
+    mutationFn: async ({ messageId, option }: { messageId: string; option?: number }) =>
+      unwrap(
+        await api.POST('/assistant/messages/{message_id}/confirm', {
+          params: { path: { message_id: messageId }, query: option == null ? {} : { option } },
+        }),
+      ),
     onSuccess: (msg) => {
       if (sessionId) {
         qc.setQueryData<ChatMessage[]>(chatKeys.messages(sessionId), (xs) => xs?.map((m) => (m.id === msg.id ? msg : m)));
@@ -102,9 +106,13 @@ export function useChat(initialId: string | null, onEmergency?: (e: Extract<Stre
 
   /** Sends a message; resolves to the assistant's reply once it's finished (or null). */
   const send = useCallback(
-    async (text: string, spoken?: { language: string | null }): Promise<ChatMessage | null> => {
+    async (
+      text: string,
+      spoken?: { language: string | null },
+      attachmentIds: string[] = [],
+    ): Promise<ChatMessage | null> => {
       const clean = text.trim();
-      if (!clean || pending) return null;
+      if ((!clean && !attachmentIds.length) || pending) return null;
       setError(null);
       let id = sessionId;
       let reply: ChatMessage | null = null;
@@ -150,6 +158,7 @@ export function useChat(initialId: string | null, onEmergency?: (e: Extract<Stre
           },
           abort.current.signal,
           spoken,
+          attachmentIds,
         );
         void qc.invalidateQueries({ queryKey: chatKeys.sessions });
         void qc.invalidateQueries({ queryKey: chatKeys.status });

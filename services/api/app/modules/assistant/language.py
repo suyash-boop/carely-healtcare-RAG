@@ -114,6 +114,36 @@ TEXTS: dict[str, dict[str, str]] = {
             "इस अस्पताल में अभी आपका कोई डॉक्टर नहीं है। मुलाक़ात बुक करें, फिर आप अपने डॉक्टर को संदेश भेज पाएँगे।"
         ),
     },
+    "photo_question": {
+        "en": "Can you look at this photo?",
+        "hi": "क्या आप यह फ़ोटो देख सकते हैं?",
+    },
+    "thanks": {
+        "en": "Glad that's sorted. Is there anything else I can help with?",
+        "hi": "अच्छा हुआ। क्या मैं किसी और चीज़ में मदद कर सकता हूँ?",
+    },
+    "next_visit": {
+        "en": "Your next visit is with {doctor} on {when}.",
+        "hi": "आपकी अगली मुलाक़ात {doctor} के साथ {when} को है।",
+    },
+    "booking_fallback": {
+        "en": (
+            "{reason} Here are the doctors with the earliest free times instead. "
+            "Tap one to book it."
+        ),
+        "hi": (
+            "उस तरह का कोई डॉक्टर अभी खाली नहीं है। ये डॉक्टर सबसे पहले खाली हैं, "
+            "बुक करने के लिए किसी एक को चुनें।"
+        ),
+    },
+    "booking_options": {
+        "en": "Here are the doctors with the earliest free times. Tap one to book it.",
+        "hi": "ये डॉक्टर सबसे पहले खाली हैं। बुक करने के लिए किसी एक को चुनें।",
+    },
+    "booking_times": {
+        "en": "These are {doctor}'s next free times. Tap one to book it.",
+        "hi": "{doctor} के अगले खाली समय ये हैं। बुक करने के लिए कोई एक चुनें।",
+    },
     "in_person": {"en": "an in-person visit", "hi": "अस्पताल में मुलाक़ात"},
     "video": {"en": "a video call", "hi": "वीडियो कॉल"},
     "no_times": {

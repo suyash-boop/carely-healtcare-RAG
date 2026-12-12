@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class ChatSessionOut(BaseModel):
@@ -19,6 +19,14 @@ class SourceOut(BaseModel):
     collection: str | None
     text: str
     cited: bool
+    # Photos the patient attached (kind "photo"): a short-lived link to show it.
+    image_url: str | None = None
+
+
+class AttachmentOut(BaseModel):
+    id: uuid.UUID
+    url: str
+    content_type: str
 
 
 class ChatMessageOut(BaseModel):
@@ -30,13 +38,22 @@ class ChatMessageOut(BaseModel):
     created_at: datetime
     sources: list[SourceOut]
     helpful: bool | None
+    attachments: list[AttachmentOut] = []
 
 
 class SendIn(BaseModel):
-    text: str = Field(min_length=1, max_length=2000)
+    text: str = Field(default="", max_length=2000)
+    # Photos uploaded with POST /assistant/attachments, sent with this message.
+    attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=3)
     # Set when the message was spoken: the language speech recognition heard.
     language: str | None = Field(default=None, max_length=5)
     voice: bool = False
+
+    @model_validator(mode="after")
+    def _something(self) -> "SendIn":
+        if not self.text.strip() and not self.attachment_ids:
+            raise ValueError("Write a message or attach a photo.")
+        return self
 
 
 class TranscriptOut(BaseModel):

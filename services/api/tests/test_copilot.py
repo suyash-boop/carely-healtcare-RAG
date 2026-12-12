@@ -307,9 +307,14 @@ async def test_visit_draft_and_handover(
         headers=other,
     )
     oid = await _patient_id(api, "ravi.copilot@example.com")
-    await _book(
-        api, oid, v.doctor_id, datetime.now(UTC).replace(microsecond=0) + timedelta(hours=1)
-    )
+    # Another visit today that doesn't overlap the first (which starts now): early this
+    # morning, or later on if "now" is that early. Always the same hospital day.
+    from app.core.timefmt import hospital_tz
+
+    now = datetime.now(UTC).replace(microsecond=0)
+    morning = datetime.now(hospital_tz()).replace(hour=0, minute=5, second=0, microsecond=0)
+    second = morning if morning + timedelta(minutes=30) <= now else now + timedelta(minutes=40)
+    await _book(api, oid, v.doctor_id, second.astimezone(UTC))
     copilot.brain.texts = [TextDraft(text="Asha Rao: review sugars [R1].", cites=["R1"])]
     h = await c.post("/copilot/handover", headers=v.doctor)
     assert h.status_code == 200, h.text

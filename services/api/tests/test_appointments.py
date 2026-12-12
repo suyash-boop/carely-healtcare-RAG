@@ -173,4 +173,4 @@ async def test_reminder_is_sent_once_a_day_before(api: Harness) -> None:
         assert await send_due_reminders(session, now=starts - timedelta(hours=30)) == 0
         assert await send_due_reminders(session, now=starts - timedelta(hours=23)) == 1
         assert await send_due_reminders(session, now=starts - timedelta(hours=22)) == 0
-    assert "Tomorrow" in api.last_email_to("p9@example.com")["subject"]
+    assert "Reminder" in api.last_email_to("p9@example.com")["subject"]

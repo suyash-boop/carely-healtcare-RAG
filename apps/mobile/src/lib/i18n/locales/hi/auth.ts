@@ -3,7 +3,7 @@ import type en from '../en/auth';
 
 const hi: Translation<typeof en> = {
   welcome: {
-    badge: 'केयर असिस्टेंट',
+    badge: 'Carely',
     title: 'आपकी देखभाल, सब एक जगह',
     body: 'डॉक्टर से मिलने का समय बुक करें, अपने हेल्थ रिकॉर्ड एक साथ रखें और भरोसेमंद जवाब पाएँ।',
     google: 'Google से जारी रखें',

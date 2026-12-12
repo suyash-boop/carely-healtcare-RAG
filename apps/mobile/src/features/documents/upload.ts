@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Platform } from 'react-native';
 
 import { api, errorMessage, type Schemas } from '@/lib/api/client';
+import { deviceFile } from '@/lib/api/device-file';
 import { i18n } from '@/lib/i18n';
 
 export type UploadedDocument = Schemas['DocumentOut'];
@@ -20,8 +21,7 @@ export async function pickAndUpload(kind: 'registration_certificate' | 'profile_
   if (Platform.OS === 'web' && asset.file) {
     form.append('file', asset.file, asset.name);
   } else {
-    // React Native's FormData accepts a { uri, name, type } descriptor for files.
-    form.append('file', { uri: asset.uri, name: asset.name, type: asset.mimeType ?? 'application/octet-stream' } as unknown as Blob);
+    form.append('file', deviceFile(asset.uri, asset.name, asset.mimeType ?? 'application/octet-stream'));
   }
   form.append('kind', kind);
 

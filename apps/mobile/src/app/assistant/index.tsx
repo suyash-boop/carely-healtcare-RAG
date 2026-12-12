@@ -1,7 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  ScrollView,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,19 +32,14 @@ import {
   UserBubble,
 } from '@/features/assistant/components';
 import type { ChatMessage } from '@/features/assistant/stream';
+import { MAX_PHOTOS, useAttachedPhotos, type AttachedPhoto } from '@/features/assistant/photos';
 import { MAX_SECONDS, useReadAloud, useVoiceQuestion, type VoiceState } from '@/features/assistant/voice';
-import { usePatientHome } from '@/features/visits/api';
 import { ErrorNote } from '@/features/visits/components';
 import { dateLocale } from '@/lib/i18n';
 import { useDevicePreference } from '@/lib/preferences';
-import { colors, fonts, gradients, shadows } from '@/theme/tokens';
+import { colors, fonts, shadows } from '@/theme/tokens';
 
-const SUGGESTIONS: { icon: IconName; key: 'cholesterol' | 'sideEffects' | 'book' | 'visiting'; tint: string; ink: string }[] = [
-  { icon: 'flask', key: 'cholesterol', tint: '#E3F0FF', ink: colors['blue-deep'] },
-  { icon: 'pill', key: 'sideEffects', tint: '#FFEDE3', ink: '#A6461A' },
-  { icon: 'calendar', key: 'book', tint: colors['mint-soft'], ink: colors['mint-deep'] },
-  { icon: 'location', key: 'visiting', tint: '#FFF3D6', ink: colors.today },
-];
+const SUGGESTIONS = ['cholesterol', 'sideEffects', 'book'] as const;
 
 type Emergency = { kind: string; title: string; steps: string[]; numbers: { label: string; number: string }[] };
 
@@ -46,11 +51,11 @@ export default function AssistantScreen() {
   // An emergency takes over the screen the moment it arrives.
   const chat = useChat(session ?? null, setEmergency);
   const status = useAssistantStatus();
-  const home = usePatientHome();
   const confirm = useConfirmBooking(chat.sessionId);
   const feedback = useFeedback(chat.sessionId);
   const [draft, setDraft] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [cite, setCite] = useState<{ message: ChatMessage; label: string } | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
 
@@ -69,11 +74,15 @@ export default function AssistantScreen() {
   // Settings can ask for every answer to be read out, typed questions included.
   const readAloudAll = useDevicePreference('readAloud');
 
+  const photos = useAttachedPhotos();
+
   const submit = (text = draft) => {
-    if (!text.trim() || busy || unavailable) return;
+    if ((!text.trim() && !photos.ready.length) || busy || unavailable || photos.uploading) return;
+    const ids = photos.ready;
     setDraft('');
+    photos.clear();
     speech.stop();
-    void chat.send(text).then((reply) => {
+    void chat.send(text, undefined, ids).then((reply) => {
       if (reply && readAloudAll && voiceOn) void speech.play(reply);
     });
   };
@@ -82,18 +91,12 @@ export default function AssistantScreen() {
     <View style={{ flex: 1 }}>
       <MeshBackground />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center' }}>
           <IconButton icon="back" label={t('common:back')} size={44} onPress={() => (router.canGoBack() ? router.back() : router.replace('/patient/home'))} />
-          <View style={{ flex: 1 }}>
-            <Text variant="subheading" accessibilityRole="header">
-              {t('title')}
-            </Text>
-            <Text variant="caption" color={colors['violet-deep']} numberOfLines={1}>
-              {t('subtitle')}
-            </Text>
-          </View>
-          <IconButton icon="clock" label={t('pastConversations')} size={44} onPress={() => setHistoryOpen(true)} />
-          <IconButton icon="plus" label={t('newConversation')} size={44} onPress={chat.reset} />
+          <Text variant="subheading" align="center" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>
+            {t('title')}
+          </Text>
+          <IconButton icon="more" label={t('menu')} size={44} onPress={() => setMenuOpen(true)} />
         </View>
 
         <ScrollView
@@ -105,18 +108,21 @@ export default function AssistantScreen() {
         >
           {chat.loading ? <ActivityIndicator color={colors.violet} style={{ marginTop: 40 }} /> : null}
           {empty ? (
-            <Welcome name={home.data?.first_name ?? null} onPick={submit} consented={status.data?.consented ?? true} />
+            <Welcome consented={status.data?.consented ?? true} />
           ) : null}
           {chat.messages.map((m) =>
             m.role === 'user' ? (
-              <UserBubble key={m.id} text={m.content} />
+              <UserBubble key={m.id} text={m.content} photos={m.attachments} />
             ) : (
               <AssistantMessage
                 key={m.id}
                 message={m}
                 onCite={(message, label) => setCite({ message, label })}
-                onConfirm={(message) => confirm.mutate(message.id)}
-                confirming={confirm.isPending && confirm.variables === m.id}
+                onConfirm={(message, option) => confirm.mutate({ messageId: message.id, option })}
+                confirming={confirm.isPending && confirm.variables?.messageId === m.id}
+                confirmingOption={
+                  confirm.isPending && confirm.variables?.messageId === m.id ? (confirm.variables.option ?? null) : null
+                }
                 onFeedback={(message, helpful) => feedback.mutate({ messageId: message.id, helpful })}
                 onEmergency={setEmergency}
                 speech={speech.current}
@@ -125,7 +131,7 @@ export default function AssistantScreen() {
             ),
           )}
           {chat.pending ? <PendingMessage pending={chat.pending} /> : null}
-          <ErrorNote message={chat.error ?? confirm.error?.message ?? voice.error ?? speech.error ?? undefined} />
+          <ErrorNote message={chat.error ?? confirm.error?.message ?? voice.error ?? speech.error ?? photos.error ?? undefined} />
         </ScrollView>
 
         {unavailable ? (
@@ -135,12 +141,20 @@ export default function AssistantScreen() {
             </Text>
           </View>
         ) : null}
+        {empty && !unavailable ? <SuggestionChips onPick={submit} /> : null}
         <Composer
           value={draft}
           onChange={setDraft}
           onSend={() => submit()}
           disabled={busy || unavailable != null}
           bottom={Math.max(insets.bottom, 12)}
+          photos={photos.photos}
+          canSendPhotos={photos.ready.length > 0 && !photos.uploading}
+          onPickPhoto={(source) => {
+            photos.clearError();
+            void photos.add(source);
+          }}
+          onRemovePhoto={photos.remove}
           voice={
             voiceOn
               ? {
@@ -161,6 +175,18 @@ export default function AssistantScreen() {
 
       <SourceSheet message={cite?.message ?? null} label={cite?.label ?? null} onClose={() => setCite(null)} />
       <EmergencyTakeover emergency={emergency} onClose={() => setEmergency(null)} />
+      <ChatMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onNew={() => {
+          setMenuOpen(false);
+          chat.reset();
+        }}
+        onHistory={() => {
+          setMenuOpen(false);
+          setHistoryOpen(true);
+        }}
+      />
       <HistorySheet
         visible={historyOpen}
         onClose={() => setHistoryOpen(false)}
@@ -173,47 +199,106 @@ export default function AssistantScreen() {
   );
 }
 
-function Welcome({ name, onPick, consented }: { name: string | null; onPick: (text: string) => void; consented: boolean }) {
+function Welcome({ consented }: { consented: boolean }) {
   const { t } = useTranslation('assistant');
   return (
-    <View style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
-      <View style={{ alignItems: 'center', gap: 6 }}>
-        <CareMascot size={128} />
-        <Text variant="title" align="center">
-          {name ? t('greetingNamed', { name }) : t('greeting')}
-        </Text>
-        <Text variant="body" color={colors.muted} align="center">
-          {t('intro')}
-        </Text>
-      </View>
-      <View style={{ gap: 10 }}>
-        {SUGGESTIONS.map((s) => (
-          <PressableScale
-            key={s.key}
-            onPress={() => onPick(t(`suggestions.${s.key}`))}
-            accessibilityRole="button"
-            accessibilityLabel={t('ask', { text: t(`suggestions.${s.key}`) })}
-            style={[
-              { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.82)' },
-              shadows.soft,
-            ]}
-          >
-            <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: s.tint, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={s.icon} size={18} color={s.ink} />
-            </View>
-            <Text variant="label" color={colors.ink} style={{ flex: 1 }}>
-              {t(`suggestions.${s.key}`)}
-            </Text>
-            <Icon name="arrowUpRight" size={16} color={colors.subtle} />
-          </PressableScale>
-        ))}
-      </View>
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 28, paddingBottom: 12 }}>
+      <CareMascot size={176} />
+      <Text
+        align="center"
+        accessibilityRole="header"
+        style={{ fontFamily: fonts.bold, fontSize: 34, lineHeight: 41, letterSpacing: -1.1, color: colors.ink }}
+      >
+        {t('headline.start')}
+        {'\n'}
+        <Text style={{ fontFamily: fonts.bold, fontSize: 34, lineHeight: 41, letterSpacing: -1.1, color: '#8A7BF4' }}>
+          {t('headline.accent')}
+        </Text>{' '}
+        {t('headline.end')}
+      </Text>
       {!consented ? (
-        <Text variant="caption" align="center">
+        <Text variant="caption" align="center" style={{ maxWidth: 300 }}>
           {t('noConsent')}
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/** Suggested questions as small pills in a row above the chat box. */
+function SuggestionChips({ onPick }: { onPick: (text: string) => void }) {
+  const { t } = useTranslation('assistant');
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={{ flexGrow: 0, flexShrink: 0 }}
+      contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 6, alignItems: 'center' }}
+    >
+      {SUGGESTIONS.map((key) => (
+        <PressableScale
+          key={key}
+          onPress={() => onPick(t(`suggestions.${key}`))}
+          accessibilityRole="button"
+          accessibilityLabel={t('ask', { text: t(`suggestions.${key}`) })}
+          style={{
+            height: 40,
+            paddingHorizontal: 16,
+            borderRadius: 20,
+            justifyContent: 'center',
+            backgroundColor: 'rgba(255,255,255,0.72)',
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.95)',
+          }}
+        >
+          <Text variant="label" color={colors['ink-soft']}>
+            {t(`chips.${key}`)}
+          </Text>
+        </PressableScale>
+      ))}
+    </ScrollView>
+  );
+}
+
+/** The header's ⋮ menu. */
+function ChatMenu({
+  visible,
+  onClose,
+  onNew,
+  onHistory,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onNew: () => void;
+  onHistory: () => void;
+}) {
+  const { t } = useTranslation('assistant');
+  const rows: { icon: IconName; label: string; onPress: () => void }[] = [
+    { icon: 'plus', label: t('newConversation'), onPress: onNew },
+    { icon: 'clock', label: t('pastConversations'), onPress: onHistory },
+  ];
+  return (
+    <Sheet visible={visible} onClose={onClose} title={t('title')}>
+      <View style={{ gap: 8 }}>
+        {rows.map((r) => (
+          <PressableScale
+            key={r.label}
+            onPress={r.onPress}
+            accessibilityRole="button"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: '#F5F4FC' }}
+          >
+            <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors['violet-soft'], alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={r.icon} size={19} color={colors['violet-deep']} />
+            </View>
+            <Text variant="bodyMedium" style={{ flex: 1, fontFamily: fonts.semibold }}>
+              {r.label}
+            </Text>
+            <Icon name="chevronRight" size={18} color={colors.subtle} />
+          </PressableScale>
+        ))}
+      </View>
+    </Sheet>
   );
 }
 
@@ -232,6 +317,10 @@ function Composer({
   disabled,
   bottom,
   voice,
+  photos,
+  canSendPhotos,
+  onPickPhoto,
+  onRemovePhoto,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -239,105 +328,202 @@ function Composer({
   disabled: boolean;
   bottom: number;
   voice: VoiceControls | null;
+  photos: AttachedPhoto[];
+  canSendPhotos: boolean;
+  onPickPhoto: (source: 'camera' | 'library') => void;
+  onRemovePhoto: (key: string) => void;
 }) {
   const { t } = useTranslation(['assistant', 'common']);
-  const ready = value.trim().length > 0 && !disabled;
+  const uploading = photos.some((p) => p.status === 'uploading');
+  const ready = (value.trim().length > 0 || canSendPhotos) && !uploading && !disabled;
   const listening = voice?.state === 'recording';
   const hearing = voice?.state === 'transcribing';
-  // With nothing typed, the round button asks out loud instead of sending.
-  const mic = voice != null && !value.trim() && !listening && !hearing;
-  const action = listening ? voice.onStop : mic ? voice.onStart : onSend;
-  const actionOn = listening || (mic ? !disabled : ready);
+  const full = photos.length >= MAX_PHOTOS;
+  const sending = disabled && (value.trim().length > 0 || photos.length > 0);
 
   return (
     <View style={{ paddingHorizontal: 12, paddingBottom: bottom, paddingTop: 6 }}>
-      <View
-        style={[
-          {
-            flexDirection: 'row',
-            alignItems: 'flex-end',
-            gap: 8,
-            padding: 6,
-            paddingLeft: listening || hearing ? 6 : 18,
-            borderRadius: 30,
-            backgroundColor: 'rgba(255,255,255,0.96)',
-            borderWidth: 1,
-            borderColor: listening ? 'rgba(240,80,122,0.4)' : 'rgba(124,108,242,0.25)',
-          },
-          shadows.card,
-        ]}
+      {/* A soft iridescent frame (red while recording); the strip and the white input
+          card sit inside it. */}
+      <LinearGradient
+        colors={listening ? ['#FFC2CF', '#FFD9E1', '#FFC2CF'] : ['#BFD8FF', '#DCCFFF', '#FFD8C7', '#C9F1DE']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[{ borderRadius: 30, padding: 4 }, shadows.card]}
       >
-        {listening ? (
-          <Listening seconds={voice.seconds} onCancel={voice.onCancel} />
-        ) : hearing ? (
-          <View style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12 }} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={colors.violet} />
-            <Text variant="label" color={colors['violet-deep']}>
-              {t('transcribing')}
-            </Text>
-          </View>
-        ) : (
-          <TextInput
-            value={value}
-            onChangeText={onChange}
-            placeholder={voice ? t('placeholderVoice') : t('placeholder')}
-            placeholderTextColor={colors.subtle}
-            multiline
-            maxLength={2000}
-            accessibilityLabel={t('message')}
-            onSubmitEditing={onSend}
-            blurOnSubmit={Platform.OS === 'web'}
-            style={
-              {
-                flex: 1,
-                minHeight: 44,
-                maxHeight: 120,
-                paddingTop: 12,
-                paddingBottom: 12,
-                fontFamily: fonts.regular,
-                fontSize: 16,
-                color: colors.ink,
-                outlineStyle: 'none',
-              } as object
-            }
-          />
-        )}
-        <PressableScale
-          onPress={action}
-          disabled={!actionOn || hearing}
-          accessibilityRole="button"
-          accessibilityLabel={listening ? t('finishAndSend') : mic ? t('askOutLoud') : t('send')}
-          accessibilityState={{ disabled: !actionOn || hearing }}
-          style={[
-            { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', opacity: actionOn && !hearing ? 1 : 0.45 },
-            actionOn ? shadows.violet : null,
-          ]}
+        {/* A quiet strip: what this is, and where to go in an emergency. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            paddingHorizontal: 14,
+            paddingTop: 6,
+            paddingBottom: 8,
+          }}
         >
-          <LinearGradient
-            colors={listening ? ['#FF8AA4', '#F0507A'] : [...gradients.assistant]}
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+          <Text variant="caption" color={colors['ink-soft']} numberOfLines={1} style={{ flexShrink: 1, fontSize: 12 }}>
+            {t('notADoctor')}
+          </Text>
+          <PressableScale
+            onPress={() => Linking.openURL('tel:108')}
+            accessibilityRole="button"
+            accessibilityLabel={t('emergencyCall')}
+            hitSlop={8}
           >
+            <Text variant="caption" color={colors.urgent} style={{ fontFamily: fonts.semibold, fontSize: 12 }}>
+              {t('emergencyCall')}
+            </Text>
+          </PressableScale>
+        </View>
+
+        <View
+          style={{
+            backgroundColor: '#FFFFFF',
+            borderRadius: 26,
+            paddingHorizontal: 12,
+            paddingTop: 10,
+            paddingBottom: 10,
+            gap: 10,
+          }}
+        >
+          {photos.length ? <PhotoTray photos={photos} onRemove={onRemovePhoto} /> : null}
+
+          {listening ? (
+            <Listening seconds={voice.seconds} />
+          ) : hearing ? (
+            <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityLiveRegion="polite">
+              <ActivityIndicator color={colors.violet} />
+              <Text variant="label" color={colors['violet-deep']}>
+                {t('transcribing')}
+              </Text>
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+              <View style={{ paddingTop: 11 }}>
+                <Icon name="sparkle" size={18} color={colors.violet} />
+              </View>
+              <TextInput
+                value={value}
+                onChangeText={onChange}
+                placeholder={photos.length ? t('photos.placeholder') : t('placeholderShort')}
+                placeholderTextColor={colors.subtle}
+                multiline
+                maxLength={2000}
+                accessibilityLabel={t('message')}
+                onSubmitEditing={onSend}
+                blurOnSubmit={Platform.OS === 'web'}
+                style={
+                  {
+                    flex: 1,
+                    minHeight: 40,
+                    maxHeight: 120,
+                    paddingTop: 9,
+                    paddingBottom: 9,
+                    fontFamily: fonts.regular,
+                    fontSize: 16,
+                    color: colors.ink,
+                    outlineStyle: 'none',
+                  } as object
+                }
+              />
+            </View>
+          )}
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {listening ? (
-              <Icon name="send" size={19} color="#FFFFFF" strokeWidth={2} />
-            ) : mic ? (
-              <Icon name="mic" size={20} color="#FFFFFF" strokeWidth={2} />
-            ) : disabled && value.trim() ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <RoundButton icon="close" label={t('cancelRecording')} onPress={voice.onCancel} />
             ) : (
-              <Icon name="send" size={19} color="#FFFFFF" strokeWidth={2} />
+              <>
+                <RoundButton
+                  icon="image"
+                  label={t('photos.chooseLibrary')}
+                  onPress={() => onPickPhoto('library')}
+                  disabled={disabled || hearing || full}
+                />
+                {Platform.OS !== 'web' ? (
+                  <RoundButton
+                    icon="camera"
+                    label={t('photos.takePhoto')}
+                    onPress={() => onPickPhoto('camera')}
+                    disabled={disabled || hearing || full}
+                  />
+                ) : null}
+                {voice ? (
+                  <RoundButton
+                    icon="mic"
+                    label={t('askOutLoud')}
+                    onPress={voice.onStart}
+                    disabled={disabled || hearing || value.trim().length > 0 || photos.length > 0}
+                  />
+                ) : null}
+              </>
             )}
-          </LinearGradient>
-        </PressableScale>
-      </View>
-      <Text variant="caption" align="center" style={{ marginTop: 6, fontSize: 11 }}>
-        {t('common:emergencyFooter')}
-      </Text>
+            <View style={{ flex: 1 }} />
+            <PressableScale
+              onPress={listening ? voice.onStop : onSend}
+              disabled={listening ? false : !ready}
+              accessibilityRole="button"
+              accessibilityLabel={listening ? t('finishAndSend') : t('send')}
+              accessibilityState={{ disabled: listening ? false : !ready }}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: listening ? '#F0507A' : ready ? colors.ink : '#E9ECF1',
+              }}
+            >
+              {sending ? (
+                <ActivityIndicator color={colors.muted} />
+              ) : (
+                <Icon name="send" size={18} color={listening || ready ? '#FFFFFF' : colors.subtle} strokeWidth={2} />
+              )}
+            </PressableScale>
+          </View>
+        </View>
+      </LinearGradient>
     </View>
   );
 }
 
-/** The recording strip: cancel, a live dot, the time, and how much of the 30 seconds is left. */
-function Listening({ seconds, onCancel }: { seconds: number; onCancel: () => void }) {
+/** A small round grey button for the chat box's tools. */
+function RoundButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <PressableScale
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#F2F4F7',
+        opacity: disabled ? 0.45 : 1,
+      }}
+    >
+      <Icon name={icon} size={19} color={colors.ink} />
+    </PressableScale>
+  );
+}
+
+function Listening({ seconds }: { seconds: number }) {
   const { t } = useTranslation('assistant');
   const pulse = useSharedValue(1);
   useEffect(() => {
@@ -346,15 +532,7 @@ function Listening({ seconds, onCancel }: { seconds: number; onCancel: () => voi
   const dot = useAnimatedStyle(() => ({ opacity: pulse.value, transform: [{ scale: 0.8 + pulse.value * 0.4 }] }));
   const left = Math.max(0, MAX_SECONDS - seconds);
   return (
-    <View style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityLiveRegion="polite">
-      <PressableScale
-        onPress={onCancel}
-        accessibilityRole="button"
-        accessibilityLabel={t('cancelRecording')}
-        style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F4F7' }}
-      >
-        <Icon name="close" size={18} color={colors.muted} />
-      </PressableScale>
+    <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityLiveRegion="polite">
       <Animated.View style={[{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#F0507A' }, dot]} />
       <View style={{ flex: 1, gap: 5 }}>
         <Text variant="label" color={colors.ink}>
@@ -364,7 +542,7 @@ function Listening({ seconds, onCancel }: { seconds: number; onCancel: () => voi
           <View style={{ width: `${(seconds / MAX_SECONDS) * 100}%`, height: 4, borderRadius: 2, backgroundColor: '#F0507A' }} />
         </View>
       </View>
-      <Text variant="caption" style={{ fontSize: 11, marginRight: 2 }}>
+      <Text variant="caption" style={{ fontSize: 11 }}>
         {t('secondsLeft', { count: left })}
       </Text>
     </View>
@@ -406,3 +584,56 @@ function HistorySheet({ visible, onClose, onOpen }: { visible: boolean; onClose:
     </Sheet>
   );
 }
+
+
+/** Photos waiting to be sent: thumbnails with a remove button, dimmed while uploading. */
+function PhotoTray({ photos, onRemove }: { photos: AttachedPhoto[]; onRemove: (key: string) => void }) {
+  const { t } = useTranslation('assistant');
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 6, paddingBottom: 10 }}>
+      {photos.map((p) => (
+        <View key={p.key} style={[{ width: 68, height: 68, borderRadius: 18 }, shadows.soft]}>
+          <Image
+            source={{ uri: p.uri }}
+            accessibilityLabel={t('photos.yourPhoto')}
+            style={{
+              width: 68,
+              height: 68,
+              borderRadius: 18,
+              borderWidth: 2,
+              borderColor: p.status === 'failed' ? colors.emergency : '#FFFFFF',
+              opacity: p.status === 'uploading' ? 0.55 : 1,
+            }}
+          />
+          {p.status === 'uploading' ? (
+            <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+              <ActivityIndicator color={colors['violet-deep']} />
+            </View>
+          ) : null}
+          <PressableScale
+            onPress={() => onRemove(p.key)}
+            accessibilityRole="button"
+            accessibilityLabel={t('photos.remove')}
+            hitSlop={8}
+            style={{
+              position: 'absolute',
+              top: -6,
+              right: -6,
+              width: 24,
+              height: 24,
+              borderRadius: 12,
+              backgroundColor: colors.ink,
+              borderWidth: 2,
+              borderColor: '#FFFFFF',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="close" size={12} color="#FFFFFF" strokeWidth={2.4} />
+          </PressableScale>
+        </View>
+      ))}
+    </View>
+  );
+}
+

@@ -1,4 +1,4 @@
-# Healthcare Assistant
+# Carely
 
 A multi-agent RAG framework for personalized, reliable healthcare assistance, with hospital
 management: appointments, patient records and a doctor console. One React Native app serves
@@ -53,7 +53,7 @@ setup differs, set `EXPO_PUBLIC_API_URL` (for example in `apps/mobile/.env`).
 | `pnpm infra:logs` | Follow API, worker and beat logs |
 | `pnpm api:test` | Run the API tests |
 | `pnpm api:lint` | Lint and format-check the Python code |
-| `pnpm api:seed` | Load sample data: four approved doctors with weekday hours, a pharmacy catalogue of 37 generic medicines, an admin account (`lab.admin@example.com`), and 17 sample knowledge-base documents with evaluation questions (ingesting them calls Voyage) |
+| `pnpm api:seed` | Load sample data: four approved doctors with weekday hours, a pharmacy catalogue of 37 generic medicines, an admin account (`lab.admin@example.com`), and 76 sample knowledge-base documents (hospital pages, medicine leaflets and everyday-symptom guides) with 124 evaluation questions (ingesting them calls Voyage) |
 | `pnpm gen:api` | Regenerate the app's typed API client after changing the API |
 | `pnpm mobile` / `pnpm mobile:web` | Run the app (device or browser) |
 | `pnpm mobile:typecheck` / `pnpm mobile:lint` / `pnpm mobile:test` | Check and test the app's code |
@@ -62,7 +62,8 @@ The app's development start screen links to the **design system** screen (`/desi
 
 ## Signing in during development
 
-- Sign in with any email. The API returns the 6-digit code in development only, and the app shows it as **Development code: … Tap to fill**; it is also written to the worker log. Set `RESEND_API_KEY` to send real emails.
+- Sign in with any email. The API returns the 6-digit code in development only, and the app shows it as **Development code: … Tap to fill**; it is also written to the worker log. Set `RESEND_API_KEY` to send real emails; addresses at reserved domains such as example.com are never sent to, and `EMAIL_REDIRECT_TO` sends every email to one inbox while developing.
+- Preview every email: `uv run python -m app.scripts.email_preview` (from services/api) writes them to `services/api/.email-previews/`; open `index.html`. Add `--send delivered@resend.dev` to send one of each through Resend.
 - Make an admin (admins approve doctors): `docker compose exec api python -m app.scripts.create_admin you@example.com`, then sign in with that email.
 - Admin review is API-only for now: `GET /admin/doctors?status=pending`, `POST /admin/doctors/{id}/approve` or `/reject` (see http://localhost:8000/docs).
 - Google sign-in: the API side is ready (set `GOOGLE_CLIENT_IDS`); the app button needs Google OAuth client IDs and a development build. See `apps/mobile/src/features/auth/google.ts`.
@@ -94,6 +95,7 @@ The app's development start screen links to the **design system** screen (`/desi
 - Needs `ANTHROPIC_API_KEY` in `.env`. If the API says the key "is not scoped to a workspace", also add `ANTHROPIC_WORKSPACE_ID` (the workspace's ID from console.anthropic.com), or make a key inside a workspace. Restart the API afterwards: `docker compose up -d api worker`.
 - **Claude costs money** (there's no free tier): roughly a third of a US cent to two cents per reply. The assistant stops for the day once estimated spending reaches `CLAUDE_DAILY_BUDGET_USD` (default 1.0). Admins see today's spending under **Search quality**; you can also set a spend limit in the Anthropic console.
 - Models: Haiku 5.5 sorts each message; Sonnet 5.5 writes the answer and a second Sonnet 5.5 call checks every sentence against the sources. Emergencies are caught by fixed rules before any model sees the message.
+- Patients can attach up to three photos to a question (a medicine strip, a prescription, a report). The router, writer and checker all see them; each photo is a source cited as [P1], and the assistant won't diagnose from a photo of the body. Photos are stored privately and shown through short-lived links. A photo adds roughly 1 US cent to an answer.
 - Each reply is saved with its sources, the checker's verdicts, token usage and an append-only audit entry (`audit_events`, protected by a database trigger).
 - Tests never call Claude: they use a scripted stand-in. The admin **Run answer check** button does call Claude, and asks before it spends.
 

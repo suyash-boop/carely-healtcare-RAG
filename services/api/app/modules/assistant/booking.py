@@ -42,6 +42,33 @@ class Proposal:
         }
 
 
+async def bookable_specialties(session: AsyncSession) -> list[tuple[str, str]]:
+    """The specialties that have a verified doctor with hours: the only ones worth offering."""
+    rows = (
+        await session.scalars(
+            select(Practitioner).where(
+                Practitioner.verification_status == VerificationStatus.APPROVED
+            )
+        )
+    ).all()
+    ids = sorted({d.specialty for d in rows if d.specialty and d.weekly_hours and d.slot_minutes})
+    return [(i, SPECIALTY_NAMES.get(i, i)) for i in ids]
+
+
+def _name_matches(d: Practitioner, wanted: str) -> bool:
+    def words(x: str) -> set[str]:
+        return {w for w in x.lower().replace(".", " ").split() if w not in {"dr", "doctor"}}
+
+    asked = words(wanted)
+    return bool(asked) and asked <= words(d.full_name or "")
+
+
+def _visit_type(d: Practitioner, wanted: str) -> str:
+    if wanted != "any":
+        return wanted
+    return "in_person" if "in_person" in d.consultation_types else d.consultation_types[0]
+
+
 def _part_ok(dt: datetime, part: str) -> bool:
     h = local(dt).hour
     return (
@@ -63,6 +90,11 @@ async def propose(session: AsyncSession, req: BookingRequest) -> tuple[Proposal 
     doctors = [d for d in (await session.scalars(query)).all() if d.weekly_hours and d.slot_minutes]
     if req.consultation_type != "any":
         doctors = [d for d in doctors if req.consultation_type in d.consultation_types]
+    if req.doctor_name:
+        named = [d for d in doctors if _name_matches(d, req.doctor_name)]
+        if not named:
+            return None, f"I couldn't find a doctor called {req.doctor_name} taking bookings."
+        doctors = named
     if not doctors:
         name = SPECIALTY_NAMES.get(specialty or "", "that kind of")
         return None, f"No {name} doctors are taking bookings right now."
@@ -85,13 +117,7 @@ async def propose(session: AsyncSession, req: BookingRequest) -> tuple[Proposal 
             if first is None:
                 continue
             if best is None or first.starts_at < best.starts_at:
-                ctype = req.consultation_type
-                if ctype == "any":
-                    ctype = (
-                        "in_person"
-                        if "in_person" in d.consultation_types
-                        else d.consultation_types[0]
-                    )
+                ctype = _visit_type(d, req.consultation_type)
                 best = Proposal(
                     doctor_id=str(d.id),
                     doctor_name=d.full_name or "Doctor",
@@ -122,3 +148,64 @@ async def proposal_text(p: Proposal, language: str = "en") -> str:
         when=friendly_when(p.starts_at),
         kind=kind,
     )
+
+
+MAX_OPTIONS = 5
+
+
+async def options(session: AsyncSession, req: BookingRequest) -> tuple[list[Proposal], str | None]:
+    """Several choices: each matching doctor's earliest free time, or, when the patient named
+    a doctor, that doctor's next few free times. Same filters as propose()."""
+    query = select(Practitioner).where(
+        Practitioner.verification_status == VerificationStatus.APPROVED
+    )
+    specialty = req.specialty if req.specialty in SPECIALTY_NAMES else None
+    if specialty:
+        query = query.where(Practitioner.specialty == specialty)
+    doctors = [d for d in (await session.scalars(query)).all() if d.weekly_hours and d.slot_minutes]
+    if req.consultation_type != "any":
+        doctors = [d for d in doctors if req.consultation_type in d.consultation_types]
+    if req.doctor_name:
+        doctors = [d for d in doctors if _name_matches(d, req.doctor_name)]
+    if not doctors:
+        name = SPECIALTY_NAMES.get(specialty or "", "that kind of")
+        return [], f"No {name} doctors are taking bookings right now."
+
+    wanted: date | None = None
+    if req.date:
+        try:
+            wanted = date.fromisoformat(req.date)
+        except ValueError:
+            wanted = None
+    if wanted is not None and wanted < today():
+        wanted = None
+    start = wanted or today()
+    days = 1 if wanted else SEARCH_DAYS
+    one_doctor = len(doctors) == 1
+
+    found: list[Proposal] = []
+    for d in doctors:
+        times = []
+        for day in await slots(session, d, start, days):
+            times += [x.starts_at for x in day.slots if _part_ok(x.starts_at, req.part_of_day)]
+            if times and not one_doctor:
+                break
+            if len(times) >= MAX_OPTIONS:
+                break
+        for t in times[: MAX_OPTIONS if one_doctor else 1]:
+            found.append(
+                Proposal(
+                    doctor_id=str(d.id),
+                    doctor_name=d.full_name or "Doctor",
+                    specialty_name=SPECIALTY_NAMES.get(d.specialty or "", d.specialty or ""),
+                    starts_at=t,
+                    consultation_type=_visit_type(d, req.consultation_type),
+                    reason=(req.reason or "").strip()[:300] or None,
+                )
+            )
+    found.sort(key=lambda p: p.starts_at)
+    if not found:
+        when = f"on {date_label(wanted)}" if wanted else f"in the next {SEARCH_DAYS} days"
+        part = "" if req.part_of_day == "any" else f" in the {req.part_of_day}"
+        return [], f"No free times{part} {when}."
+    return found[:MAX_OPTIONS], None

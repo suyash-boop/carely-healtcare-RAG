@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     environment: Literal["development", "test", "production"] = "development"
-    app_name: str = "Healthcare Assistant API"
+    app_name: str = "Carely API"
     log_level: str = "INFO"
 
     # Comma-separated list of origins allowed to call the API from a browser (Expo web in dev).
@@ -46,13 +46,20 @@ class Settings(BaseSettings):
     google_client_ids: str = ""
 
     # Email (Resend). Without an API key, emails are written to the log instead of sent.
+    # Addresses at reserved domains (example.com, *.test, ...) are never sent to.
     resend_api_key: str = ""
-    email_from: str = "Healthcare Assistant <no-reply@example.com>"
+    email_from: str = "Carely <no-reply@example.com>"
+    email_reply_to: str = ""
+    # Development only: send every real email to this one address instead of the
+    # recipient (the email says who it was for). Ignored in production.
+    email_redirect_to: str = ""
+    # Where buttons in emails point. No public web address yet: the Expo web dev server.
+    app_url: str = "http://localhost:8081"
 
     max_upload_bytes: int = 10 * 1024 * 1024
 
     # Hospital
-    hospital_name: str = "Healthcare Assistant"
+    hospital_name: str = "Carely Hospital"
     hospital_timezone: str = "Asia/Kolkata"
     booking_min_notice_minutes: int = 30
     booking_max_days_ahead: int = 60

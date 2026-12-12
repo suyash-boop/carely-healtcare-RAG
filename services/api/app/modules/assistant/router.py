@@ -5,10 +5,13 @@ from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile,
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from app.core.errors import NotFoundError
 from app.core.security import check_link_token
-from app.modules.assistant import service, voice
+from app.modules.assistant import photos, service, voice
+from app.modules.assistant.models import ChatAttachment
 from app.modules.assistant.schemas import (
     AssistantStatus,
+    AttachmentOut,
     ChatMessageOut,
     ChatSessionOut,
     FeedbackIn,
@@ -69,10 +72,13 @@ async def send(
     # Check ownership before streaming, so a wrong id is a plain 404. Then end this
     # request's read: the stream works in its own session.
     await service.messages(session, user, session_id)
+    await photos.check(session, user, body.attachment_ids)
     user_id = user.id
     await session.rollback()
     return StreamingResponse(
-        service.stream_turn(user_id, session_id, body.text, body.language, body.voice),
+        service.stream_turn(
+            user_id, session_id, body.text, body.language, body.voice, body.attachment_ids
+        ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
@@ -81,8 +87,14 @@ async def send(
 @router.post(
     "/messages/{message_id}/confirm", response_model=ChatMessageOut, name="confirm_chat_booking"
 )
-async def confirm(message_id: uuid.UUID, user: PatientUser, session: DbSession) -> ChatMessageOut:
-    return await service.confirm_booking(session, user, message_id)
+async def confirm(
+    message_id: uuid.UUID,
+    user: PatientUser,
+    session: DbSession,
+    option: Annotated[int | None, Query(ge=0, le=9)] = None,
+) -> ChatMessageOut:
+    """Books the proposed time; for a message with several choices, pass which one."""
+    return await service.confirm_booking(session, user, message_id, option)
 
 
 @router.post(
@@ -127,5 +139,27 @@ async def play(message_id: uuid.UUID, token: Annotated[str, Query()]) -> Streami
     return StreamingResponse(
         voice.stream(message_id),
         media_type="audio/mpeg",
+        headers={"Cache-Control": "private, max-age=600"},
+    )
+
+
+@router.post("/attachments", response_model=AttachmentOut, name="attach_photo")
+async def attach(
+    user: PatientUser, session: DbSession, file: Annotated[UploadFile, File()]
+) -> AttachmentOut:
+    """Uploads a photo to send with the next message (JPEG, PNG or WebP, up to about 3.5 MB)."""
+    att = await photos.upload(session, user, file)
+    return AttachmentOut(id=att.id, url=photos.link(att.id, user.id), content_type=att.content_type)
+
+
+@router.get("/attachments/{attachment_id}", name="view_photo")
+async def view_photo(attachment_id: uuid.UUID, token: Annotated[str, Query()], session: DbSession):  # type: ignore[no-untyped-def]
+    user_id = check_link_token(token, "photo", attachment_id)
+    att = await session.get(ChatAttachment, attachment_id)
+    if att is None or att.user_id != user_id:
+        raise NotFoundError("Photo not found.")
+    return StreamingResponse(
+        photos.stream(att),
+        media_type=att.content_type,
         headers={"Cache-Control": "private, max-age=600"},
     )

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Healthcare Assistant",
-    "slug": "healthcare-assistant",
-    "scheme": "healthcareassistant",
+    "name": "Carely",
+    "slug": "carely",
+    "scheme": "carely",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -37,6 +37,14 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to use photos you choose, like a medicine strip or a report, when you ask the care assistant.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to take a photo to show the care assistant, like a medicine strip or a report.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-audio",
         {

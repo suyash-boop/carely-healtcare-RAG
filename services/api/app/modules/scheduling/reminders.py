@@ -36,7 +36,10 @@ async def send_due_reminders(session: AsyncSession, now: datetime | None = None)
         appt.reminder_sent_at = now  # marked either way, so turning it back on doesn't flood
         if wants(user, "email_reminders"):
             queue_appointment_reminder_email(
-                user.email, doctor_name or "your doctor", friendly_when(appt.starts_at)
+                user.email,
+                doctor_name or "your doctor",
+                friendly_when(appt.starts_at),
+                appt.consultation_type,
             )
     await session.commit()
     return len(rows)

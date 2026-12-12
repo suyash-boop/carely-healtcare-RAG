@@ -72,7 +72,7 @@ async def transcribe(
     return text, lang
 
 
-CITATION = re.compile(r"\s*\[(?:S|R)\d+\]")
+CITATION = re.compile(r"\s*\[(?:S|R|P)\d+\]")
 
 
 def speech_text(m: ChatMessage) -> str:

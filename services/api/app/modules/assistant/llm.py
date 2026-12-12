@@ -61,10 +61,14 @@ class BookingRequest(BaseModel):
     part_of_day: Literal["morning", "afternoon", "evening", "any"]
     consultation_type: Literal["in_person", "video", "any"]
     reason: str | None
+    # Show several choices (other doctors, other times) instead of one proposal.
+    options: bool = False
+    # A doctor the patient named, e.g. "Meera Iyer".
+    doctor_name: str | None = None
 
 
 class RouteDecision(BaseModel):
-    intent: Literal["medical", "records", "booking", "greeting", "other"]
+    intent: Literal["medical", "records", "booking", "greeting", "thanks", "other"]
     language: Literal["en", "hi", "bn", "mr", "ta", "te", "gu", "kn", "ml", "pa", "od"] = "en"
     urgency: Literal["emergency", "urgent", "routine"]
     search_query: str
@@ -110,16 +114,24 @@ class RouteInput:
     history: list[Turn]
     today: str
     specialties: list[tuple[str, str]] = field(default_factory=list)
+    # Photos attached to the message, as Claude image blocks.
+    images: list[dict] = field(default_factory=list)
 
 
 class Brain(Protocol):
     async def route(self, data: RouteInput) -> tuple[RouteDecision, Usage]: ...
 
     async def answer(
-        self, context: str, history: list[Turn], on_text: Callable[[str], Awaitable[None]]
+        self,
+        context: str,
+        history: list[Turn],
+        on_text: Callable[[str], Awaitable[None]],
+        images: list[dict] | None = None,
     ) -> AnswerResult: ...
 
-    async def verify(self, material: str) -> tuple[Verdict, Usage]: ...
+    async def verify(
+        self, material: str, images: list[dict] | None = None
+    ) -> tuple[Verdict, Usage]: ...
 
 
 class AssistantUnavailable(Exception):
@@ -167,23 +179,35 @@ class ClaudeBrain:
             f"Today is {data.today}.\n\nSpecialties:\n{specialties}\n\n"
             f"Conversation so far:\n{convo or '(none)'}\n\nNew message:\n{data.message}"
         )
+        if data.images:
+            user += f"\n\n(The patient attached {len(data.images)} photo(s), shown above.)"
+        content: list[dict] | str = (
+            [*data.images, {"type": "text", "text": user}] if data.images else user
+        )
         res = await self.client.messages.parse(
             model=self.s.router_model,
             max_tokens=2000,
             system=prompts.ROUTER,
             output_config={"effort": "low"},
             output_format=RouteDecision,
-            messages=[{"role": "user", "content": user}],
+            messages=[{"role": "user", "content": content}],
         )
         if res.stop_reason == "refusal" or res.parsed_output is None:
             raise AssistantUnavailable("The router couldn't sort this message.")
         return res.parsed_output, _usage("route", self.s.router_model, res, started)
 
     async def answer(
-        self, context: str, history: list[Turn], on_text: Callable[[str], Awaitable[None]]
+        self,
+        context: str,
+        history: list[Turn],
+        on_text: Callable[[str], Awaitable[None]],
+        images: list[dict] | None = None,
     ) -> AnswerResult:
         started = time.perf_counter()
-        messages = [*_history(history[-6:]), {"role": "user", "content": context}]
+        content: list[dict] | str = (
+            [*images, {"type": "text", "text": context}] if images else context
+        )
+        messages = [*_history(history[-6:]), {"role": "user", "content": content}]
         async with self.client.beta.messages.stream(
             model=self.s.answer_model,
             max_tokens=16000,
@@ -206,8 +230,13 @@ class ClaudeBrain:
             fallback_used=fallback,
         )
 
-    async def verify(self, material: str) -> tuple[Verdict, Usage]:
+    async def verify(
+        self, material: str, images: list[dict] | None = None
+    ) -> tuple[Verdict, Usage]:
         started = time.perf_counter()
+        content: list[dict] | str = (
+            [*images, {"type": "text", "text": material}] if images else material
+        )
         res = await self.client.beta.messages.parse(
             model=self.s.verifier_model,
             max_tokens=16000,
@@ -216,7 +245,7 @@ class ClaudeBrain:
             output_format=Verdict,
             betas=[FALLBACK_BETA],
             fallbacks="default",
-            messages=[{"role": "user", "content": material}],
+            messages=[{"role": "user", "content": content}],
         )
         if res.stop_reason == "refusal" or res.parsed_output is None:
             # A check that couldn't run never counts as a pass.

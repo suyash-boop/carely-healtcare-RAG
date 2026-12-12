@@ -103,8 +103,8 @@ async def api(database_ready: bool, monkeypatch: pytest.MonkeyPatch) -> AsyncIte
 
     emails: list[dict] = []
 
-    def capture(to: str, subject: str, html: str, text: str) -> None:
-        emails.append({"to": to, "subject": subject, "text": text})
+    def capture(to: str, subject: str, html: str, text: str, kind: str = "general") -> None:
+        emails.append({"to": to, "subject": subject, "text": text, "kind": kind})
 
     monkeypatch.setattr("app.modules.notifications.service._enqueue", capture)
 

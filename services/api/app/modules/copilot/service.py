@@ -75,7 +75,7 @@ from app.modules.practitioners.models import Practitioner, VerificationStatus
 from app.modules.scheduling.models import Appointment, AppointmentStatus
 
 FEATURE = "copilot"
-LABEL = re.compile(r"\s*\[(?:R|S)\d+\]")
+LABEL = re.compile(r"\s*\[(?:R|S|P)\d+\]")
 
 
 class CopilotError(AppError):
@@ -484,14 +484,14 @@ async def draft_handover(session: AsyncSession, user: User) -> TextDraftOut:
 
     # One block per patient, with every visit they have today.
     by_patient: dict[uuid.UUID, list[str]] = {}
-    left_out: list[str] = []
+    skipped: dict[uuid.UUID, str] = {}  # by patient id: two patients can share a name
     for v in day.visits:
-        if v.patient.full_name in left_out:
+        if v.patient.id in skipped:
             continue
         if v.patient.id not in by_patient:
             patient = await session.get(Patient, v.patient.id)
             if patient is None or not consented(patient):
-                left_out.append(v.patient.full_name)
+                skipped[v.patient.id] = v.patient.full_name
                 continue
             by_patient[v.patient.id] = [f"PATIENT: {v.patient.full_name}"]
         lines = by_patient[v.patient.id]
@@ -537,8 +537,8 @@ async def draft_handover(session: AsyncSession, user: User) -> TextDraftOut:
     except CopilotUnavailable as exc:
         raise CopilotError(str(exc)) from exc
     text = LABEL.sub("", draft.text).strip()
-    if left_out:
-        text += "\n\nNot summarised (no AI consent): " + ", ".join(left_out) + "."
+    if skipped:
+        text += "\n\nNot summarised (no AI consent): " + ", ".join(skipped.values()) + "."
     _spend(session, [usage])
     row = CopilotDraft(
         practitioner_id=doctor.id, kind=DraftKind.HANDOVER, content=text, model=usage.model
@@ -788,6 +788,9 @@ async def escalation_detail(
             if m.kind == "emergency":
                 em = (m.meta or {}).get("emergency") or {}
                 text = em.get("title", text)
+            shared = len((m.meta or {}).get("attachments") or [])
+            if shared:
+                text += f" (sent {shared} photo{'s' if shared > 1 else ''})"
             lines.append(
                 ChatLine(
                     role=m.role,  # type: ignore[arg-type]

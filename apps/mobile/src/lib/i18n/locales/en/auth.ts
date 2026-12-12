@@ -1,7 +1,7 @@
 /** English text for the auth screens. Keys are camelCase; values are what people read. */
 export default {
   welcome: {
-    badge: 'Care assistant',
+    badge: 'Carely',
     title: 'Your care, all in one place',
     body: 'Book visits, keep your health records together and get answers you can trust.',
     google: 'Continue with Google',

@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Modal, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Modal, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,6 +37,7 @@ type MedicineCard = {
 };
 type Booking = {
   doctor_id: string;
+  starts_at?: string;
   doctor_name: string;
   specialty_name: string;
   date_label: string;
@@ -83,9 +84,22 @@ export function AnswerText({ text, order, onCite }: { text: string; order: strin
 
 /* --- Bubbles ------------------------------------------------------------------------------- */
 
-export function UserBubble({ text }: { text: string }) {
+export function UserBubble({ text, photos = [] }: { text: string; photos?: ChatMessage['attachments'] }) {
+  const { t } = useTranslation('assistant');
   return (
-    <Animated.View entering={FadeInDown.duration(220)} style={{ alignSelf: 'flex-end', maxWidth: '84%' }}>
+    <Animated.View entering={FadeInDown.duration(220)} style={{ alignSelf: 'flex-end', maxWidth: '84%', alignItems: 'flex-end', gap: 6 }}>
+      {photos?.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 }}>
+          {photos.map((p) => (
+            <Image
+              key={p.id}
+              source={{ uri: absoluteUrl(p.url) ?? undefined }}
+              accessibilityLabel={t('photos.yourPhoto')}
+              style={{ width: photos.length === 1 ? 180 : 96, height: photos.length === 1 ? 180 : 96, borderRadius: 18, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: colors.lavender }}
+            />
+          ))}
+        </View>
+      ) : null}
       <View
         style={{
           backgroundColor: colors.lavender,
@@ -145,6 +159,7 @@ export function AssistantMessage({
   onCite,
   onConfirm,
   confirming,
+  confirmingOption,
   onFeedback,
   onEmergency,
   speech,
@@ -152,8 +167,10 @@ export function AssistantMessage({
 }: {
   message: ChatMessage;
   onCite: (message: ChatMessage, label: string) => void;
-  onConfirm: (message: ChatMessage) => void;
+  onConfirm: (message: ChatMessage, option?: number) => void;
   confirming: boolean;
+  /** Which of several choices is being booked right now. */
+  confirmingOption?: number | null;
   onFeedback: (message: ChatMessage, helpful: boolean) => void;
   onEmergency: (e: Emergency) => void;
   /** Read-aloud: left out when voice isn't available. */
@@ -185,7 +202,15 @@ export function AssistantMessage({
     return (
       <AssistantShell>
         <Text variant="body">{m.content}</Text>
-        <BookingCard booking={meta.booking as Booking} onConfirm={() => onConfirm(m)} confirming={confirming} />
+        {Array.isArray(meta.booking_options) ? (
+          <BookingChoices
+            choices={meta.booking_options as Booking[]}
+            onConfirm={(option) => onConfirm(m, option)}
+            confirming={confirmingOption ?? null}
+          />
+        ) : (
+          <BookingCard booking={meta.booking as Booking} onConfirm={() => onConfirm(m)} confirming={confirming} />
+        )}
         {listen}
       </AssistantShell>
     );
@@ -330,76 +355,193 @@ function MedicineRow({ items }: { items: MedicineCard[] }) {
   );
 }
 
+/** Small flat pill for actions inside cards (the big Button is for screens). */
+function Pill({
+  title,
+  onPress,
+  dark,
+  loading,
+  disabled,
+}: {
+  title: string;
+  onPress: () => void;
+  dark?: boolean;
+  loading?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <PressableScale
+      onPress={onPress}
+      disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
+      style={{
+        height: 38,
+        paddingHorizontal: 16,
+        borderRadius: 19,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: dark ? colors.ink : '#F2F4F7',
+        opacity: disabled ? 0.5 : 1,
+      }}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={dark ? '#FFFFFF' : colors.ink} />
+      ) : (
+        <Text variant="label" color={dark ? '#FFFFFF' : colors.ink} style={{ fontFamily: fonts.semibold, fontSize: 13.5 }}>
+          {title}
+        </Text>
+      )}
+    </PressableScale>
+  );
+}
+
+function DateStub({ label, booked, compact }: { label: string; booked: boolean; compact?: boolean }) {
+  const [weekday, day, month] = label.split(' ');
+  const ink = booked ? colors['mint-deep'] : colors['blue-deep'];
+  return (
+    <LinearGradient
+      colors={booked ? ['#D7F2E4', '#B5E6CC'] : ['#DCEBFF', '#BCD5FF']}
+      style={{
+        width: compact ? 52 : 64,
+        borderRadius: compact ? 14 : 0,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: compact ? 6 : 10,
+      }}
+    >
+      <Text variant="caption" color={ink} style={{ fontSize: 11 }}>
+        {weekday}
+      </Text>
+      <Text variant="number" color={ink} style={compact ? { fontSize: 18, lineHeight: 22 } : undefined}>
+        {day}
+      </Text>
+      <Text variant="caption" color={ink} style={{ fontSize: 11 }}>
+        {month}
+      </Text>
+    </LinearGradient>
+  );
+}
+
 function BookingCard({ booking: b, onConfirm, confirming }: { booking: Booking; onConfirm: () => void; confirming: boolean }) {
   const { t } = useTranslation(['assistant', 'common']);
-  const [weekday, day, month] = b.date_label.split(' ');
+  const kind = (b.consultation_type === 'video' ? t('common:videoCall') : t('common:inPerson')).toLowerCase();
+  const otherTimes = () => router.push({ pathname: '/visits/book/[doctorId]', params: { doctorId: b.doctor_id } });
   return (
     <View style={{ borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row' }}>
-        <LinearGradient
-          colors={b.status === 'booked' ? ['#D7F2E4', '#B5E6CC'] : ['#DCEBFF', '#BCD5FF']}
-          style={{ width: 72, alignItems: 'center', justifyContent: 'center', paddingVertical: 12 }}
-        >
-          <Text variant="caption" color={colors['blue-deep']}>
-            {weekday}
-          </Text>
-          <Text variant="number" color={colors['blue-deep']}>
-            {day}
-          </Text>
-          <Text variant="caption" color={colors['blue-deep']}>
-            {month}
-          </Text>
-        </LinearGradient>
-        <View style={{ flex: 1, padding: 12, gap: 6 }}>
+        <DateStub label={b.date_label} booked={b.status === 'booked'} />
+        <View style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 10, gap: 6 }}>
           <Text variant="subheading">{to12h(b.time_label)}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Avatar name={b.doctor_name} size={28} ring={false} />
+            <Avatar name={b.doctor_name} size={26} ring={false} />
             <View style={{ flex: 1 }}>
               <Text variant="label" color={colors.ink} numberOfLines={1}>
                 {b.doctor_name}
               </Text>
               <Text variant="caption" numberOfLines={1}>
-                {b.specialty_name}, {(b.consultation_type === 'video' ? t('common:videoCall') : t('common:inPerson')).toLowerCase()}
+                {b.specialty_name}, {kind}
               </Text>
             </View>
           </View>
         </View>
       </View>
-      <View style={{ padding: 12, paddingTop: 0, gap: 8 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          padding: 10,
+          borderTopWidth: 1,
+          borderTopColor: colors.line,
+        }}
+      >
         {b.status === 'booked' ? (
           <>
-            <Chip label={t('booked')} tone="verified" check size="md" />
+            <View style={{ flexShrink: 1 }}>
+              <Chip label={t('booked')} tone="verified" check />
+            </View>
             {b.appointment_id ? (
-              <Button
-                title={t('seeVisit')}
-                variant="secondary"
-                size="md"
-                onPress={() => router.push({ pathname: '/visits/[id]', params: { id: b.appointment_id! } })}
-              />
+              <Pill title={t('seeVisit')} onPress={() => router.push({ pathname: '/visits/[id]', params: { id: b.appointment_id! } })} />
             ) : null}
           </>
         ) : b.status === 'taken' ? (
           <>
-            <Chip label={t('taken')} tone="today" size="md" />
-            <Button
-              title={t('chooseAnotherTime')}
-              size="md"
-              onPress={() => router.push({ pathname: '/visits/book/[doctorId]', params: { doctorId: b.doctor_id } })}
-            />
+            <View style={{ flexShrink: 1 }}>
+              <Chip label={t('taken')} tone="today" />
+            </View>
+            <Pill title={t('otherTimes')} onPress={otherTimes} dark />
           </>
         ) : (
-          <View style={{ gap: 6 }}>
-            <Button title={t('confirmBooking')} size="md" fullWidth loading={confirming} onPress={onConfirm} />
-            <Button
-              title={t('chooseAnotherTime')}
-              variant="ghost"
-              size="md"
-              fullWidth
-              onPress={() => router.push({ pathname: '/visits/book/[doctorId]', params: { doctorId: b.doctor_id } })}
-            />
-          </View>
+          <>
+            <Pill title={t('otherTimes')} onPress={otherTimes} />
+            <Pill title={t('confirmBooking')} onPress={onConfirm} loading={confirming} dark />
+          </>
         )}
       </View>
+    </View>
+  );
+}
+
+/** Several choices (other doctors, or other times with one doctor): book one with a tap. */
+function BookingChoices({
+  choices,
+  onConfirm,
+  confirming,
+}: {
+  choices: Booking[];
+  onConfirm: (option: number) => void;
+  confirming: number | null;
+}) {
+  const { t } = useTranslation(['assistant', 'common']);
+  const bookedAt = choices.findIndex((c) => c.status === 'booked');
+  return (
+    <View style={{ borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line, overflow: 'hidden' }}>
+      {choices.map((c, i) => {
+        const kind = (c.consultation_type === 'video' ? t('common:videoCall') : t('common:inPerson')).toLowerCase();
+        const booked = c.status === 'booked';
+        const other = bookedAt !== -1 && !booked;
+        return (
+          <View
+            key={`${c.doctor_id}-${c.starts_at}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              padding: 10,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: colors.line,
+              opacity: other ? 0.45 : 1,
+            }}
+          >
+            <DateStub label={c.date_label} booked={booked} compact />
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text variant="label" color={colors.ink} style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
+                {to12h(c.time_label)}
+              </Text>
+              <Text variant="caption" color={colors['ink-soft']} numberOfLines={1}>
+                {c.doctor_name}
+              </Text>
+              <Text variant="caption" numberOfLines={1}>
+                {c.specialty_name}, {kind}
+              </Text>
+            </View>
+            {booked ? (
+              c.appointment_id ? (
+                <Pill title={t('seeVisit')} onPress={() => router.push({ pathname: '/visits/[id]', params: { id: c.appointment_id! } })} />
+              ) : (
+                <Chip label={t('bookedShort')} tone="verified" check />
+              )
+            ) : c.status === 'taken' ? (
+              <Chip label={t('takenShort')} tone="today" />
+            ) : bookedAt === -1 ? (
+              <Pill title={t('book')} onPress={() => onConfirm(i)} loading={confirming === i} disabled={confirming != null} dark />
+            ) : null}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -553,6 +695,26 @@ const COLLECTIONS = ['hospital', 'drugs', 'guidelines', 'patient_docs'] as const
 function SourceBody({ source: s }: { source: Source }) {
   const { t } = useTranslation('assistant');
   const known = COLLECTIONS.find((c) => c === s.collection);
+  if (s.kind === 'photo') {
+    return (
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon name="image" size={18} color={colors['violet-deep']} />
+          <Text variant="subheading" style={{ flex: 1 }}>
+            {s.title}
+          </Text>
+        </View>
+        {s.image_url ? (
+          <Image
+            source={{ uri: absoluteUrl(s.image_url) ?? undefined }}
+            accessibilityLabel={s.title}
+            resizeMode="contain"
+            style={{ width: '100%', height: 300, borderRadius: 18, backgroundColor: '#F6F4FF' }}
+          />
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

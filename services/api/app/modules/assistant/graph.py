@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.guard import GENERIC, RedFlag, check, hindi_match
 from app.core.config import get_settings
-from app.core.timefmt import today
+from app.core.timefmt import friendly_when, today
 from app.modules.assistant import booking
 from app.modules.assistant import language as lang_text
 from app.modules.assistant.context import Record, consented, patient_records, personal_note
@@ -45,14 +45,15 @@ from app.modules.assistant.llm import (
 )
 from app.modules.assistant.medicines import cards_for
 from app.modules.assistant.models import MessageKind
+from app.modules.assistant.photos import Photo
 from app.modules.identity.models import User
 from app.modules.knowledge.retrieval import retrieve
 from app.modules.knowledge.service import scope_for
 from app.modules.patients.models import Patient
-from app.modules.practitioners.schemas import SPECIALTIES
+from app.modules.scheduling.service import next_for_patient
 
 INSUFFICIENT = "INSUFFICIENT"
-CITATION = re.compile(r"\[(S|R)(\d+)\]")
+CITATION = re.compile(r"\[(S|R|P)(\d+)\]")
 EMERGENCY_NUMBERS = [
     {"label": "Ambulance", "number": "108"},
     {"label": "Emergency", "number": "112"},
@@ -63,7 +64,7 @@ MENTAL_HEALTH = {"label": "Tele-MANAS", "number": "14416"}
 @dataclass
 class Source:
     label: str
-    kind: Literal["passage", "record"]
+    kind: Literal["passage", "record", "photo"]
     title: str
     text: str
     heading: str | None = None
@@ -87,6 +88,8 @@ class Ctx:
     # otherwise the router decides.
     language: str = "en"
     language_known: bool = False
+    # Photos attached to the message (labelled P1, P2, ...).
+    photos: list[Photo] = field(default_factory=list)
     usages: list[Usage] = field(default_factory=list)
     verdicts: list[tuple[Verdict, Usage]] = field(default_factory=list)
     sources: list[Source] = field(default_factory=list)
@@ -131,7 +134,8 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
                 message=ctx.message,
                 history=ctx.history,
                 today=f"{today():%A %Y-%m-%d}",
-                specialties=[(s["id"], s["name"]) for s in SPECIALTIES],
+                specialties=await booking.bookable_specialties(ctx.db),
+                images=[p.block() for p in ctx.photos],
             )
         )
         ctx.usages.append(usage)
@@ -146,7 +150,7 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
         if decision.wants_doctor and decision.intent != "booking":
             ctx.route_intent = "doctor"
             return {"next": "info"}
-        if decision.intent in ("greeting", "other"):
+        if decision.intent in ("greeting", "thanks", "other"):
             return {"next": "info"}
         if decision.intent == "booking":
             return {"next": "booking"}
@@ -185,6 +189,17 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
                 ctx.content = await lang_text.text("no_doctor", ctx.language)
                 ctx.meta["open_booking"] = True
             return {}
+        if ctx.route_intent == "thanks":
+            ctx.content = await lang_text.text("thanks", ctx.language)
+            nxt = await next_for_patient(ctx.db, ctx.patient.id) if ctx.patient else None
+            if nxt is not None:
+                ctx.content += " " + await lang_text.text(
+                    "next_visit",
+                    ctx.language,
+                    doctor=nxt.doctor.full_name,
+                    when=friendly_when(nxt.starts_at),
+                )
+            return {}
         key = "greeting" if ctx.route_intent == "greeting" else "out_of_scope"
         ctx.content = await lang_text.text(key, ctx.language)
         return {}
@@ -198,7 +213,31 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
             "consultation_type": "any",
             "reason": None,
         }
-        proposal, why_not = await booking.propose(ctx.db, BookingRequest(**request))
+        req = BookingRequest(**request)
+        if req.options:
+            choices, why_not = await booking.options(ctx.db, req)
+            if len(choices) > 1:
+                ctx.kind = MessageKind.BOOKING
+                one_doctor = len({c.doctor_id for c in choices}) == 1
+                key = "booking_times" if one_doctor else "booking_options"
+                ctx.content = await lang_text.text(key, ctx.language, doctor=choices[0].doctor_name)
+                ctx.meta["booking_options"] = [c.as_meta() for c in choices]
+                return {}
+            proposal = choices[0] if choices else None
+        else:
+            proposal, why_not = await booking.propose(ctx.db, req)
+        if proposal is None and (req.specialty or req.doctor_name):
+            # Nobody of that kind (or by that name) is free: offer whoever is, rather than
+            # leaving the patient at a dead end.
+            wider = req.model_copy(update={"specialty": None, "doctor_name": None, "options": True})
+            choices, _ = await booking.options(ctx.db, wider)
+            if choices:
+                ctx.kind = MessageKind.BOOKING
+                ctx.content = await lang_text.text(
+                    "booking_fallback", ctx.language, reason=why_not or ""
+                )
+                ctx.meta["booking_options"] = [c.as_meta() for c in choices]
+                return {}
         if proposal is None:
             ctx.kind = MessageKind.INFO
             ctx.content = await lang_text.text("no_times", ctx.language, reason=why_not or "")
@@ -255,6 +294,15 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
             ctx.sources.append(
                 Source(label=f"R{i}", kind="record", title=r.title, text=r.text, record_kind=r.kind)
             )
+        for p in ctx.photos:
+            ctx.sources.append(
+                Source(
+                    label=p.label,
+                    kind="photo",
+                    title=f"Your photo {p.label[1:]}" if len(ctx.photos) > 1 else "Your photo",
+                    text="A photo you attached to your question.",
+                )
+            )
         await ctx.emit({"type": "sources", "count": len(ctx.sources)})
         return {"next": "answer" if ctx.sources else "abstain"}
 
@@ -267,7 +315,8 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
         async def on_text(t: str) -> None:
             await ctx.emit({"type": "delta", "text": t})
 
-        result = await ctx.brain.answer(_answer_context(ctx), ctx.history, on_text)
+        extra = {"images": [p.block() for p in ctx.photos]} if ctx.photos else {}
+        result = await ctx.brain.answer(_answer_context(ctx), ctx.history, on_text, **extra)
         ctx.usages.append(result.usage)
         ctx.draft = result
         text = result.text.strip()
@@ -282,7 +331,8 @@ def build(ctx: Ctx):  # type: ignore[no-untyped-def]
     async def verify(_: State) -> State:
         await ctx.emit({"type": "status", "stage": "checking"})
         assert ctx.draft is not None
-        verdict, usage = await ctx.brain.verify(_verify_material(ctx))
+        extra = {"images": [p.block() for p in ctx.photos]} if ctx.photos else {}
+        verdict, usage = await ctx.brain.verify(_verify_material(ctx), **extra)
         ctx.usages.append(usage)
         ctx.verdicts.append((verdict, usage))
         if verdict.red_flag:
@@ -396,6 +446,10 @@ def _sources_block(ctx: Ctx) -> str:
     ] or ["(none)"]
     parts.append("\nPATIENT RECORDS:")
     parts += [f"[{s.label}] {s.title}\n{s.text}" for s in records] or ["(none)"]
+    photos = [s for s in ctx.sources if s.kind == "photo"]
+    if photos:
+        parts.append("\nPHOTOS (shown above, in this order):")
+        parts += [f"[{s.label}] {s.title}" for s in photos]
     return "\n\n".join(parts)
 
 

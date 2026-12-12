@@ -68,23 +68,34 @@ class FakeBrain:
     verdicts: list[Verdict] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
     contexts: list[str] = field(default_factory=list)
+    # How many photos each call was given: (step, count).
+    images: list[tuple[str, int]] = field(default_factory=list)
 
     async def route(self, data: RouteInput) -> tuple[RouteDecision, Usage]:
         self.calls.append("route")
+        self.images.append(("route", len(data.images)))
         return self.routes.pop(0), Usage("route", "claude-haiku-5-5", 400, 60)
 
     async def answer(
-        self, context: str, history: list[Turn], on_text: Callable[[str], Awaitable[None]]
+        self,
+        context: str,
+        history: list[Turn],
+        on_text: Callable[[str], Awaitable[None]],
+        images: list[dict] | None = None,
     ) -> AnswerResult:
         self.calls.append("answer")
+        self.images.append(("answer", len(images or [])))
         self.contexts.append(context)
         text = self.answers.pop(0)
         for i in range(0, len(text), 12):
             await on_text(text[i : i + 12])
         return AnswerResult(text, "end_turn", Usage("answer", "claude-sonnet-5-5", 1500, 120))
 
-    async def verify(self, material: str) -> tuple[Verdict, Usage]:
+    async def verify(
+        self, material: str, images: list[dict] | None = None
+    ) -> tuple[Verdict, Usage]:
         self.calls.append("verify")
+        self.images.append(("verify", len(images or [])))
         return self.verdicts.pop(0), Usage("verify", "claude-sonnet-5-5", 1800, 90)
 
 

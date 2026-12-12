@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
 import { api, errorMessage, type Schemas } from '@/lib/api/client';
+import { deviceFile } from '@/lib/api/device-file';
 
 export type KnowledgeOverview = Schemas['KnowledgeOverview'];
 export type Collection = Schemas['CollectionOut'];
@@ -60,7 +61,7 @@ export function useUploadDocument(slug: string) {
       if (Platform.OS === 'web' && asset.file) {
         form.append('file', asset.file, asset.name);
       } else {
-        form.append('file', { uri: asset.uri, name: asset.name, type: asset.mimeType ?? 'application/octet-stream' } as unknown as Blob);
+        form.append('file', deviceFile(asset.uri, asset.name, asset.mimeType ?? 'application/octet-stream'));
       }
       return unwrap(
         await api.POST('/admin/knowledge/collections/{slug}/documents', {

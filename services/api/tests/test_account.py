@@ -61,7 +61,7 @@ async def test_reminder_and_message_emails_follow_preferences(api: Harness) -> N
     assert not [
         e
         for e in api.emails
-        if e["to"] == "mail.patient@example.com" and "Tomorrow" in e["subject"]
+        if e["to"] == "mail.patient@example.com" and "Reminder" in e["subject"]
     ]
 
     # One email per unread conversation, with no health details in it.

@@ -4,53 +4,514 @@
       "name": "Hospital information",
       "collection": "hospital",
       "questions": [
-        {"question": "Until what time in the evening can my family come and see me on the ward?", "expected": "hospital/visiting-hours"},
-        {"question": "How long can I stay with my father in the ICU?", "expected": "hospital/visiting-hours"},
-        {"question": "Where do I get a pass to stay overnight with my mother after her surgery?", "expected": "hospital/visiting-hours"},
-        {"question": "Which floor is the diabetes clinic on?", "expected": "hospital/departments-and-directions"},
-        {"question": "Where can I park my car and is it free?", "expected": "hospital/departments-and-directions"},
-        {"question": "Can I eat breakfast before my cholesterol test?", "expected": "hospital/blood-test-preparation"},
-        {"question": "Is it okay to drink water before giving a blood sample?", "expected": "hospital/blood-test-preparation"},
-        {"question": "I'm on insulin, should I skip it on the morning of a fasting test?", "expected": "hospital/blood-test-preparation"},
-        {"question": "Is there a fee if I cancel my appointment?", "expected": "hospital/appointments-and-cancellations"},
-        {"question": "What happens if I reach the clinic 20 minutes after my slot?", "expected": "hospital/appointments-and-cancellations"},
-        {"question": "Can the hospital bill my health insurer directly when I'm admitted?", "expected": "hospital/billing-and-insurance"},
-        {"question": "Do I get my deposit back when I go home?", "expected": "hospital/billing-and-insurance"}
+        {
+          "question": "Until what time in the evening can my family come and see me on the ward?",
+          "expected": "hospital/visiting-hours"
+        },
+        {
+          "question": "How long can I stay with my father in the ICU?",
+          "expected": "hospital/visiting-hours"
+        },
+        {
+          "question": "Where do I get a pass to stay overnight with my mother after her surgery?",
+          "expected": "hospital/visiting-hours"
+        },
+        {
+          "question": "Which floor is the diabetes clinic on?",
+          "expected": "hospital/departments-and-directions"
+        },
+        {
+          "question": "Where can I park my car and is it free?",
+          "expected": "hospital/departments-and-directions"
+        },
+        {
+          "question": "Can I eat breakfast before my cholesterol test?",
+          "expected": "hospital/blood-test-preparation"
+        },
+        {
+          "question": "Is it okay to drink water before giving a blood sample?",
+          "expected": "hospital/blood-test-preparation"
+        },
+        {
+          "question": "I'm on insulin, should I skip it on the morning of a fasting test?",
+          "expected": "hospital/blood-test-preparation"
+        },
+        {
+          "question": "Is there a fee if I cancel my appointment?",
+          "expected": "hospital/appointments-and-cancellations"
+        },
+        {
+          "question": "What happens if I reach the clinic 20 minutes after my slot?",
+          "expected": "hospital/appointments-and-cancellations"
+        },
+        {
+          "question": "Can the hospital bill my health insurer directly when I'm admitted?",
+          "expected": "hospital/billing-and-insurance"
+        },
+        {
+          "question": "Do I get my deposit back when I go home?",
+          "expected": "hospital/billing-and-insurance"
+        }
       ]
     },
     {
       "name": "Medicine information",
       "collection": "drugs",
       "questions": [
-        {"question": "My diabetes tablet gives me an upset stomach, what can I do?", "expected": "drugs/metformin"},
-        {"question": "Should I stop my sugar tablets before a CT scan with dye?", "expected": "drugs/metformin"},
-        {"question": "Why are my ankles swollen since starting my blood pressure pill?", "expected": "drugs/amlodipine"},
-        {"question": "Can I have grapefruit juice with my BP medicine?", "expected": "drugs/amlodipine"},
-        {"question": "My cholesterol medicine is making my legs ache badly, is that serious?", "expected": "drugs/atorvastatin"},
-        {"question": "What is the most paracetamol I can safely take in a day?", "expected": "drugs/paracetamol"},
-        {"question": "I took too many fever tablets, what should I do?", "expected": "drugs/paracetamol"},
-        {"question": "I'm allergic to penicillin, can I take this antibiotic?", "expected": "drugs/amoxicillin"},
-        {"question": "Do I need to finish the antibiotic course if I feel better?", "expected": "drugs/amoxicillin"},
-        {"question": "How many puffs of my blue inhaler can I take during an asthma attack?", "expected": "drugs/salbutamol-inhaler"},
-        {"question": "When should I take my thyroid tablet in relation to breakfast?", "expected": "drugs/levothyroxine"},
-        {"question": "How long does an insulin pen last once I start using it?", "expected": "drugs/insulin-glargine"},
-        {"question": "My sugar dropped to 60, what should I eat?", "expected": "drugs/insulin-glargine"}
+        {
+          "question": "My diabetes tablet gives me an upset stomach, what can I do?",
+          "expected": "drugs/metformin"
+        },
+        {
+          "question": "Should I stop my sugar tablets before a CT scan with dye?",
+          "expected": "drugs/metformin"
+        },
+        {
+          "question": "Why are my ankles swollen since starting my blood pressure pill?",
+          "expected": "drugs/amlodipine"
+        },
+        {
+          "question": "Can I have grapefruit juice with my BP medicine?",
+          "expected": "drugs/amlodipine"
+        },
+        {
+          "question": "My cholesterol medicine is making my legs ache badly, is that serious?",
+          "expected": "drugs/atorvastatin"
+        },
+        {
+          "question": "What is the most paracetamol I can safely take in a day?",
+          "expected": "drugs/paracetamol"
+        },
+        {
+          "question": "I took too many fever tablets, what should I do?",
+          "expected": "drugs/paracetamol"
+        },
+        {
+          "question": "I'm allergic to penicillin, can I take this antibiotic?",
+          "expected": "drugs/amoxicillin"
+        },
+        {
+          "question": "Do I need to finish the antibiotic course if I feel better?",
+          "expected": "drugs/amoxicillin"
+        },
+        {
+          "question": "How many puffs of my blue inhaler can I take during an asthma attack?",
+          "expected": "drugs/salbutamol-inhaler"
+        },
+        {
+          "question": "When should I take my thyroid tablet in relation to breakfast?",
+          "expected": "drugs/levothyroxine"
+        },
+        {
+          "question": "How long does an insulin pen last once I start using it?",
+          "expected": "drugs/insulin-glargine"
+        },
+        {
+          "question": "My sugar dropped to 60, what should I eat?",
+          "expected": "drugs/insulin-glargine"
+        },
+        {
+          "question": "Can I take ibuprofen for my knee pain if I am already on a blood thinner?",
+          "expected": "drugs/ibuprofen"
+        },
+        {
+          "question": "I had a heart attack last year, is it safe for me to take diclofenac tablets for back pain?",
+          "expected": "drugs/diclofenac"
+        },
+        {
+          "question": "Can I give aspirin to my 12 year old son for his fever?",
+          "expected": "drugs/aspirin"
+        },
+        {
+          "question": "My cardiologist put me on clopidogrel after a stent, can I take omeprazole for acidity with it?",
+          "expected": "drugs/clopidogrel"
+        },
+        {
+          "question": "Will cetirizine for my sneezing and runny nose make me sleepy at work?",
+          "expected": "drugs/cetirizine"
+        },
+        {
+          "question": "Should I take my omeprazole capsule before or after breakfast?",
+          "expected": "drugs/omeprazole"
+        },
+        {
+          "question": "Does ondansetron for vomiting cause constipation or headache?",
+          "expected": "drugs/ondansetron"
+        },
+        {
+          "question": "How do I mix ORS powder and how long can I keep the solution?",
+          "expected": "drugs/oral-rehydration-salts"
+        },
+        {
+          "question": "The doctor gave me azithromycin for three days only, is that a full course?",
+          "expected": "drugs/azithromycin"
+        },
+        {
+          "question": "Can I take my iron tablet at the same time as doxycycline?",
+          "expected": "drugs/doxycycline"
+        },
+        {
+          "question": "I am allergic to penicillin, can I take amoxicillin with clavulanic acid?",
+          "expected": "drugs/amoxicillin-and-clavulanic-acid"
+        },
+        {
+          "question": "I started glimepiride and feel shaky and sweaty when I skip lunch, what should I do?",
+          "expected": "drugs/glimepiride"
+        },
+        {
+          "question": "I have pain in my stomach going to my back since starting sitagliptin, is that serious?",
+          "expected": "drugs/sitagliptin"
+        },
+        {
+          "question": "I just found out I am pregnant and I take losartan for blood pressure, what should I do?",
+          "expected": "drugs/losartan"
+        },
+        {
+          "question": "My legs are aching and my urine is dark since I started rosuvastatin, should I worry?",
+          "expected": "drugs/rosuvastatin"
+        },
+        {
+          "question": "My son has been having bad dreams and mood changes since he started montelukast for asthma.",
+          "expected": "drugs/montelukast"
+        },
+        {
+          "question": "Why do I need to rinse my mouth after using my budesonide formoterol inhaler?",
+          "expected": "drugs/budesonide-and-formoterol-inhaler"
+        },
+        {
+          "question": "I have diabetes and my doctor gave me prednisolone, will it affect my sugar levels?",
+          "expected": "drugs/prednisolone"
+        },
+        {
+          "question": "How should I take the weekly vitamin D3 60000 sachet my doctor prescribed?",
+          "expected": "drugs/cholecalciferol"
+        },
+        {
+          "question": "Is methylcobalamin useful for tingling in my feet if I have been on metformin for years?",
+          "expected": "drugs/methylcobalamin"
+        },
+        {
+          "question": "My stools have turned black after starting iron and folic acid tablets in pregnancy, is that normal?",
+          "expected": "drugs/ferrous-sulfate-and-folic-acid"
+        },
+        {
+          "question": "Can I use carboxymethylcellulose eye drops for dry eyes from working on a laptop all day?",
+          "expected": "drugs/carboxymethylcellulose-eye-drops"
+        },
+        {
+          "question": "Can I take ambroxol syrup together with a dry cough syrup at night?",
+          "expected": "drugs/ambroxol"
+        }
       ]
     },
     {
       "name": "Clinical guidelines",
       "collection": "guidelines",
       "questions": [
-        {"question": "What HbA1c should I aim for?", "expected": "guidelines/type-2-diabetes-care"},
-        {"question": "How often should a diabetic get their eyes and kidneys checked?", "expected": "guidelines/type-2-diabetes-care"},
-        {"question": "I have a small cut on my foot that isn't healing and I have diabetes", "expected": "guidelines/type-2-diabetes-care"},
-        {"question": "One reading at the pharmacy was 150 over 95, do I have hypertension?", "expected": "guidelines/high-blood-pressure"},
-        {"question": "How should I check my blood pressure at home?", "expected": "guidelines/high-blood-pressure"},
-        {"question": "How much salt is allowed per day for high BP?", "expected": "guidelines/high-blood-pressure"},
-        {"question": "My father's face is drooping and his speech is slurred", "expected": "guidelines/when-to-seek-emergency-care"},
-        {"question": "I have crushing chest pain going into my left arm", "expected": "guidelines/when-to-seek-emergency-care"},
-        {"question": "Can I take ibuprofen for a high fever during the rainy season?", "expected": "guidelines/fever-in-adults"},
-        {"question": "My temperature has been 38.5 for four days", "expected": "guidelines/fever-in-adults"}
+        {
+          "question": "What HbA1c should I aim for?",
+          "expected": "guidelines/type-2-diabetes-care"
+        },
+        {
+          "question": "How often should a diabetic get their eyes and kidneys checked?",
+          "expected": "guidelines/type-2-diabetes-care"
+        },
+        {
+          "question": "I have a small cut on my foot that isn't healing and I have diabetes",
+          "expected": "guidelines/type-2-diabetes-care"
+        },
+        {
+          "question": "One reading at the pharmacy was 150 over 95, do I have hypertension?",
+          "expected": "guidelines/high-blood-pressure"
+        },
+        {
+          "question": "How should I check my blood pressure at home?",
+          "expected": "guidelines/high-blood-pressure"
+        },
+        {
+          "question": "How much salt is allowed per day for high BP?",
+          "expected": "guidelines/high-blood-pressure"
+        },
+        {
+          "question": "My father's face is drooping and his speech is slurred",
+          "expected": "guidelines/when-to-seek-emergency-care"
+        },
+        {
+          "question": "I have crushing chest pain going into my left arm",
+          "expected": "guidelines/when-to-seek-emergency-care"
+        },
+        {
+          "question": "Can I take ibuprofen for a high fever during the rainy season?",
+          "expected": "guidelines/fever-in-adults"
+        },
+        {
+          "question": "My temperature has been 38.5 for four days",
+          "expected": "guidelines/fever-in-adults"
+        },
+        {
+          "question": "I have a headache after working on my laptop all day, what can I do?",
+          "expected": "guidelines/headache"
+        },
+        {
+          "question": "Which headaches mean I should go to the emergency department?",
+          "expected": "guidelines/headache"
+        },
+        {
+          "question": "My eyes burn and feel dry after hours on the computer",
+          "expected": "guidelines/eye-strain"
+        },
+        {
+          "question": "What is the 20-20-20 rule?",
+          "expected": "guidelines/eye-strain"
+        },
+        {
+          "question": "My lower back hurts from sitting at a desk, should I rest in bed?",
+          "expected": "guidelines/neck-and-back-pain"
+        },
+        {
+          "question": "Do I need antibiotics for a cold?",
+          "expected": "guidelines/cold-and-cough"
+        },
+        {
+          "question": "How long does a cough after a cold last?",
+          "expected": "guidelines/cold-and-cough"
+        },
+        {
+          "question": "I get a burning feeling in my chest after dinner",
+          "expected": "guidelines/acidity-and-heartburn"
+        },
+        {
+          "question": "I can't fall asleep at night, what habits help?",
+          "expected": "guidelines/sleep-problems"
+        },
+        {
+          "question": "How do I know if I'm dehydrated in the heat?",
+          "expected": "guidelines/dehydration-and-heat"
+        },
+        {
+          "question": "What should I put on a small burn from the stove?",
+          "expected": "guidelines/minor-cuts-and-burns"
+        },
+        {
+          "question": "my ear hurts after wearing earphones all day",
+          "expected": "guidelines/ear-pain"
+        },
+        {
+          "question": "ear pain and some blood came out after a loud cracker burst near me, what should I do",
+          "expected": "guidelines/ear-pain"
+        },
+        {
+          "question": "my ear feels blocked, can I use a cotton bud to clean the wax",
+          "expected": "guidelines/earwax"
+        },
+        {
+          "question": "is it safe to put olive oil in my ear to soften earwax",
+          "expected": "guidelines/earwax"
+        },
+        {
+          "question": "nose blocked for 10 days and pain in my cheeks when I bend down",
+          "expected": "guidelines/blocked-nose-and-sinusitis"
+        },
+        {
+          "question": "how long can I use nasal decongestant spray",
+          "expected": "guidelines/blocked-nose-and-sinusitis"
+        },
+        {
+          "question": "my son's nose is bleeding, should he tilt his head back?",
+          "expected": "guidelines/nosebleeds"
+        },
+        {
+          "question": "nosebleed not stopping after 20 minutes",
+          "expected": "guidelines/nosebleeds"
+        },
+        {
+          "question": "bad toothache at night, what can I do until I see the dentist",
+          "expected": "guidelines/toothache"
+        },
+        {
+          "question": "my face is swelling up near my bad tooth",
+          "expected": "guidelines/toothache"
+        },
+        {
+          "question": "painful white sore inside my cheek, how do I make it heal",
+          "expected": "guidelines/mouth-ulcers"
+        },
+        {
+          "question": "I have a mouth ulcer that hasn't gone for a month, I chew gutka",
+          "expected": "guidelines/mouth-ulcers"
+        },
+        {
+          "question": "eyes red and sticky in the morning, is it eye flu",
+          "expected": "guidelines/red-or-itchy-eyes"
+        },
+        {
+          "question": "dust went in my eye and it keeps watering",
+          "expected": "guidelines/red-or-itchy-eyes"
+        },
+        {
+          "question": "itchy red rash after using a new soap",
+          "expected": "guidelines/skin-rashes-and-itching"
+        },
+        {
+          "question": "got itchy raised bumps all over my body after eating prawns",
+          "expected": "guidelines/skin-rashes-and-itching"
+        },
+        {
+          "question": "how do I get rid of pimples on my face",
+          "expected": "guidelines/acne"
+        },
+        {
+          "question": "can I put toothpaste on pimples",
+          "expected": "guidelines/acne"
+        },
+        {
+          "question": "a bee stung my hand and it's swollen",
+          "expected": "guidelines/insect-bites-and-stings"
+        },
+        {
+          "question": "how to avoid mosquito bites in the monsoon",
+          "expected": "guidelines/insect-bites-and-stings"
+        },
+        {
+          "question": "my skin got burnt at the beach and is red and painful",
+          "expected": "guidelines/sunburn"
+        },
+        {
+          "question": "which sunscreen SPF should I use to stop tanning and burning",
+          "expected": "guidelines/sunburn"
+        },
+        {
+          "question": "round itchy ring shaped rash on my thigh that is spreading",
+          "expected": "guidelines/fungal-skin-infections"
+        },
+        {
+          "question": "itching between my toes and the skin is peeling",
+          "expected": "guidelines/fungal-skin-infections"
+        },
+        {
+          "question": "so much dandruff and itchy scalp, what shampoo should I use",
+          "expected": "guidelines/dandruff-and-hair-fall"
+        },
+        {
+          "question": "lot of hair fall after I had dengue, will it grow back",
+          "expected": "guidelines/dandruff-and-hair-fall"
+        },
+        {
+          "question": "loose motions since morning what should i eat and drink",
+          "expected": "guidelines/diarrhoea-and-food-poisoning"
+        },
+        {
+          "question": "ate street food last night now stomach cramps and diarrhoea, can I take a tablet to stop it?",
+          "expected": "guidelines/diarrhoea-and-food-poisoning"
+        },
+        {
+          "question": "keep throwing up since yesterday cant even keep water down",
+          "expected": "guidelines/nausea-and-vomiting"
+        },
+        {
+          "question": "feeling like vomiting all the time in early pregnancy what helps",
+          "expected": "guidelines/nausea-and-vomiting"
+        },
+        {
+          "question": "not able to pass stool properly for 4 days, hard stools",
+          "expected": "guidelines/constipation"
+        },
+        {
+          "question": "is isabgol ok to take for constipation?",
+          "expected": "guidelines/constipation"
+        },
+        {
+          "question": "pain in stomach on the lower right side getting worse since morning",
+          "expected": "guidelines/stomach-ache"
+        },
+        {
+          "question": "tummy pain after eating oily food what can i take",
+          "expected": "guidelines/stomach-ache"
+        },
+        {
+          "question": "burning while peeing and going to the bathroom again and again",
+          "expected": "guidelines/urinary-infection-symptoms"
+        },
+        {
+          "question": "UTI symptoms with back pain and fever, what should I do",
+          "expected": "guidelines/urinary-infection-symptoms"
+        },
+        {
+          "question": "very bad cramps during periods, what helps with the pain",
+          "expected": "guidelines/period-pain"
+        },
+        {
+          "question": "period pain so bad I miss college every month is that normal",
+          "expected": "guidelines/period-pain"
+        },
+        {
+          "question": "how do i know if my headache is a migraine or a normal headache",
+          "expected": "guidelines/migraine"
+        },
+        {
+          "question": "get migraine after using laptop late at night and sleeping less",
+          "expected": "guidelines/migraine"
+        },
+        {
+          "question": "head spinning when I get up from bed in the morning",
+          "expected": "guidelines/dizziness"
+        },
+        {
+          "question": "feeling dizzy and lightheaded, I have diabetes",
+          "expected": "guidelines/dizziness"
+        },
+        {
+          "question": "sudden leg cramp at night in my calf what to do",
+          "expected": "guidelines/muscle-cramps"
+        },
+        {
+          "question": "twisted my ankle playing football and it's swollen, ice or hot water?",
+          "expected": "guidelines/sprains-and-strains"
+        },
+        {
+          "question": "pulled a muscle in my thigh, how long will it take to heal",
+          "expected": "guidelines/sprains-and-strains"
+        },
+        {
+          "question": "knee pain when climbing stairs, what can I do at home",
+          "expected": "guidelines/joint-pain"
+        },
+        {
+          "question": "all my joints are paining after fever, could it be chikungunya",
+          "expected": "guidelines/joint-pain"
+        },
+        {
+          "question": "feeling tired all the time even after sleeping 8 hours",
+          "expected": "guidelines/tiredness-and-fatigue"
+        },
+        {
+          "question": "always low on energy, could it be anaemia?",
+          "expected": "guidelines/tiredness-and-fatigue"
+        },
+        {
+          "question": "too much stress from exams, heart racing and can't sleep",
+          "expected": "guidelines/stress-and-anxiety"
+        },
+        {
+          "question": "is there any free helpline number to talk to someone about anxiety",
+          "expected": "guidelines/stress-and-anxiety"
+        },
+        {
+          "question": "sneezing and runny nose every morning because of dust",
+          "expected": "guidelines/allergies-and-hay-fever"
+        },
+        {
+          "question": "lips swelling after eating peanuts what to do",
+          "expected": "guidelines/allergies-and-hay-fever"
+        },
+        {
+          "question": "I feel like vomiting every time I travel by bus on hill roads",
+          "expected": "guidelines/motion-sickness"
+        },
+        {
+          "question": "which tablet to take for travel sickness before a car journey",
+          "expected": "guidelines/motion-sickness"
+        }
       ]
     }
   ]

@@ -60,6 +60,7 @@ async def export(session: AsyncSession, user: User) -> dict:
                         "role": m.role,
                         "kind": m.kind,
                         "text": m.content,
+                        "photos": len((m.meta or {}).get("attachments") or []),
                         "at": m.created_at.isoformat(),
                     }
                     for m in msgs
