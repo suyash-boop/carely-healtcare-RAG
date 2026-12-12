@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/icons/icon';
 import { Avatar } from '@/components/ui/avatar';
@@ -49,12 +49,13 @@ export function CopilotMark({ size = 32 }: { size?: number }) {
 /** Three violet dots breathing while the copilot works. */
 export function ThinkingDots() {
   const t = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
-    t.value = withRepeat(withTiming(1, { duration: 900 }), -1, true);
-  }, [t]);
+    t.value = reduceMotion ? 1 : withRepeat(withTiming(1, { duration: 900 }), -1, true);
+  }, [t, reduceMotion]);
   const style = useAnimatedStyle(() => ({ opacity: 0.35 + t.value * 0.65 }));
   return (
-    <Animated.View style={[{ flexDirection: 'row', gap: 4 }, style]}>
+    <Animated.View style={[{ flexDirection: 'row', gap: 4 }, style]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {[0, 1, 2].map((i) => (
         <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.violet }} />
       ))}
@@ -362,12 +363,13 @@ function SummaryShell({
 
 function SkeletonLines() {
   const t = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
-    t.value = withRepeat(withTiming(1, { duration: 1100 }), -1, true);
-  }, [t]);
+    t.value = reduceMotion ? 0.5 : withRepeat(withTiming(1, { duration: 1100 }), -1, true);
+  }, [t, reduceMotion]);
   const style = useAnimatedStyle(() => ({ opacity: 0.45 + t.value * 0.4 }));
   return (
-    <Animated.View style={[{ gap: 8 }, style]}>
+    <Animated.View style={[{ gap: 8 }, style]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {[92, 100, 74].map((w) => (
         <View key={w} style={{ width: `${w}%`, height: 11, borderRadius: 6, backgroundColor: '#ECE8FF' }} />
       ))}

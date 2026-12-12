@@ -51,6 +51,7 @@ function ConsentForm({ data }: { data: PatientOnboarding }) {
 
   return (
     <FormScreen
+      testID="onboarding-consent"
       title={t('consent.title')}
       subtitle={t('consent.subtitle')}
       step={progress}
@@ -63,6 +64,7 @@ function ConsentForm({ data }: { data: PatientOnboarding }) {
         icon={<Badge name="sparkle" bg={colors['violet-soft']} ink={colors.violet} />}
         value={ai}
         onChange={setAi}
+        testID="consent-ai"
       />
       <ToggleCard
         title={t('consent.privacyTitle')}
@@ -70,6 +72,7 @@ function ConsentForm({ data }: { data: PatientOnboarding }) {
         icon={<Badge name="document" bg={colors['blue-soft']} ink={colors['blue-deep']} />}
         value={privacy}
         onChange={setPrivacy}
+        testID="consent-privacy"
         required
       />
       <ToggleCard
@@ -78,6 +81,7 @@ function ConsentForm({ data }: { data: PatientOnboarding }) {
         icon={<Badge name="check" bg={colors['mint-soft']} ink={colors['mint-deep']} />}
         value={terms}
         onChange={setTerms}
+        testID="consent-terms"
         required
       />
       <Text variant="caption" align="center">

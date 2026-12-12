@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,15 +61,13 @@ async def _busy(
     *,
     ignore: uuid.UUID | None = None,
 ) -> list[tuple[datetime, datetime]]:
-    query = select(Appointment.starts_at, Appointment.ends_at).where(
-        Appointment.practitioner_id == doctor_id,
-        Appointment.status == AppointmentStatus.BOOKED,
-        Appointment.starts_at < end,
-        Appointment.ends_at > start,
+    # Through a database function: a patient may see when a doctor is busy, never whose
+    # appointment it is (row-level security hides other patients' rows).
+    rows = await session.execute(
+        text("SELECT starts_at, ends_at FROM doctor_busy_times(:d, :f, :t, :i)"),
+        {"d": doctor_id, "f": start, "t": end, "i": ignore},
     )
-    if ignore:
-        query = query.where(Appointment.id != ignore)
-    return [(s, e) for s, e in (await session.execute(query)).all()]
+    return [(s, e) for s, e in rows.all()]
 
 
 async def slots(

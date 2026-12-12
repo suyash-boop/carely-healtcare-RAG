@@ -142,6 +142,7 @@ function LabOrderForm({ encounterId, onDone, alreadyOrdered }: { encounterId: st
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on, disabled: done }}
                     accessibilityLabel={done ? t('clinic.alreadyOrdered', { name: test.name }) : test.name}
+                    hitSlop={{ top: 3, bottom: 3 }}
                     style={{
                       minHeight: 38,
                       paddingHorizontal: 12,

@@ -1,0 +1,11 @@
+# Sign up with a new email and the development code, then choose the patient role.
+appId: ${APP_ID}
+name: Sign up (new email + development code)
+tags:
+  - auth
+---
+- runFlow: ../subflows/launch.yaml
+- runFlow: ../subflows/sign-up-new-patient.yaml
+# The first onboarding step is showing, with the step counter.
+- assertVisible:
+    id: "about-first-name"

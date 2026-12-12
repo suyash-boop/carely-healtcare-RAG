@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/icons/icon';
 import { LoadingScreen } from '@/components/layout/loading-screen';
@@ -146,6 +146,7 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
               variant="secondary"
               style={{ flex: 1 }}
               onPress={() => setCancelOpen(true)}
+              testID="visit-cancel"
             />
             <Button
               title={t('reschedule')}
@@ -165,7 +166,7 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
       {notice ? (
         <Animated.View
           key={notice}
-          entering={FadeInDown.springify().damping(18)}
+          entering={FadeInDown.duration(260).easing(Easing.out(Easing.cubic))}
           style={{
             flexDirection: 'row',
             gap: 10,
@@ -175,6 +176,7 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
             padding: 12,
           }}
           accessibilityLiveRegion="polite"
+          testID="visit-notice"
         >
           <View
             style={{
@@ -239,6 +241,7 @@ function Details({ appointment: a, fromBooking }: { appointment: Appointment; fr
             title={t('cancelVisit')}
             style={{ flex: 1, backgroundColor: colors.urgent }}
             loading={cancel.isPending}
+            testID="visit-cancel-confirm"
             onPress={() =>
               cancel.mutate(reason, {
                 onSuccess: () => {

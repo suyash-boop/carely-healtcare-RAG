@@ -1,0 +1,57 @@
+# The seeded patient books the first free time with the first doctor who has one, sees the
+# confirmation, then cancels it again so repeated runs don't fill the doctor's diary.
+appId: ${APP_ID}
+name: Book a visit
+tags:
+  - visits
+---
+- runFlow: ../subflows/sign-in-patient.yaml
+
+- tapOn:
+    id: "tab-visits"
+- tapOn:
+    id: "visits-book"
+
+# Choose a doctor with free times
+- extendedWaitUntil:
+    visible:
+      id: "doctor-row-available"
+    timeout: 20000
+- tapOn:
+    id: "doctor-row-available"
+    index: 0
+
+# The first day with a free time opens on its own; pick its first time
+- extendedWaitUntil:
+    visible:
+      id: "booking-slot"
+    timeout: 20000
+- tapOn:
+    id: "booking-slot"
+    index: 0
+- tapOn:
+    id: "booking-reason"
+- inputText: "Maestro test booking"
+- hideKeyboard
+- tapOn:
+    id: "booking-confirm"
+
+# Booked: the visit opens with a confirmation banner
+- extendedWaitUntil:
+    visible:
+      id: "visit-notice"
+    timeout: 20000
+- assertVisible:
+    id: "visit-cancel"
+
+# Clean up: cancel it
+- tapOn:
+    id: "visit-cancel"
+- tapOn:
+    id: "visit-cancel-confirm"
+- extendedWaitUntil:
+    notVisible:
+      id: "visit-cancel"
+    timeout: 20000
+- assertVisible:
+    id: "visit-notice"

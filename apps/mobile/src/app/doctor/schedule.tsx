@@ -1,5 +1,6 @@
+import { FlashList } from '@shopify/flash-list';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PILL_TAB_BAR_SPACE } from '@/components/navigation/pill-tab-bar';
@@ -38,60 +39,70 @@ export default function DoctorSchedule() {
     setPicked(next);
   };
 
+  const header = (
+    <View style={{ gap: 16, paddingHorizontal: 18, paddingBottom: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text variant="title" accessibilityRole="header">
+            Schedule
+          </Text>
+          <Text variant="body" color={colors.muted}>
+            {schedule.data ? `${weekTotal} ${weekTotal === 1 ? 'visit' : 'visits'} in these 7 days` : ' '}
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <IconButton icon="back" label="Previous week" size={42} onPress={() => move(-7)} />
+          <IconButton icon="chevronRight" label="Next week" size={42} onPress={() => move(7)} />
+        </View>
+      </View>
+
+      {schedule.isPending ? (
+        <ActivityIndicator color={colors.blue} style={{ marginTop: 30 }} />
+      ) : schedule.isError ? (
+        <EmptyNote title="Couldn't load your schedule" body={schedule.error.message} />
+      ) : (
+        <>
+          <WeekStrip days={days} picked={day?.date ?? picked} today={todayIso} onPick={setPicked} />
+          {day ? (
+            <View style={{ gap: 2 }}>
+              <Text variant="heading" accessibilityRole="header">
+                {day.date === todayIso ? `Today, ${day.label}` : day.label}
+              </Text>
+              <Text variant="caption">{day.hours_label ? `Clinic hours ${day.hours_label}` : 'No clinic hours this day'}</Text>
+            </View>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <MeshBackground variant="clinic" />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={schedule.isRefetching} onRefresh={() => void schedule.refetch()} />}
-        contentContainerStyle={{
-          paddingTop: insets.top + 18,
-          paddingBottom: insets.bottom + PILL_TAB_BAR_SPACE,
-          paddingHorizontal: 18,
-          gap: 16,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text variant="title" accessibilityRole="header">
-              Schedule
-            </Text>
-            <Text variant="body" color={colors.muted}>
-              {schedule.data ? `${weekTotal} ${weekTotal === 1 ? 'visit' : 'visits'} in these 7 days` : ' '}
-            </Text>
+      <FlashList
+        data={day?.visits ?? []}
+        keyExtractor={(v) => v.appointment_id}
+        renderItem={({ item }) => (
+          <View style={{ paddingHorizontal: 18, paddingBottom: 10 }}>
+            <QueueCard visit={item} onPress={openQueueVisit} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <IconButton icon="back" label="Previous week" size={42} onPress={() => move(-7)} />
-            <IconButton icon="chevronRight" label="Next week" size={42} onPress={() => move(7)} />
-          </View>
-        </View>
-
-        {schedule.isPending ? (
-          <ActivityIndicator color={colors.blue} style={{ marginTop: 30 }} />
-        ) : schedule.isError ? (
-          <EmptyNote title="Couldn't load your schedule" body={schedule.error.message} />
-        ) : (
-          <>
-            <WeekStrip days={days} picked={day?.date ?? picked} today={todayIso} onPick={setPicked} />
-            {day ? (
-              <View style={{ gap: 10 }}>
-                <View style={{ gap: 2 }}>
-                  <Text variant="heading">{day.date === todayIso ? `Today, ${day.label}` : day.label}</Text>
-                  <Text variant="caption">{day.hours_label ? `Clinic hours ${day.hours_label}` : 'No clinic hours this day'}</Text>
-                </View>
-                {day.visits.length === 0 ? (
-                  <EmptyNote
-                    title={day.hours_label ? 'No visits booked' : 'Day off'}
-                    body={day.hours_label ? 'Free times are open for patients to book.' : 'Patients can’t book you on this day.'}
-                  />
-                ) : (
-                  day.visits.map((v) => <QueueCard key={v.appointment_id} visit={v} onPress={() => openQueueVisit(v)} />)
-                )}
-              </View>
-            ) : null}
-          </>
         )}
-      </ScrollView>
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          day ? (
+            <View style={{ paddingHorizontal: 18 }}>
+              <EmptyNote
+                title={day.hours_label ? 'No visits booked' : 'Day off'}
+                body={day.hours_label ? 'Free times are open for patients to book.' : 'Patients can’t book you on this day.'}
+              />
+            </View>
+          ) : null
+        }
+        refreshing={schedule.isRefetching}
+        onRefresh={() => void schedule.refetch()}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: insets.bottom + PILL_TAB_BAR_SPACE }}
+      />
     </View>
   );
 }
@@ -110,6 +121,7 @@ function WeekStrip({ days, picked, today, onPick }: { days: ScheduleDay[]; picke
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${d.label}, ${count} ${count === 1 ? 'visit' : 'visits'}${off ? ', no clinic' : ''}`}
+            hitSlop={{ top: 2, bottom: 2 }}
             style={[
               {
                 flex: 1,
@@ -122,13 +134,14 @@ function WeekStrip({ days, picked, today, onPick }: { days: ScheduleDay[]; picke
               on ? shadows.raised : off ? null : shadows.soft,
             ]}
           >
-            <Text variant="caption" color={on ? 'rgba(255,255,255,0.75)' : colors.subtle} style={{ fontSize: 11.5 }}>
+            {/* Seven days share one row: the text grows only a little with large system text. */}
+            <Text variant="caption" color={on ? 'rgba(255,255,255,0.75)' : colors.subtle} maxFontSizeMultiplier={1.3} style={{ fontSize: 11.5 }}>
               {d.weekday}
             </Text>
-            <Text variant="subheading" color={on ? '#FFFFFF' : off ? colors.subtle : colors.ink} style={{ fontFamily: fonts.semibold }}>
+            <Text variant="subheading" color={on ? '#FFFFFF' : off ? colors.subtle : colors.ink} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.semibold }}>
               {d.day}
             </Text>
-            <View style={{ flexDirection: 'row', gap: 2, height: 6 }}>
+            <View style={{ flexDirection: 'row', gap: 2, height: 6 }} importantForAccessibility="no-hide-descendants">
               {Array.from({ length: Math.min(count, 4) }, (_, i) => (
                 <View key={i} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: on ? '#FFFFFF' : colors.blue }} />
               ))}

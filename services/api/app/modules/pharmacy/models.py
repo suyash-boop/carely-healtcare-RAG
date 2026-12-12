@@ -42,6 +42,21 @@ class MedicineImage(UUIDPrimaryKey, Timestamps, Base):
         index=True,
         nullable=False,
     )
-    object_key: Mapped[str] = mapped_column(String(300), unique=True, nullable=False)
+    # The pharmacy's own photo in our storage, or a freely licensed photo the app loads
+    # straight from where it is published (external_url, e.g. Wikimedia Commons).
+    object_key: Mapped[str | None] = mapped_column(String(300), unique=True)
+    external_url: Mapped[str | None] = mapped_column(String(500))
     content_type: Mapped[str] = mapped_column(String(100), nullable=False)
     position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # For freely licensed photos: who made it, under which licence, and its page.
+    credit: Mapped[str | None] = mapped_column(String(300))
+    license: Mapped[str | None] = mapped_column(String(60))
+    license_url: Mapped[str | None] = mapped_column(String(300))
+    source_url: Mapped[str | None] = mapped_column(String(500))
+
+    @property
+    def credit_line(self) -> str | None:
+        """e.g. "Photo: Jane Doe, CC BY-SA 4.0"."""
+        if not self.credit and not self.license:
+            return None
+        return "Photo: " + ", ".join(p for p in (self.credit, self.license) if p)

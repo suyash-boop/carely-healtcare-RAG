@@ -4,6 +4,7 @@ The API enqueues tasks through this app; the worker and beat containers run it.
 """
 
 from celery import Celery
+from celery.signals import after_setup_logger, after_setup_task_logger
 
 from app.core.config import get_settings
 
@@ -31,6 +32,15 @@ celery_app.conf.update(
     broker_connection_retry_on_startup=True,
 )
 celery_app.autodiscover_tasks(TASK_MODULES)
+
+
+@after_setup_logger.connect
+@after_setup_task_logger.connect
+def _redact_worker_logs(**_: object) -> None:
+    from app.core.logging import install_redaction
+
+    install_redaction()
+
 
 celery_app.conf.beat_schedule = {
     # Lets the health check confirm that beat and the worker are both running.

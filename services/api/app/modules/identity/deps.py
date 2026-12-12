@@ -5,6 +5,7 @@ from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import rls
 from app.core.db import get_session
 from app.core.errors import PermissionDeniedError, UnauthorizedError
 from app.core.security import decode_access_token
@@ -25,6 +26,10 @@ async def get_current_user(
     user = await session.get(User, claims.user_id)
     if user is None or not user.is_active:
         raise UnauthorizedError("Sign in to continue.", code="session_invalid")
+    revoked = user.sessions_revoked_at
+    if revoked is not None and claims.issued_at < int(revoked.timestamp()):
+        raise UnauthorizedError("Please sign in again.", code="session_revoked")
+    await rls.act_as(session, user)
     return user
 
 

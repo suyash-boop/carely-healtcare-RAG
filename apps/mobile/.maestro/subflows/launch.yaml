@@ -1,0 +1,40 @@
+# Starts Carely signed out, on the welcome screen.
+#
+# Clearing the app's state signs out (the session lives in the app's secure storage). Under
+# Expo Go that clears Expo Go itself, so the project is opened again from the dev server.
+#
+# Needs: APP_ID, EXPO_HOST (the dev server's LAN address). For a dev build also APP_SCHEME.
+appId: ${APP_ID}
+---
+- launchApp:
+    appId: ${APP_ID}
+    clearState: true
+    clearKeychain: true
+    stopApp: true
+
+# Expo Go: open the project from the dev server.
+- runFlow:
+    when:
+      true: ${APP_ID == 'host.exp.exponent' || APP_ID == 'host.exp.Exponent'}
+    commands:
+      - openLink: exp://${EXPO_HOST}:8081
+
+# A development build: point its launcher at the dev server.
+- runFlow:
+    when:
+      true: ${APP_ID != 'host.exp.exponent' && APP_ID != 'host.exp.Exponent'}
+    commands:
+      - openLink: ${APP_SCHEME}://expo-development-client/?url=http%3A%2F%2F${EXPO_HOST}%3A8081
+
+# The first bundle after clearing state can take a while to build.
+- extendedWaitUntil:
+    visible:
+      id: "screen-welcome"
+    timeout: 180000
+
+# Expo Go shows an introduction to its developer menu the first time a project opens
+# after its state is cleared. Its button is a plain "Continue" (the app's own buttons say
+# "Continue with ...", which this exact match doesn't touch).
+- tapOn:
+    text: "Continue"
+    optional: true

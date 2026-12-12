@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.pool import NullPool
 
+from app.core import rls  # registers the listener that tells Postgres who is asking
 from app.core.config import get_settings
 
 # Stable constraint names, so Alembic autogenerate produces predictable migrations.
@@ -55,7 +56,10 @@ def get_engine() -> AsyncEngine:
     global _engine, _session_factory
     if _engine is None:
         settings = get_settings()
-        _engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+        # In production, errors show the SQL without its values, which can be patient data.
+        _engine = create_async_engine(
+            settings.database_url, pool_pre_ping=True, hide_parameters=settings.is_production
+        )
         _session_factory = async_sessionmaker(_engine, expire_on_commit=False)
     return _engine
 
@@ -69,6 +73,7 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 async def get_session() -> AsyncIterator[AsyncSession]:
     """FastAPI dependency: one session per request, rolled back if the request fails."""
     async with get_session_factory()() as session:
+        rls.mark_anonymous(session)
         try:
             yield session
         except Exception:
@@ -80,7 +85,10 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 async def task_session() -> AsyncIterator[AsyncSession]:
     """A session for Celery tasks. Each task run uses its own engine (no pooling), because
     every task runs in a fresh event loop and pooled connections can't cross loops."""
-    engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
+    settings = get_settings()
+    engine = create_async_engine(
+        settings.database_url, poolclass=NullPool, hide_parameters=settings.is_production
+    )
     try:
         async with AsyncSession(engine, expire_on_commit=False) as session:
             yield session

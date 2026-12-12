@@ -1,0 +1,19 @@
+#!/bin/sh
+# List the backups in a destination (default: offsite if configured, else local).
+#
+#   docker compose ... run --rm backup backup-list [local|offsite]
+set -eu
+. /usr/local/bin/backup-common
+
+if [ $# -ge 1 ]; then
+	root=$(root_for "$1")
+elif offsite_enabled; then
+	root=$OFFSITE_ROOT
+else
+	root=$LOCAL_ROOT
+fi
+
+for kind in daily weekly; do
+	echo "== ${root}/${kind}"
+	rclone lsf --dirs-only "$root/$kind" 2>/dev/null | sed 's#/$##' | sort || true
+done

@@ -68,10 +68,10 @@ export default function Conversation() {
       <MeshBackground variant={side === 'doctor' ? 'clinic' : 'patient'} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <IconButton icon="back" label={t('common:back')} size={44} onPress={back} />
+          <IconButton icon="back" label={t('common:back')} size={44} onPress={back} testID="thread-back" />
           {other ? (
             <>
-              <Avatar name={other.other_name} size={42} />
+              <Avatar name={other.other_name} size={42} decorative />
               <View style={{ flex: 1 }}>
                 <Text variant="subheading" numberOfLines={1} accessibilityRole="header">
                   {other.other_name}

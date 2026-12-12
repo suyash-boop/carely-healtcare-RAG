@@ -1,0 +1,39 @@
+# The seeded patient asks the care assistant a question and gets a reply (a checked answer,
+# or the "I can't answer this reliably" card if the library has nothing on it).
+# Needs the assistant to be available (an Anthropic key on the API, and the patient's
+# consent to AI, which the seeded patient has).
+appId: ${APP_ID}
+name: Ask the care assistant
+tags:
+  - assistant
+---
+- runFlow: ../subflows/sign-in-patient.yaml
+
+- tapOn:
+    id: "tab-assistant"
+- extendedWaitUntil:
+    visible:
+      id: "chat-input"
+    timeout: 15000
+- tapOn:
+    id: "chat-input"
+- inputText: "What are the common side effects of paracetamol?"
+- tapOn:
+    id: "chat-send"
+
+# While it works, the reply is drawn as it streams in...
+- extendedWaitUntil:
+    visible:
+      id: "assistant-pending"
+    timeout: 20000
+# ...then it's checked and saved as a message.
+- extendedWaitUntil:
+    visible:
+      id: "assistant-message"
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible:
+      id: "assistant-pending"
+    timeout: 120000
+- assertNotVisible:
+    id: "emergency-takeover"

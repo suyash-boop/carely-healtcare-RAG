@@ -24,7 +24,13 @@ export function TimePicker({ doctorId, value, onChange }: Props) {
 
   if (slots.isPending) {
     return (
-      <View style={{ paddingVertical: 30 }} accessibilityLabel={t('loadingTimes')}>
+      <View
+        style={{ paddingVertical: 30 }}
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityState={{ busy: true }}
+        accessibilityLabel={t('loadingTimes')}
+      >
         <ActivityIndicator color={colors.violet} />
       </View>
     );

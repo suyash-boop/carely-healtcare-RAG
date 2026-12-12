@@ -18,6 +18,7 @@ export default {
   search: 'Search',
   searchPlaceholder: 'Doctor or specialty',
   all: 'All',
+  specialtyFilter: 'Specialty',
   doctorsError: "Couldn't load doctors",
   noMatch: 'No doctors match',
   noMatchQuery: 'Try a different name or specialty.',

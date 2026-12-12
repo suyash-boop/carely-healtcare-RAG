@@ -1,0 +1,148 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: API (lint and tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      # Tests create their own hms_test database and carely_app role through this
+      # superuser connection (see services/api/tests/conftest.py).
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: hms
+          POSTGRES_PASSWORD: hms
+          POSTGRES_DB: hms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hms -d hms"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      # conftest.py's defaults already match this service; set explicitly for clarity.
+      TEST_ADMIN_DATABASE_URL: postgresql+asyncpg://hms:hms@localhost:5432/hms
+      TEST_APP_DB_PASSWORD: carely_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.14"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Python and dependencies
+        run: |
+          uv python install 3.13
+          uv sync --frozen --all-packages
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Tests
+        run: uv run pytest services/api/tests -q
+
+  mobile:
+    name: Mobile (types, lint and tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # expo-env.d.ts is git-ignored and normally written by the Expo CLI.
+      - name: Expo type references
+        run: echo '/// <reference types="expo/types" />' > apps/mobile/expo-env.d.ts
+
+      - name: TypeScript
+        run: pnpm --filter mobile typecheck
+
+      - name: Lint
+        run: pnpm --filter mobile lint
+
+      - name: Tests
+        run: pnpm --filter mobile exec jest --ci
+
+  docker:
+    name: Production image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/api/Dockerfile
+          push: false
+          load: true
+          tags: carely-api:ci
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build the backup image
+        uses: docker/build-push-action@v6
+        with:
+          context: infra/backup
+          push: false
+          tags: carely-backup:ci
+          cache-from: type=gha,scope=backup
+          cache-to: type=gha,mode=max,scope=backup
+
+      - name: Image starts and imports the app
+        run: |
+          docker run --rm carely-api:ci python -c "import app.main, worker; print('ok')"
+          docker run --rm carely-api:ci id -u | grep -qx 1000
+
+      - name: Production compose file is valid
+        run: |
+          cp .env.production.example ci.env
+          sed -i \
+            -e 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci/' \
+            -e 's/^APP_DB_PASSWORD=.*/APP_DB_PASSWORD=ci/' \
+            -e 's/^REDIS_PASSWORD=.*/REDIS_PASSWORD=ci/' \
+            -e 's/^S3_SECRET_KEY=.*/S3_SECRET_KEY=cicicici/' \
+            -e 's/^JWT_SECRET=.*/JWT_SECRET=ci/' \
+            ci.env
+          docker compose --env-file ci.env -f compose.prod.yaml config --quiet
+          docker compose --env-file ci.env -f compose.prod.yaml --profile web config --quiet

@@ -82,6 +82,7 @@ export default function DoctorCopilot() {
                   <Chip
                     label={showHandled ? 'Hide handled' : 'Show handled'}
                     tone={showHandled ? 'ai' : 'neutral'}
+                    selected={showHandled}
                     onPress={() => setShowHandled((x) => !x)}
                   />
                 }
@@ -190,9 +191,10 @@ function MessagesTile({ unread }: { unread: number }) {
         >
           <Icon name="chat" size={22} color="#FFFFFF" />
         </LinearGradient>
+        {/* #D92D5B: the app's pink, deepened so the white count on it passes WCAG AA. */}
         {unread ? (
-          <View style={{ minWidth: 28, height: 28, borderRadius: 14, paddingHorizontal: 8, backgroundColor: colors.pink, alignItems: 'center', justifyContent: 'center' }}>
-            <Text variant="label" color="#FFFFFF" style={{ fontFamily: fonts.bold }}>
+          <View style={{ minWidth: 28, height: 28, borderRadius: 14, paddingHorizontal: 8, backgroundColor: '#D92D5B', alignItems: 'center', justifyContent: 'center' }}>
+            <Text variant="label" color="#FFFFFF" maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.bold }}>
               {unread}
             </Text>
           </View>

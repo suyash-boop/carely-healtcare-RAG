@@ -1,0 +1,433 @@
+# Carely production stack for a single server (for example an AWS EC2 instance).
+# Step-by-step guide: DEPLOY.md. Every setting and secret comes from .env.production
+# (copy .env.production.example; never commit the real file):
+#
+#   docker compose --env-file .env.production -f compose.prod.yaml up -d --build
+#
+# Layout:
+#   caddy ── public network ── api ─┐
+#   (only service with host ports:  │ private network (internal: no internet access)
+#    80 and 443)                    ├── postgres, redis, storage (RustFS)
+#                     worker, beat ─┤
+#                    migrate (once) ┤
+#                           backup ─┘
+# api, worker, beat and backup are also on "public" so they can reach the internet
+# (Claude, Voyage, Sarvam, Resend, the off-site backup bucket). Postgres, Redis and RustFS
+# are reachable only from inside the stack.
+#
+# The dev stack (compose.yaml) is separate and unaffected by this file.
+
+name: carely
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+
+# Settings passed to the Python app (API, worker, beat, migrate). Names match
+# services/api/app/core/config.py. When the app gains a setting you want to set in
+# production, add it here and to .env.production.example.
+x-app-env: &app-env
+  ENVIRONMENT: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  TZ: ${TZ:-Asia/Kolkata}
+  # The containers' filesystems are read-only; libraries that cache files (tldextract,
+  # used by Presidio) write to the /tmp tmpfs instead of the home directory.
+  XDG_CACHE_HOME: /tmp/.cache
+  # The app connects as the restricted role carely_app (not a superuser, so row-level
+  # security applies). A migration creates the role with APP_DB_PASSWORD.
+  DATABASE_URL: postgresql+asyncpg://carely_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env.production}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB in .env.production}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env.production}@redis:6379/0
+  S3_ENDPOINT: ${S3_ENDPOINT:-storage:9000}
+  S3_SECURE: ${S3_SECURE:-false}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env.production}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env.production}
+  S3_BUCKET: ${S3_BUCKET:-carely-files}
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.production}
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
+  GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+  APP_URL: ${APP_URL:?set APP_URL in .env.production}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  EMAIL_FROM: ${EMAIL_FROM:?set EMAIL_FROM in .env.production}
+  EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+  MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-15728640}
+  HOSPITAL_NAME: ${HOSPITAL_NAME:-Carely Hospital}
+  HOSPITAL_TIMEZONE: ${HOSPITAL_TIMEZONE:-Asia/Kolkata}
+  BOOKING_MIN_NOTICE_MINUTES: ${BOOKING_MIN_NOTICE_MINUTES:-30}
+  BOOKING_MAX_DAYS_AHEAD: ${BOOKING_MAX_DAYS_AHEAD:-60}
+  VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+  VOYAGE_TOKEN_LIMIT: ${VOYAGE_TOKEN_LIMIT:-150000000}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
+  CLAUDE_DAILY_BUDGET_USD: ${CLAUDE_DAILY_BUDGET_USD:-1.0}
+  COPILOT_DAILY_BUDGET_USD: ${COPILOT_DAILY_BUDGET_USD:-2.0}
+  SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+  SARVAM_CREDIT_LIMIT_INR: ${SARVAM_CREDIT_LIMIT_INR:-90}
+  # Per-user and per-IP request limits (Redis-backed). The API trusts Caddy's
+  # X-Forwarded-For (uvicorn --proxy-headers in the image), so limits see real client IPs.
+  RATE_LIMITS_ENABLED: ${RATE_LIMITS_ENABLED:-true}
+
+# The Python image, shared by migrate, api, worker and beat.
+x-app: &app
+  image: ${CARELY_IMAGE:-carely-api:latest}
+  build:
+    context: .
+    dockerfile: services/api/Dockerfile
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m
+  cap_drop: [ALL]
+  <<: *hardening
+  logging: *logging
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env.production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      TZ: UTC
+    # Sized for a 4-8 GB server. Slow statements are logged without their parameters (no
+    # patient data in logs).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=100
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_parameter_max_length_on_error=0
+    shm_size: 256m
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    <<: *hardening
+    logging: *logging
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    user: redis
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    # The password goes into a config file in tmpfs, not onto the command line.
+    # noeviction: Redis holds the job queue and sign-in codes, which must never be dropped.
+    command:
+      - sh
+      - -c
+      - >-
+        printf 'requirepass "%s"\n' "$$REDIS_PASSWORD" > /tmp/redis.conf &&
+        exec redis-server /tmp/redis.conf
+        --appendonly yes --appendfsync everysec
+        --maxmemory 192mb --maxmemory-policy noeviction
+    read_only: true
+    tmpfs:
+      - /tmp:size=1m,uid=999,gid=1000,mode=0700
+    volumes:
+      - redis-data:/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    cap_drop: [ALL]
+    <<: *hardening
+    logging: *logging
+    restart: unless-stopped
+
+  # S3-compatible object storage for uploaded documents, photos and audio. Not reachable
+  # from outside: the API streams files to the app itself. No web console in production.
+  storage:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY}
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes:
+      - storage-data:/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    <<: *hardening
+    logging: *logging
+    restart: unless-stopped
+
+  # Applies database migrations once, as the database owner, then exits. api, worker and
+  # beat start only after it succeeds. The API never migrates by itself in production.
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *app-env
+      # Alembic (migrations/env.py) connects with this owner URL; migration 0011 creates or
+      # updates the carely_app role with APP_DB_PASSWORD and turns on row-level security.
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [private]
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    restart: "no"
+
+  api:
+    <<: *app
+    environment:
+      <<: *app-env
+      WEB_CONCURRENCY: ${API_WORKERS:-2}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    networks: [private, public]
+    healthcheck:
+      test: ["CMD", "python", "/usr/local/bin/carely-healthcheck"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    stop_grace_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: ${API_MEMORY_LIMIT:-1536m}
+
+  worker:
+    <<: *app
+    command:
+      - celery
+      - -A
+      - worker
+      - worker
+      - --loglevel=INFO
+      - --concurrency=${CELERY_CONCURRENCY:-2}
+      - --max-tasks-per-child=200
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    networks: [private, public]
+    healthcheck:
+      test: ["CMD", "python", "/usr/local/bin/carely-healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: ${WORKER_MEMORY_LIMIT:-1536m}
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "worker", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks: [private, public]
+    healthcheck:
+      test: ["CMD", "python", "/usr/local/bin/carely-healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+
+  caddy:
+    image: caddy:2.11-alpine
+    ports:
+      - "${CADDY_BIND_IP:-0.0.0.0}:${CADDY_HTTP_PORT:-80}:80"
+      - "${CADDY_BIND_IP:-0.0.0.0}:${CADDY_HTTPS_PORT:-443}:443"
+      - "${CADDY_BIND_IP:-0.0.0.0}:${CADDY_HTTPS_PORT:-443}:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env.production}
+      APP_DOMAIN: ${APP_DOMAIN:-app.localhost}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env.production}
+    volumes:
+      - ./infra/caddy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+      - web-dist:/srv/app:ro
+    depends_on:
+      api:
+        condition: service_started
+    networks: [public]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    <<: *hardening
+    logging: *logging
+    restart: unless-stopped
+
+  # Nightly pg_dump to RustFS and/or an off-site S3 bucket, with retention; also copies
+  # uploaded files off-site. Commands: backup-now, backup-list, backup-restore.
+  backup:
+    image: carely-backup:latest
+    build:
+      context: infra/backup
+    environment:
+      TZ: ${TZ:-Asia/Kolkata}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      S3_ENDPOINT: ${S3_ENDPOINT:-storage:9000}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-carely-files}
+      BACKUP_TIME: ${BACKUP_TIME:-02:30}
+      BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-14}
+      BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-8}
+      BACKUP_WEEKLY_DAY: ${BACKUP_WEEKLY_DAY:-7}
+      BACKUP_TO_LOCAL_STORAGE: ${BACKUP_TO_LOCAL_STORAGE:-true}
+      BACKUP_BUCKET: ${BACKUP_BUCKET:-carely-backups}
+      BACKUP_FILES: ${BACKUP_FILES:-true}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-carely}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-ap-south-1}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_PROVIDER: ${BACKUP_S3_PROVIDER:-AWS}
+      BACKUP_S3_SSE: ${BACKUP_S3_SSE:-AES256}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+      BACKUP_ON_START: ${BACKUP_ON_START:-false}
+    volumes:
+      - backup-work:/work
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    networks: [private, public]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,uid=70,gid=70
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/backup-healthcheck"]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 1m
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    <<: *hardening
+    logging: *logging
+    restart: unless-stopped
+
+  # Optional: builds the Expo web export into the web-dist volume that Caddy serves on
+  # APP_DOMAIN. Not started by "up"; run it on demand (see DEPLOY.md):
+  #   docker compose ... --profile web build web-build && ... --profile web run --rm web-build
+  web-build:
+    profiles: [web]
+    image: carely-web:latest
+    build:
+      context: .
+      dockerfile: infra/web/Dockerfile
+      args:
+        EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-https://${API_DOMAIN}}
+        EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID:-}
+        EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID:-}
+    volumes:
+      - web-dist:/out
+    network_mode: none
+    healthcheck:
+      disable: true
+    logging: *logging
+    restart: "no"
+
+networks:
+  public: {}
+  private:
+    internal: true
+
+volumes:
+  postgres-data:
+  redis-data:
+  storage-data:
+  caddy-data:
+  caddy-config:
+  web-dist:
+  backup-work:

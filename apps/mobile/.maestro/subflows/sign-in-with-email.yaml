@@ -1,0 +1,25 @@
+# From the welcome screen: email, then the 6-digit code. In development the API returns the
+# code and the app shows it as a chip ("Development code: N. Tap to fill."), which signs in.
+#
+# Needs: EMAIL.
+appId: ${APP_ID}
+---
+- assertVisible:
+    id: "screen-welcome"
+- tapOn:
+    id: "welcome-email"
+- extendedWaitUntil:
+    visible:
+      id: "email-input"
+    timeout: 15000
+- tapOn:
+    id: "email-input"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "form-primary"
+- extendedWaitUntil:
+    visible:
+      id: "dev-code"
+    timeout: 20000
+- tapOn:
+    id: "dev-code"

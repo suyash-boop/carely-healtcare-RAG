@@ -88,6 +88,7 @@ export default function About() {
 
   return (
     <FormScreen
+      testID="onboarding-about"
       title={t('about.title')}
       subtitle={t('about.subtitle')}
       step={progress}
@@ -103,7 +104,7 @@ export default function About() {
             control={control}
             name="first_name"
             render={({ field, fieldState }) => (
-              <TextField label={t('about.firstName')} autoComplete="given-name" textContentType="givenName" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
+              <TextField testID="about-first-name" label={t('about.firstName')} autoComplete="given-name" textContentType="givenName" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
             )}
           />
         </View>
@@ -112,7 +113,7 @@ export default function About() {
             control={control}
             name="last_name"
             render={({ field, fieldState }) => (
-              <TextField label={t('about.lastName')} autoComplete="family-name" textContentType="familyName" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
+              <TextField testID="about-last-name" label={t('about.lastName')} autoComplete="family-name" textContentType="familyName" value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
             )}
           />
         </View>
@@ -124,6 +125,7 @@ export default function About() {
         render={({ field, fieldState }) => (
           <TextField
             label={t('about.dob')}
+            testID="about-dob"
             placeholder={t('about.dobPlaceholder')}
             keyboardType="number-pad"
             autoComplete="birthdate-full"
@@ -140,7 +142,7 @@ export default function About() {
         name="sex"
         render={({ field, fieldState }) => (
           <View style={{ gap: 6 }}>
-            <ChoiceChips label={t('about.sex')} choices={SEX.map((value) => ({ value, label: t(`sex.${value}`) }))} value={field.value} onChange={field.onChange} />
+            <ChoiceChips testID="about-sex" label={t('about.sex')} choices={SEX.map((value) => ({ value, label: t(`sex.${value}`) }))} value={field.value} onChange={field.onChange} />
             {fieldState.error ? <Text variant="caption" color={colors.urgent}>{fieldState.error.message}</Text> : null}
           </View>
         )}
@@ -150,7 +152,7 @@ export default function About() {
         control={control}
         name="preferred_language"
         render={({ field }) => (
-          <ChoiceChips label={t('about.language')} choices={LANGUAGES} value={field.value} onChange={field.onChange} />
+          <ChoiceChips testID="about-language" label={t('about.language')} choices={LANGUAGES} value={field.value} onChange={field.onChange} />
         )}
       />
     </FormScreen>

@@ -1,0 +1,12 @@
+# Sign in with email and the development code, as the seeded patient.
+appId: ${APP_ID}
+name: Sign in (email + development code)
+tags:
+  - auth
+  - smoke
+---
+- runFlow: ../subflows/sign-in-patient.yaml
+- assertVisible:
+    id: "tab-home"
+- assertVisible:
+    id: "tab-assistant"

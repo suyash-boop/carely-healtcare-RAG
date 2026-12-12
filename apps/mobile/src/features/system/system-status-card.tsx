@@ -27,6 +27,8 @@ export function SystemStatusCard() {
           onPress={() => refetch()}
           accessibilityRole="button"
           accessibilityLabel="Check again"
+          accessibilityState={{ busy: isRefetching }}
+          hitSlop={{ top: 4, bottom: 4 }}
           className="h-9 justify-center rounded-full bg-tile px-4 active:opacity-70"
         >
           <Text className="font-medium text-[13px] text-ink">

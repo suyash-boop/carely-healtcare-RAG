@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import rls
 from app.core.config import get_settings
 from app.core.errors import AppError, ConflictError, TooManyRequestsError, UnauthorizedError
 from app.core.redis import get_redis
@@ -181,6 +182,7 @@ async def _issue(
 
 
 async def _session_out(session: AsyncSession, user: User, refresh_raw: str) -> SessionOut:
+    await rls.act_as(session, user)
     access, lifetime = create_access_token(user.id, user.role)
     return SessionOut(
         access_token=access,
@@ -213,6 +215,10 @@ async def refresh_session(session: AsyncSession, raw: str, user_agent: str | Non
             .where(RefreshToken.family_id == token.family_id, RefreshToken.revoked_at.is_(None))
             .values(revoked_at=now)
         )
+        # Access tokens from that session may be in the same hands: refuse them too.
+        await session.execute(
+            update(User).where(User.id == token.user_id).values(sessions_revoked_at=now)
+        )
         await session.commit()
         logger.warning("Refresh token reuse detected; session family revoked")
         raise UnauthorizedError("Please sign in again.", code="session_revoked")
@@ -231,6 +237,20 @@ async def refresh_session(session: AsyncSession, raw: str, user_agent: str | Non
     out = await _session_out(session, user, new_raw)
     await session.commit()
     return out
+
+
+async def sign_out_everywhere(session: AsyncSession, user: User) -> None:
+    """Ends every session on every device: refresh tokens stop working at once, and access
+    tokens already handed out are refused from now on."""
+    now = datetime.now(UTC)
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    user.sessions_revoked_at = now
+    await session.commit()
+    logger.info("Signed out everywhere")
 
 
 async def sign_out(session: AsyncSession, raw: str) -> None:

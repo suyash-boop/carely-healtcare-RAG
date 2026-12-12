@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,17 +50,34 @@ type ClinicScreenProps = {
   subtitle?: string;
   /** Pinned under the back button (the patient strip), so it never scrolls away. */
   pinned?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   footer?: ReactNode;
   onBack?: () => void;
   right?: ReactNode;
+  /**
+   * Draws the scrolling body itself (e.g. a FlashList for a long list), given the title block
+   * to put at its top. `children` are ignored when this is set.
+   */
+  renderBody?: (titleBlock: ReactNode) => ReactNode;
 };
 
 /** Pushed doctor screens: back button, optional pinned patient strip, scrolling body, footer. */
-export function ClinicScreen({ title, subtitle, pinned, children, footer, onBack, right }: ClinicScreenProps) {
+export function ClinicScreen({ title, subtitle, pinned, children, footer, onBack, right, renderBody }: ClinicScreenProps) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation('common');
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/doctor/queue')));
+  const titleBlock = title ? (
+    <View style={{ gap: 4 }}>
+      <Text variant="title" accessibilityRole="header">
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text variant="body" color={colors.muted}>
+          {subtitle}
+        </Text>
+      ) : null}
+    </View>
+  ) : null;
   return (
     <View style={{ flex: 1 }}>
       <MeshBackground variant="clinic" />
@@ -71,25 +88,18 @@ export function ClinicScreen({ title, subtitle, pinned, children, footer, onBack
         </View>
         {pinned}
       </View>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 28, gap: 16 }}
-      >
-        {title ? (
-          <View style={{ gap: 4 }}>
-            <Text variant="title" accessibilityRole="header">
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text variant="body" color={colors.muted}>
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-        {children}
-      </ScrollView>
+      {renderBody ? (
+        renderBody(titleBlock)
+      ) : (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 28, gap: 16 }}
+        >
+          {titleBlock}
+          {children}
+        </ScrollView>
+      )}
       {footer ? (
         <View
           style={[
@@ -222,7 +232,16 @@ const PHASE_RAIL: Record<VisitPhase, string> = {
 };
 
 /** A booked patient in the doctor's day: time, who, why, allergies and where they are. */
-export function QueueCard({ visit, onPress, showDate }: { visit: QueueVisit; onPress: () => void; showDate?: boolean }) {
+export const QueueCard = memo(function QueueCard({
+  visit,
+  onPress,
+  showDate,
+}: {
+  visit: QueueVisit;
+  /** Gets the visit back, so a list can pass one stable handler and rows stay memoised. */
+  onPress: (visit: QueueVisit) => void;
+  showDate?: boolean;
+}) {
   const { t } = useTranslation('common');
   const p = visit.patient;
   const [hm = '', ap = ''] = to12h(visit.time_label).split(' ');
@@ -230,7 +249,7 @@ export function QueueCard({ visit, onPress, showDate }: { visit: QueueVisit; onP
   const phase = PHASE_LABEL[visit.phase];
   return (
     <PressableScale
-      onPress={onPress}
+      onPress={() => onPress(visit)}
       accessibilityRole="button"
       accessibilityLabel={`${phase}: ${p.full_name}, ${ageSex(p)}, ${showDate ? `${visit.date_label} ` : ''}${to12h(visit.time_label)}${visit.reason ? `, ${visit.reason}` : ''}`}
       style={[
@@ -240,16 +259,25 @@ export function QueueCard({ visit, onPress, showDate }: { visit: QueueVisit; onP
     >
       <View style={{ width: 5, backgroundColor: PHASE_RAIL[visit.phase] }} />
       <View style={{ width: 68, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, gap: 2 }}>
+        {/* A fixed 68pt column: its text grows only a little with large system text. */}
         {showDate ? (
-          <Text variant="caption" color={colors.subtle}>
+          <Text variant="caption" color={colors.subtle} maxFontSizeMultiplier={1.3}>
             {visit.date_label.split(' ').slice(0, 2).join(' ')}
           </Text>
         ) : null}
-        <Text variant="subheading" style={{ fontSize: 17 }}>
+        <Text variant="subheading" maxFontSizeMultiplier={1.3} style={{ fontSize: 17 }}>
           {hm}
         </Text>
-        <Text variant="caption">{ap}</Text>
-        <Text variant="caption" color={PHASE_INK[visit.phase]} align="center" style={{ fontFamily: fonts.semibold, fontSize: 11.5, marginTop: 4 }}>
+        <Text variant="caption" maxFontSizeMultiplier={1.3}>
+          {ap}
+        </Text>
+        <Text
+          variant="caption"
+          color={PHASE_INK[visit.phase]}
+          align="center"
+          maxFontSizeMultiplier={1.3}
+          style={{ fontFamily: fonts.semibold, fontSize: 11.5, marginTop: 4 }}
+        >
           {phase}
         </Text>
       </View>
@@ -275,7 +303,7 @@ export function QueueCard({ visit, onPress, showDate }: { visit: QueueVisit; onP
       </View>
     </PressableScale>
   );
-}
+});
 
 const FLAG_TONE: Record<Flag, { tile: string; ink: string; chip: ChipTone }> = {
   high: { tile: colors['urgent-soft'], ink: colors.urgent, chip: 'urgent' },
@@ -284,12 +312,18 @@ const FLAG_TONE: Record<Flag, { tile: string; ink: string; chip: ChipTone }> = {
 };
 
 /** A lab result waiting for the doctor to look at it. */
-export function ResultCard({ result: r, onPress }: { result: QueueResult; onPress: () => void }) {
+export const ResultCard = memo(function ResultCard({
+  result: r,
+  onPress,
+}: {
+  result: QueueResult;
+  onPress: (result: QueueResult) => void;
+}) {
   const { t } = useTranslation('records');
   const tone = FLAG_TONE[r.flag];
   return (
     <PressableScale
-      onPress={onPress}
+      onPress={() => onPress(r)}
       accessibilityRole="button"
       accessibilityLabel={t('clinic.newResult', { name: r.patient.full_name, test: r.test_name, value: r.value, unit: r.unit, flag: FLAG_LABEL[r.flag] })}
       style={[{ backgroundColor: '#FFFFFF', borderRadius: 24, padding: 14, gap: 12 }, shadows.soft]}
@@ -317,7 +351,7 @@ export function ResultCard({ result: r, onPress }: { result: QueueResult; onPres
       <RangeBar value={r.value} low={r.range_low} high={r.range_high} flag={r.flag} unit={r.unit} />
     </PressableScale>
   );
-}
+});
 
 /**
  * The doctor's day as one line: each visit is a block on a track from the first booking to

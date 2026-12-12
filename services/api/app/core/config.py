@@ -19,8 +19,14 @@ class Settings(BaseSettings):
 
     database_url: str = Field(
         default="postgresql+asyncpg://hms:hms@localhost:5432/hms",
-        description="SQLAlchemy async URL (asyncpg driver).",
+        description="SQLAlchemy async URL (asyncpg driver). In a deployment this is the "
+        "restricted carely_app role, so row-level security applies.",
     )
+    # The owner role, used only to run migrations. Empty: migrations use DATABASE_URL.
+    migration_database_url: str = ""
+    # Password for the restricted carely_app role. The migration that creates the role
+    # sets it; empty leaves the role unable to sign in.
+    app_db_password: str = ""
     redis_url: str = "redis://localhost:6379/0"
 
     s3_endpoint: str = "localhost:9000"
@@ -42,6 +48,15 @@ class Settings(BaseSettings):
     otp_max_attempts: int = 5
     otp_resend_seconds: int = 30
     otp_max_sends_per_hour: int = 5
+    # Per-user and per-address request limits (app.core.ratelimit).
+    rate_limits_enabled: bool = True
+
+    # Release gate thresholds (python -m app.scripts.release_gate).
+    gate_max_false_alarms: int = 0
+    gate_min_search_hit: float = 0.95
+    gate_min_answered: float = 0.85
+    gate_min_verified: float = 0.80
+    gate_min_cited: float = 0.85
     # Comma-separated OAuth client IDs (iOS, Android, web) whose Google ID tokens we accept.
     google_client_ids: str = ""
 
@@ -129,9 +144,31 @@ class Settings(BaseSettings):
         return self.environment == "production"
 
 
+def production_problems(settings: Settings) -> list[str]:
+    """Settings that are unsafe in production: development defaults, weak or missing
+    secrets, and services pointing at a developer's machine."""
+    problems = []
+    if settings.jwt_secret.startswith("dev-only") or len(settings.jwt_secret) < 32:
+        problems.append("JWT_SECRET must be a random value of at least 32 characters.")
+    if settings.s3_access_key == "hmsstorage" or settings.s3_secret_key == "hmsstorage-secret":
+        problems.append("S3_ACCESS_KEY and S3_SECRET_KEY must not be the development values.")
+    db = settings.database_url
+    if ":hms@" in db or ":carely_app@" in db or "localhost" in db:
+        problems.append("DATABASE_URL must use the deployment's own password and host.")
+    if not db.split("//", 1)[-1].startswith("carely_app:"):
+        problems.append("DATABASE_URL must connect as the carely_app role (row-level security).")
+    if any("localhost" in o or "127.0.0.1" in o for o in settings.cors_origin_list):
+        problems.append("CORS_ORIGINS must list the real app address, not localhost.")
+    if settings.email_redirect_to:
+        problems.append("EMAIL_REDIRECT_TO is for development only; leave it empty.")
+    return problems
+
+
 @lru_cache
 def get_settings() -> Settings:
     settings = Settings()
-    if settings.is_production and settings.jwt_secret.startswith("dev-only"):
-        raise RuntimeError("Set JWT_SECRET to a long random value before running in production.")
+    if settings.is_production:
+        problems = production_problems(settings)
+        if problems:
+            raise RuntimeError("Not safe to run in production:\n- " + "\n- ".join(problems))
     return settings

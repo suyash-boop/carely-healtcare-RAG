@@ -1,9 +1,9 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -12,7 +12,7 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,6 +24,7 @@ import { PressableScale } from '@/components/ui/pressable-scale';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useAssistantStatus, useChat, useChatSessions, useConfirmBooking, useFeedback } from '@/features/assistant/api';
+import { announceReply } from '@/features/assistant/announce';
 import {
   AssistantMessage,
   EmergencyTakeover,
@@ -83,20 +84,29 @@ export default function AssistantScreen() {
     photos.clear();
     speech.stop();
     void chat.send(text, undefined, ids).then((reply) => {
-      if (reply && readAloudAll && voiceOn) void speech.play(reply);
+      if (!reply) return;
+      // Either it's read aloud, or a screen reader (if one is on) reads it out politely.
+      if (readAloudAll && voiceOn) void speech.play(reply);
+      else announceReply(reply, (body) => t('replyAnnouncement', { text: body }));
     });
   };
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} testID="screen-assistant">
       <MeshBackground />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center' }}>
-          <IconButton icon="back" label={t('common:back')} size={44} onPress={() => (router.canGoBack() ? router.back() : router.replace('/patient/home'))} />
+          <IconButton
+            icon="back"
+            label={t('common:back')}
+            size={44}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/patient/home'))}
+            testID="assistant-back"
+          />
           <Text variant="subheading" align="center" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>
             {t('title')}
           </Text>
-          <IconButton icon="more" label={t('menu')} size={44} onPress={() => setMenuOpen(true)} />
+          <IconButton icon="more" label={t('menu')} size={44} onPress={() => setMenuOpen(true)} testID="assistant-menu" />
         </View>
 
         <ScrollView
@@ -106,7 +116,9 @@ export default function AssistantScreen() {
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
           contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 18, gap: 14 }}
         >
-          {chat.loading ? <ActivityIndicator color={colors.violet} style={{ marginTop: 40 }} /> : null}
+          {chat.loading ? (
+            <ActivityIndicator color={colors.violet} style={{ marginTop: 40 }} accessibilityLabel={t('stage.safety')} />
+          ) : null}
           {empty ? (
             <Welcome consented={status.data?.consented ?? true} />
           ) : null}
@@ -211,7 +223,8 @@ function Welcome({ consented }: { consented: boolean }) {
       >
         {t('headline.start')}
         {'\n'}
-        <Text style={{ fontFamily: fonts.bold, fontSize: 34, lineHeight: 41, letterSpacing: -1.1, color: '#8A7BF4' }}>
+        {/* Was #8A7BF4: deepened so the large accent words reach 3:1 on the background washes. */}
+        <Text style={{ fontFamily: fonts.bold, fontSize: 34, lineHeight: 41, letterSpacing: -1.1, color: '#7766F0' }}>
           {t('headline.accent')}
         </Text>{' '}
         {t('headline.end')}
@@ -242,8 +255,10 @@ function SuggestionChips({ onPick }: { onPick: (text: string) => void }) {
           onPress={() => onPick(t(`suggestions.${key}`))}
           accessibilityRole="button"
           accessibilityLabel={t('ask', { text: t(`suggestions.${key}`) })}
+          hitSlop={{ top: 2, bottom: 2 }}
+          testID={`chat-suggestion-${key}`}
           style={{
-            height: 40,
+            minHeight: 40,
             paddingHorizontal: 16,
             borderRadius: 20,
             justifyContent: 'center',
@@ -252,7 +267,7 @@ function SuggestionChips({ onPick }: { onPick: (text: string) => void }) {
             borderColor: 'rgba(255,255,255,0.95)',
           }}
         >
-          <Text variant="label" color={colors['ink-soft']}>
+          <Text variant="label" color={colors['ink-soft']} maxFontSizeMultiplier={1.4}>
             {t(`chips.${key}`)}
           </Text>
         </PressableScale>
@@ -363,7 +378,8 @@ function Composer({
             paddingBottom: 8,
           }}
         >
-          <Text variant="caption" color={colors['ink-soft']} numberOfLines={1} style={{ flexShrink: 1, fontSize: 12 }}>
+          {/* Two lines allowed so the disclaimer isn't cut off with large text. */}
+          <Text variant="caption" color={colors['ink-soft']} numberOfLines={2} style={{ flexShrink: 1, fontSize: 12 }}>
             {t('notADoctor')}
           </Text>
           <PressableScale
@@ -412,6 +428,7 @@ function Composer({
                 multiline
                 maxLength={2000}
                 accessibilityLabel={t('message')}
+                testID="chat-input"
                 onSubmitEditing={onSend}
                 blurOnSubmit={Platform.OS === 'web'}
                 style={
@@ -466,7 +483,8 @@ function Composer({
               disabled={listening ? false : !ready}
               accessibilityRole="button"
               accessibilityLabel={listening ? t('finishAndSend') : t('send')}
-              accessibilityState={{ disabled: listening ? false : !ready }}
+              accessibilityState={{ disabled: listening ? false : !ready, busy: sending }}
+              testID="chat-send"
               style={{
                 width: 44,
                 height: 44,
@@ -508,6 +526,7 @@ function RoundButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
+      hitSlop={2}
       style={{
         width: 40,
         height: 40,
@@ -526,14 +545,20 @@ function RoundButton({
 function Listening({ seconds }: { seconds: number }) {
   const { t } = useTranslation('assistant');
   const pulse = useSharedValue(1);
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
-    pulse.value = withRepeat(withTiming(0.35, { duration: 650 }), -1, true);
-  }, [pulse]);
+    // With reduced motion the dot stays still; the timer and bar still show it's recording.
+    pulse.value = reduceMotion ? 1 : withRepeat(withTiming(0.35, { duration: 650 }), -1, true);
+  }, [pulse, reduceMotion]);
   const dot = useAnimatedStyle(() => ({ opacity: pulse.value, transform: [{ scale: 0.8 + pulse.value * 0.4 }] }));
   const left = Math.max(0, MAX_SECONDS - seconds);
   return (
     <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityLiveRegion="polite">
-      <Animated.View style={[{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#F0507A' }, dot]} />
+      <Animated.View
+        importantForAccessibility="no"
+        accessibilityElementsHidden
+        style={[{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#F0507A' }, dot]}
+      />
       <View style={{ flex: 1, gap: 5 }}>
         <Text variant="label" color={colors.ink}>
           {t('listening', { time: `0:${String(seconds).padStart(2, '0')}` })}
@@ -596,6 +621,8 @@ function PhotoTray({ photos, onRemove }: { photos: AttachedPhoto[]; onRemove: (k
           <Image
             source={{ uri: p.uri }}
             accessibilityLabel={t('photos.yourPhoto')}
+            contentFit="cover"
+            transition={150}
             style={{
               width: 68,
               height: 68,
@@ -614,7 +641,7 @@ function PhotoTray({ photos, onRemove }: { photos: AttachedPhoto[]; onRemove: (k
             onPress={() => onRemove(p.key)}
             accessibilityRole="button"
             accessibilityLabel={t('photos.remove')}
-            hitSlop={8}
+            hitSlop={10}
             style={{
               position: 'absolute',
               top: -6,

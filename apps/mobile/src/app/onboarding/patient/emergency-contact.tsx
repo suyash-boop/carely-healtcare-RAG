@@ -47,6 +47,7 @@ export default function EmergencyContact() {
 
   return (
     <FormScreen
+      testID="onboarding-emergency-contact"
       title={t('emergency.title')}
       subtitle={t('emergency.subtitle')}
       step={progress}

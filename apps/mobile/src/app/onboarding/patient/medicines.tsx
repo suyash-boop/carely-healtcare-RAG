@@ -56,6 +56,7 @@ function MedicinesForm({ data }: { data: PatientOnboarding }) {
 
   return (
     <FormScreen
+      testID="onboarding-medicines"
       title={t('medicines.title')}
       subtitle={t('medicines.subtitle')}
       step={progress}
@@ -63,7 +64,7 @@ function MedicinesForm({ data }: { data: PatientOnboarding }) {
       primary={{ title: t('common:continue'), onPress: submit, loading: busy }}
       error={error}
     >
-      <ToggleCard title={t('medicines.none')} value={none} onChange={(v) => { setNone(v); setError(null); }} />
+      <ToggleCard testID="medicines-none" title={t('medicines.none')} value={none} onChange={(v) => { setNone(v); setError(null); }} />
 
       {!none ? (
         <>

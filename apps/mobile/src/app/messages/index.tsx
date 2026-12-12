@@ -1,8 +1,9 @@
+import { FlashList } from '@shopify/flash-list';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,12 +15,13 @@ import { MeshBackground } from '@/components/ui/mesh-background';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { useContacts, useSide, useStartThread, useThreads, type Contact } from '@/features/messages/api';
+import { useContacts, useSide, useStartThread, useThreads, type Contact, type Thread } from '@/features/messages/api';
 import { ContactRow, EmptyState, ThreadRow } from '@/features/messages/components';
 import { ErrorNote } from '@/features/visits/components';
 import { colors, fonts, shadows } from '@/theme/tokens';
 
 const open = (id: string) => router.push({ pathname: '/messages/[id]', params: { id } });
+const openThread = (th: Thread) => open(th.id);
 
 export default function MessagesList() {
   const { t } = useTranslation(['messages', 'common']);
@@ -43,49 +45,66 @@ export default function MessagesList() {
             {side === 'doctor' ? t('subtitleDoctor') : t('subtitlePatient')}
           </Text>
         </View>
-        <IconButton icon="plus" label={t('newMessage')} size={44} onPress={() => setComposing(true)} />
+        <IconButton icon="plus" label={t('newMessage')} size={44} onPress={() => setComposing(true)} testID="messages-new" />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={threads.isRefetching} onRefresh={() => void threads.refetch()} />}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: insets.bottom + 28, gap: 10 }}
-      >
-        <Hero side={side} unread={unread} onNew={() => setComposing(true)} />
-
-        {threads.isPending ? (
-          <ActivityIndicator color={colors.blue} style={{ marginTop: 32 }} />
-        ) : threads.isError ? (
-          <View style={{ gap: 10, marginTop: 8 }}>
-            <ErrorNote message={`${t('loadError')}. ${threads.error.message}`} />
-            <Button title={t('common:tryAgain')} variant="secondary" size="md" onPress={() => void threads.refetch()} />
-          </View>
-        ) : threads.data.length === 0 ? (
-          <EmptyState
-            title={t('emptyTitle')}
-            body={side === 'doctor' ? t('emptyBodyDoctor') : t('emptyBodyPatient')}
-            action={
-              <Button
-                title={side === 'doctor' ? t('messageAPatient') : t('messageADoctor')}
-                size="md"
-                icon={<Icon name="chat" size={17} color="#FFFFFF" />}
-                onPress={() => setComposing(true)}
-              />
-            }
-          />
-        ) : (
-          <>
-            <Text variant="label" color={colors.subtle} style={{ marginTop: 8, marginLeft: 4, fontFamily: fonts.semibold }}>
-              {t('conversations')}
-            </Text>
-            {threads.data.map((th, i) => (
-              <Animated.View key={th.id} entering={FadeInDown.delay(Math.min(i, 8) * 40).duration(240)}>
-                <ThreadRow thread={th} side={side} onPress={() => open(th.id)} />
-              </Animated.View>
-            ))}
-          </>
+      <FlashList
+        data={threads.data ?? []}
+        keyExtractor={(th) => th.id}
+        renderItem={({ item, index }) => (
+          // Only the first screenful fades in; rows mounted later while scrolling just appear.
+          <Animated.View
+            entering={index < 8 ? FadeInDown.delay(index * 40).duration(240) : undefined}
+            style={{ paddingHorizontal: 16, paddingBottom: 10 }}
+          >
+            <ThreadRow thread={item} side={side} onPress={openThread} />
+          </Animated.View>
         )}
-      </ScrollView>
+        ListHeaderComponent={
+          <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 10 }}>
+            <Hero side={side} unread={unread} onNew={() => setComposing(true)} />
+            {threads.data?.length ? (
+              <Text
+                variant="label"
+                color={colors.subtle}
+                accessibilityRole="header"
+                style={{ marginTop: 8, marginLeft: 4, fontFamily: fonts.semibold }}
+              >
+                {t('conversations')}
+              </Text>
+            ) : null}
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={{ paddingHorizontal: 16 }}>
+            {threads.isPending ? (
+              <ActivityIndicator color={colors.blue} style={{ marginTop: 32 }} />
+            ) : threads.isError ? (
+              <View style={{ gap: 10, marginTop: 8 }}>
+                <ErrorNote message={`${t('loadError')}. ${threads.error.message}`} />
+                <Button title={t('common:tryAgain')} variant="secondary" size="md" onPress={() => void threads.refetch()} />
+              </View>
+            ) : (
+              <EmptyState
+                title={t('emptyTitle')}
+                body={side === 'doctor' ? t('emptyBodyDoctor') : t('emptyBodyPatient')}
+                action={
+                  <Button
+                    title={side === 'doctor' ? t('messageAPatient') : t('messageADoctor')}
+                    size="md"
+                    icon={<Icon name="chat" size={17} color="#FFFFFF" />}
+                    onPress={() => setComposing(true)}
+                  />
+                }
+              />
+            )}
+          </View>
+        }
+        refreshing={threads.isRefetching}
+        onRefresh={() => void threads.refetch()}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: 16, paddingBottom: insets.bottom + 28 }}
+      />
 
       <NewMessageSheet visible={composing} side={side} onClose={() => setComposing(false)} />
     </View>

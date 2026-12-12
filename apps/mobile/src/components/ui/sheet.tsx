@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { i18n } from '@/lib/i18n';
@@ -9,6 +9,11 @@ import { radii } from '@/theme/tokens';
 
 import { IconButton } from './icon-button';
 import { Text } from './text';
+
+// A smooth slide with no overshoot: fast at first, settling gently into place (the curve
+// iOS uses for its own sheets). Closing speeds up as it leaves.
+const SLIDE_UP = SlideInDown.duration(320).easing(Easing.bezier(0.32, 0.72, 0, 1));
+const SLIDE_DOWN = SlideOutDown.duration(220).easing(Easing.bezier(0.4, 0, 1, 1));
 
 type Props = {
   visible: boolean;
@@ -37,8 +42,8 @@ export function Sheet({ visible, onClose, title, children }: Props) {
             />
           </Animated.View>
           <Animated.View
-            entering={SlideInDown.springify().damping(22).stiffness(220)}
-            exiting={SlideOutDown.duration(180)}
+            entering={SLIDE_UP}
+            exiting={SLIDE_DOWN}
             accessibilityViewIsModal
             style={{
               position: 'absolute',
@@ -59,10 +64,13 @@ export function Sheet({ visible, onClose, title, children }: Props) {
               elevation: 24,
             }}
           >
-            <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#DDE1E8' }} />
+            <View
+              importantForAccessibility="no"
+              style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#DDE1E8' }}
+            />
             {title ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <Text variant="heading" style={{ flex: 1 }}>
+                <Text variant="heading" style={{ flex: 1 }} accessibilityRole="header">
                   {title}
                 </Text>
                 <IconButton icon="close" label={t('close')} variant="soft" size={40} onPress={onClose} />

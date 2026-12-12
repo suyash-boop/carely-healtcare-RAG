@@ -8,8 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { TextField } from '@/components/ui/text-field';
 import { useDoctors } from '@/features/visits/api';
+import type { DoctorCard } from '@/features/visits/api';
 import { DoctorRow, EmptyNote, StackScreen } from '@/features/visits/components';
 import { colors } from '@/theme/tokens';
+
+const openDoctor = (d: DoctorCard) => router.push({ pathname: '/visits/book/[doctorId]', params: { doctorId: d.id } });
 
 /** Step 1 of booking: pick a specialty (only ones with doctors) and a doctor. */
 export default function ChooseDoctor() {
@@ -42,6 +45,7 @@ export default function ChooseDoctor() {
         onChangeText={setQuery}
         autoCorrect={false}
         returnKeyType="search"
+        testID="booking-search"
         leading={<Icon name="search" size={19} color={colors.muted} />}
       />
 
@@ -50,12 +54,14 @@ export default function ChooseDoctor() {
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ marginHorizontal: -18 }}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 18, paddingVertical: 4 }}
+          accessibilityLabel={t('specialtyFilter')}
         >
           <Chip
             label={t('all')}
             size="md"
             tone={specialty === null ? 'week' : 'glass'}
+            selected={specialty === null}
             onPress={() => setSpecialty(null)}
           />
           {specialties.map(([id, name]) => (
@@ -64,6 +70,7 @@ export default function ChooseDoctor() {
               label={name}
               size="md"
               tone={specialty === id ? 'week' : 'glass'}
+              selected={specialty === id}
               onPress={() => setSpecialty(specialty === id ? null : id)}
             />
           ))}
@@ -89,7 +96,8 @@ export default function ChooseDoctor() {
             <DoctorRow
               key={d.id}
               doctor={d}
-              onPress={() => router.push({ pathname: '/visits/book/[doctorId]', params: { doctorId: d.id } })}
+              onPress={openDoctor}
+              testID={d.next_available_label ? 'doctor-row-available' : 'doctor-row-full'}
             />
           ))}
         </View>

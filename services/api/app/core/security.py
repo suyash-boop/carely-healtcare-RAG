@@ -24,6 +24,7 @@ ALGORITHM = "HS256"
 class AccessClaims:
     user_id: uuid.UUID
     role: str | None
+    issued_at: int = 0  # seconds since the epoch
 
 
 def create_access_token(user_id: uuid.UUID, role: str | None) -> tuple[str, int]:
@@ -56,7 +57,9 @@ def decode_access_token(token: str) -> AccessClaims:
         user_id = uuid.UUID(payload["sub"])
     except (KeyError, ValueError) as exc:
         raise UnauthorizedError("Invalid access token.") from exc
-    return AccessClaims(user_id=user_id, role=payload.get("role"))
+    return AccessClaims(
+        user_id=user_id, role=payload.get("role"), issued_at=int(payload.get("iat", 0))
+    )
 
 
 def new_refresh_token() -> tuple[str, str]:

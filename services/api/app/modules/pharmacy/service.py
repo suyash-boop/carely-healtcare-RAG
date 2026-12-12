@@ -20,6 +20,14 @@ def image_path(medicine_id: uuid.UUID) -> str:
     return f"/pharmacy/medicines/{medicine_id}/image"
 
 
+def image_url(m: Medicine) -> str | None:
+    """The first photo: a Wikimedia address the app loads directly, or our own path."""
+    if not m.images:
+        return None
+    first = m.images[0]
+    return first.external_url or image_path(m.id)
+
+
 def to_out(m: Medicine) -> MedicineOut:
     return MedicineOut(
         id=m.id,
@@ -31,7 +39,9 @@ def to_out(m: Medicine) -> MedicineOut:
         prescription_only=m.prescription_only,
         drug_class=m.drug_class,
         colour=m.colour,
-        image_url=image_path(m.id) if m.images else None,
+        image_url=image_url(m),
+        image_credit=m.images[0].credit_line if m.images else None,
+        image_source_url=m.images[0].source_url if m.images else None,
     )
 
 
@@ -68,12 +78,13 @@ async def first_image(session: AsyncSession, medicine_id: uuid.UUID) -> Medicine
         .order_by(MedicineImage.position)
         .limit(1)
     )
-    if image is None:
-        raise NotFoundError("This medicine has no photo yet.")
+    if image is None or not image.object_key:
+        raise NotFoundError("This medicine has no stored photo.")
     return image
 
 
 def stream_image(image: MedicineImage) -> Iterator[bytes]:
+    assert image.object_key is not None
     response = get_storage().get_object(get_settings().s3_bucket, image.object_key)
     try:
         yield from response.stream(64 * 1024)

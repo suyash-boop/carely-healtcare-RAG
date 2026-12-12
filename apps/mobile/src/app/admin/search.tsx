@@ -94,6 +94,7 @@ export default function SearchPlayground() {
               size="md"
               tone={filter === f.value ? 'week' : 'glass'}
               check={filter === f.value}
+              selected={filter === f.value}
               onPress={() => {
                 setFilter(f.value);
                 if (out) run(query, f.value);

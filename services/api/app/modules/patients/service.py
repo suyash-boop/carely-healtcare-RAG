@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import rls
 from app.core.errors import AppError
 from app.modules.patients.models import (
     Allergy,
@@ -41,6 +42,10 @@ async def get_or_create_patient(session: AsyncSession, user_id: uuid.UUID) -> Pa
         session.add(patient)
         await session.flush()
         await session.refresh(patient)
+        # The new record's rows (consents, allergies...) belong to this patient from now on.
+        ctx = session.info.get("rls")
+        if ctx is not None and ctx.role == "patient":
+            await rls.set_context(session, rls.Context("patient", user_id, patient.id))
     return patient
 
 

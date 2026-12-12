@@ -51,6 +51,8 @@ export function useDoctors() {
 export function useDoctor(id: string) {
   return useQuery({
     queryKey: visitKeys.doctor(id),
+    // Same freshness as the doctor list it's opened from; free times come from useSlots.
+    staleTime: 60_000,
     queryFn: async () => unwrap(await api.GET('/doctors/{doctor_id}', { params: { path: { doctor_id: id } } })),
   });
 }

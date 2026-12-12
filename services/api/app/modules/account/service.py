@@ -125,6 +125,7 @@ async def close(session: AsyncSession, user: User, confirm: str) -> None:
     now = datetime.now(UTC)
     user.is_active = False
     user.closed_at = now
+    user.sessions_revoked_at = now
     await session.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))

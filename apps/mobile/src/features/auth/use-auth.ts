@@ -39,7 +39,13 @@ export function useAuth() {
     router.replace('/welcome');
   }, [queryClient]);
 
-  return { user, startSession, reloadAndRoute, signOut };
+  /** Ends every session on every device (a lost phone, a shared computer), then this one. */
+  const signOutEverywhere = useCallback(async () => {
+    await api.POST('/auth/sign-out-everywhere').catch(() => undefined);
+    await signOut();
+  }, [signOut]);
+
+  return { user, startSession, reloadAndRoute, signOut, signOutEverywhere };
 }
 
 /** On launch: restore the session from the stored refresh token, then load the account. */

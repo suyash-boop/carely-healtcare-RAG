@@ -21,6 +21,7 @@ type Props = {
   fullWidth?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityHint?: string;
+  testID?: string;
 };
 
 const textColor: Record<ButtonVariant, string> = {
@@ -44,13 +45,15 @@ export function Button({
   fullWidth = false,
   style,
   accessibilityHint,
+  testID,
 }: Props) {
   const inactive = disabled || loading;
   const height = HEIGHT[size];
 
   const surface: StyleProp<ViewStyle> = [
     styles.base,
-    { height, borderRadius: height / 2, paddingHorizontal: size === 'lg' ? 24 : 18 },
+    // minHeight (not height) so the label can grow with large system text without clipping.
+    { minHeight: height, borderRadius: height / 2, paddingHorizontal: size === 'lg' ? 24 : 18, paddingVertical: 6 },
     variant === 'primary' && [{ backgroundColor: colors.ink }, shadows.raised],
     variant === 'secondary' && { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line },
     variant === 'inverse' && [{ backgroundColor: '#FFFFFF' }, shadows.raised],
@@ -65,7 +68,8 @@ export function Button({
       <Text
         variant="bodyMedium"
         color={textColor[variant]}
-        style={{ fontFamily: fonts.semibold, fontSize: size === 'lg' ? 16 : 14 }}
+        maxFontSizeMultiplier={1.6}
+        style={{ fontFamily: fonts.semibold, fontSize: size === 'lg' ? 16 : 14, flexShrink: 1, textAlign: 'center' }}
       >
         {title}
       </Text>
@@ -80,11 +84,12 @@ export function Button({
       accessibilityLabel={title}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
+      testID={testID}
       style={[surface, style]}
     >
       {variant === 'assistant' ? (
         <LinearGradient
-          colors={gradients.assistant}
+          colors={gradients.assistantInk}
           start={{ x: 0.2, y: 0 }}
           end={{ x: 0.9, y: 1 }}
           style={[StyleSheet.absoluteFill, { borderRadius: height / 2 }]}
@@ -97,5 +102,5 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
 });

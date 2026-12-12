@@ -9,6 +9,9 @@ import { Text } from './text';
 export function Switch({ on }: { on: boolean }) {
   return (
     <View
+      // Decorative: the card around it is the switch screen readers announce.
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={{
         width: 48,
         height: 28,
@@ -32,10 +35,11 @@ type Props = {
   /** Marks it as needed to continue. */
   required?: boolean;
   children?: ReactNode;
+  testID?: string;
 };
 
 /** A white card with a switch, for yes/no answers that need a sentence of explanation. */
-export function ToggleCard({ title, description, value, onChange, icon, required, children }: Props) {
+export function ToggleCard({ title, description, value, onChange, icon, required, children, testID }: Props) {
   return (
     <PressableScale
       onPress={() => onChange(!value)}
@@ -43,6 +47,7 @@ export function ToggleCard({ title, description, value, onChange, icon, required
       accessibilityState={{ checked: value }}
       accessibilityLabel={title}
       accessibilityHint={description}
+      testID={testID}
       pressedScale={0.98}
       style={[
         {

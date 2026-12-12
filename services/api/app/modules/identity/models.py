@@ -30,6 +30,9 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     )
     # Set when the person closes their account; it can't be signed in to after that.
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Access tokens issued before this moment are refused: set by "sign out everywhere",
+    # closing the account, or a stolen refresh token being detected.
+    sessions_revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 EMAIL_PREFERENCES = ("email_reminders", "email_messages", "email_alerts")

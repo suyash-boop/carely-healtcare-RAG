@@ -1,0 +1,114 @@
+#!/bin/sh
+# Restore a backup into a fresh database.
+#
+#   backup-restore [--from local|offsite] [--into DBNAME] [--yes] <backup-name|latest>
+#
+#   --from   where to read the backup (default: offsite if configured, else local)
+#   --into   database to restore into (default: POSTGRES_DB, the live database). Use a
+#            different name for a restore drill that leaves the live database alone.
+#   --yes    required when restoring over POSTGRES_DB: it is DROPPED and recreated.
+#
+# Stop api, worker and beat before restoring over the live database (see DEPLOY.md).
+# Steps: download -> verify checksums -> drop/create the database -> recreate roles (no
+# passwords) -> set carely_app's password from APP_DB_PASSWORD -> pg_restore in one
+# transaction -> print a short summary.
+set -eu
+. /usr/local/bin/backup-common
+
+from=""
+into="$POSTGRES_DB"
+yes=false
+name=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--from) from="$2"; shift 2 ;;
+	--into) into="$2"; shift 2 ;;
+	--yes) yes=true; shift ;;
+	-h | --help) sed -n '2,16p' "$0"; exit 0 ;;
+	-*) die "unknown option $1" ;;
+	*) name="$1"; shift ;;
+	esac
+done
+[ -n "$name" ] || die "which backup? give a name from backup-list, or 'latest'"
+
+case "$into" in
+*[!a-zA-Z0-9_]* | "") die "--into must be a plain database name (letters, digits, _)" ;;
+esac
+if [ "$into" = "$POSTGRES_DB" ] && [ "$yes" != true ]; then
+	die "this replaces the live database '${POSTGRES_DB}'. Stop api/worker/beat, then add --yes"
+fi
+
+if [ -n "$from" ]; then
+	root=$(root_for "$from")
+elif offsite_enabled; then
+	root=$OFFSITE_ROOT
+else
+	root=$LOCAL_ROOT
+fi
+
+if [ "$name" = "latest" ]; then
+	name=$(rclone lsf --dirs-only "$root/daily" 2>/dev/null | sed 's#/$##' | sort | tail -n 1)
+	[ -n "$name" ] || die "no backups found in ${root}/daily"
+fi
+
+src=""
+for kind in daily weekly; do
+	if rclone lsf "$root/$kind/$name/db.dump" >/dev/null 2>&1 &&
+		[ -n "$(rclone lsf "$root/$kind/$name/db.dump" 2>/dev/null)" ]; then
+		src="$root/$kind/$name"
+		break
+	fi
+done
+[ -n "$src" ] || die "backup '${name}' not found in ${root}"
+
+work="/work/restore-${name}"
+rm -rf "$work"
+mkdir -p "$work"
+trap 'rm -rf "$work"' EXIT
+
+log "downloading ${src}"
+rclone copy "$src" "$work"
+(cd "$work" && sha256sum -c SHA256SUMS >/dev/null) || die "checksum mismatch: the backup is damaged"
+log "checksums ok"
+
+psql_admin() {
+	PGOPTIONS='-c client_min_messages=warning' \
+		psql --no-password --quiet -v ON_ERROR_STOP=1 --dbname=postgres "$@"
+}
+
+log "recreating database '${into}'"
+psql_admin <<SQL
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+ WHERE datname = '${into}' AND pid <> pg_backend_pid() \g /dev/null
+DROP DATABASE IF EXISTS "${into}";
+CREATE DATABASE "${into}" OWNER "${POSTGRES_USER}";
+SQL
+
+# Roles are cluster-wide. Existing ones (like the owner) report "already exists"; that's fine.
+log "recreating roles (existing roles are kept)"
+psql --no-password --quiet --dbname=postgres -f "$work/roles.sql" >/dev/null 2>&1 || true
+
+app_role="${APP_DB_ROLE:-carely_app}"
+if [ -n "${APP_DB_PASSWORD:-}" ]; then
+	psql_admin -v role="$app_role" -v pw="$APP_DB_PASSWORD" <<'SQL'
+SELECT format('ALTER ROLE %I LOGIN PASSWORD %L', :'role', :'pw')
+ WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') \gexec
+SQL
+	log "password set for role ${app_role} (from APP_DB_PASSWORD)"
+fi
+
+log "restoring into '${into}'"
+pg_restore --no-password --no-owner --role="$POSTGRES_USER" --exit-on-error \
+	--single-transaction --dbname="$into" "$work/db.dump"
+
+# Database-level grants aren't part of a pg_dump of one database.
+psql_admin -v role="$app_role" -v db="$into" <<'SQL'
+SELECT format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', :'db', :'role')
+ WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') \gexec
+SQL
+
+tables=$(psql --no-password -At --dbname="$into" -c \
+	"SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
+version=$(psql --no-password -At --dbname="$into" -c \
+	"SELECT version_num FROM alembic_version" 2>/dev/null || echo "?")
+log "restored ${name} into '${into}': ${tables} tables, migration ${version}"

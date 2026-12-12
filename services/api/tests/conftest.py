@@ -3,6 +3,8 @@
 - Unit tests use `client` with no database.
 - Integration tests use `api`: a real Postgres test database (hms_test, created on the local
   Docker Postgres), each test wrapped in a transaction that is rolled back afterwards.
+  The tables are made by the owner role; the app then connects as the restricted
+  carely_app role, so every test runs under the row-level security policies.
   Redis is faked, emails are captured, Google and file storage are stubbed per test.
   If Postgres isn't running, integration tests are skipped.
 """
@@ -21,6 +23,7 @@ from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401
 from app.core import redis as redis_module
+from app.core import rls
 from app.core.db import Base, get_session
 from app.main import create_app
 
@@ -29,6 +32,11 @@ ADMIN_URL = os.environ.get(
 )
 TEST_DB = "hms_test"
 TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{TEST_DB}"
+APP_PASSWORD = os.environ.get("TEST_APP_DB_PASSWORD", "carely_app")
+# The same database, as the restricted role the app uses in a deployment.
+APP_URL = TEST_URL.replace(
+    TEST_URL.split("//", 1)[1].split("@", 1)[0], f"{rls.APP_ROLE}:{APP_PASSWORD}", 1
+)
 
 
 @pytest.fixture(autouse=True)
@@ -65,6 +73,22 @@ async def _prepare_database() -> None:
             await conn.execute(text(f"CREATE EXTENSION IF NOT EXISTS {ext}"))
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(
+            text(
+                f"""DO $$ BEGIN
+                      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{rls.APP_ROLE}') THEN
+                        CREATE ROLE {rls.APP_ROLE} LOGIN PASSWORD '{APP_PASSWORD}';
+                      END IF;
+                    END $$"""
+            )
+        )
+        await conn.execute(
+            text(
+                f"ALTER ROLE {rls.APP_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '{APP_PASSWORD}'"
+            )
+        )
+        for statement in rls.statements():
+            await conn.execute(text(statement))
     await engine.dispose()
 
 
@@ -89,7 +113,7 @@ class Harness:
 
 @pytest.fixture
 async def api(database_ready: bool, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Harness]:
-    engine = create_async_engine(TEST_URL, poolclass=NullPool)
+    engine = create_async_engine(APP_URL, poolclass=NullPool)
     conn = await engine.connect()
     outer = await conn.begin()
 

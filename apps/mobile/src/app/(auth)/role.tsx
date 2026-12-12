@@ -63,12 +63,14 @@ function RoleCard({
   title,
   description,
   art,
+  testID,
 }: {
   selected: boolean;
   onPress: () => void;
   title: string;
   description: string;
   art: React.ReactNode;
+  testID?: string;
 }) {
   return (
     <PressableScale
@@ -76,6 +78,7 @@ function RoleCard({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={`${title}. ${description}`}
+      testID={testID}
       pressedScale={0.98}
       style={[
         {
@@ -138,6 +141,7 @@ export default function ChooseRole() {
 
   return (
     <FormScreen
+      testID="screen-role"
       title={t('role.title')}
       subtitle={t('role.subtitle')}
       primary={{ title: t('common:continue'), onPress: submit, loading: busy, disabled: !role }}
@@ -145,13 +149,14 @@ export default function ChooseRole() {
       error={error}
       showBack={false}
     >
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 14 }} accessibilityRole="radiogroup" accessibilityLabel={t('role.title')}>
         <RoleCard
           selected={role === 'patient'}
           onPress={() => setRole('patient')}
           title={t('role.patientTitle')}
           description={t('role.patientBody')}
           art={<PatientArt />}
+          testID="role-patient"
         />
         <RoleCard
           selected={role === 'doctor'}
@@ -159,6 +164,7 @@ export default function ChooseRole() {
           title={t('role.doctorTitle')}
           description={t('role.doctorBody')}
           art={<DoctorArt />}
+          testID="role-doctor"
         />
       </View>
     </FormScreen>

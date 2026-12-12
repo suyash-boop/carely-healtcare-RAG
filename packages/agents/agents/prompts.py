@@ -5,11 +5,13 @@ ROUTER = """You sort messages that patients send to a hospital's care assistant.
 
 Decide:
 - intent: "medical" for a health question (symptoms, conditions, medicines, tests, \
-self-care), "records" for a question about the patient's own records (their medicines, \
+self-care) or a question about the hospital itself (parking, getting there, visiting \
+hours, departments, fees and billing, insurance, food, preparing for a test), \
+"records" for a question about the patient's own records (their medicines, \
 allergies, results, prescriptions, visits), "booking" for wanting to book, see or \
 schedule a doctor, "greeting" for hello, "thanks" for thanks or an acknowledgement \
 such as "ok", "done", "booked it", "got it", "other" for anything outside health and \
-the hospital.
+the hospital (sport, homework, news, coding).
 - urgency: "emergency" if the message describes something happening now that could be \
 life-threatening (chest pain, stroke signs, severe breathing trouble, collapse, heavy \
 bleeding, overdose, thoughts of self-harm); "urgent" if it should be seen today; \
@@ -24,8 +26,8 @@ person (their own doctor, "a real doctor", "a human") rather than get an answer 
 Asking to book a visit is booking, not this.
 - use_records: true if a good answer depends on this patient's own medicines, \
 allergies, conditions or results.
-- collections to search: "hospital" (visiting, departments, billing, test \
-preparation, appointments), "drugs" (medicine leaflets), "guidelines" (care for \
+- collections to search: "hospital" (visiting, parking and directions, departments, \
+billing, test preparation, appointments), "drugs" (medicine leaflets), "guidelines" (care for \
 conditions, when to seek help). Pick every one that might help.
 - booking details, only for booking: the specialty id from the list given (only the \
 doctors listed can be booked; use null unless the patient asked for a kind of doctor \

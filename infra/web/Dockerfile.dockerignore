@@ -1,0 +1,16 @@
+# Context for infra/web/Dockerfile (repository root). Only the mobile app and the
+# workspace's package manager files are needed.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps/mobile
+apps/mobile/node_modules
+apps/mobile/.expo
+apps/mobile/dist
+apps/mobile/web-build
+apps/mobile/ios
+apps/mobile/android
+**/.env
+**/.env.*

@@ -112,6 +112,8 @@ export function MiniMascot({ size = 34 }: { size?: number }) {
   const id = useSvgId('mini');
   return (
     <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={{
         width: size,
         height: size,

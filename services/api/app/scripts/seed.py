@@ -22,7 +22,7 @@ from app.modules.knowledge import ingestion
 from app.modules.knowledge import service as knowledge
 from app.modules.knowledge.models import EvalSet, SourceDocument
 from app.modules.knowledge.parsing import parse_markdown
-from app.modules.pharmacy.models import Medicine
+from app.modules.pharmacy.models import Medicine, MedicineImage
 from app.modules.pharmacy.sample_catalogue import SAMPLE_MEDICINES
 from app.modules.practitioners.models import Practitioner, VerificationStatus
 
@@ -173,11 +173,61 @@ async def seed_knowledge(session: AsyncSession) -> str:
     return f"{added} sample documents ingested, {len(sets)} evaluation sets"
 
 
+IMAGES = SAMPLES / "images"
+
+
+def _credits(folder: str) -> dict[str, dict]:
+    path = IMAGES / folder / "credits.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+async def seed_images(session: AsyncSession) -> str:
+    """Freely licensed pictures (Wikimedia Commons) for catalogue medicines and guideline
+    documents: the app loads them from Wikimedia; we keep the address and the credit their
+    licences require. Re-running updates them."""
+    medicines = 0
+    for name, c in _credits("medicines").items():
+        medicine = await session.scalar(select(Medicine).where(Medicine.name == name))
+        url = c.get("image_url")
+        if medicine is None or not url:
+            continue
+        image = next((i for i in medicine.images if i.external_url), None)
+        if image is None:
+            for other in medicine.images:  # the licensed photo goes first
+                other.position += 1
+            image = MedicineImage(content_type="image/jpeg", position=0)
+            medicine.images.append(image)
+        image.external_url = url
+        image.credit = c.get("author") or None
+        image.license = c.get("license") or None
+        image.license_url = c.get("license_url") or None
+        image.source_url = c.get("page_url") or None
+        medicines += 1
+
+    guides = 0
+    for stem, c in _credits("guidelines").items():
+        doc = await session.scalar(
+            select(SourceDocument).where(SourceDocument.source_key == f"guidelines/{stem}")
+        )
+        if doc is None or not c.get("image_url"):
+            continue
+        doc.image_url = c["image_url"]
+        doc.image_alt = c.get("alt") or None
+        doc.image_credit = c.get("author") or None
+        doc.image_license = c.get("license") or None
+        doc.image_license_url = c.get("license_url") or None
+        doc.image_source_url = c.get("page_url") or None
+        guides += 1
+    await session.commit()
+    return f"{medicines} medicine photos, {guides} guideline images"
+
+
 SEEDERS: list[tuple[str, Seeder]] = [
     ("doctors", seed_doctors),
     ("medicines", seed_medicines),
     ("admin", seed_admin),
     ("knowledge", seed_knowledge),
+    ("images", seed_images),
 ]
 
 

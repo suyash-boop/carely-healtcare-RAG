@@ -76,6 +76,17 @@ async def sign_out(body: RefreshIn, session: DbSession) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.post(
+    "/auth/sign-out-everywhere",
+    status_code=status.HTTP_204_NO_CONTENT,
+    name="sign_out_everywhere",
+    summary="End every session on every device",
+)
+async def sign_out_everywhere(user: CurrentUser, session: DbSession) -> Response:
+    await service.sign_out_everywhere(session, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/me", response_model=UserOut, name="get_me", summary="The signed-in account")
 async def me(user: CurrentUser, session: DbSession) -> UserOut:
     return await service.user_out(session, user)

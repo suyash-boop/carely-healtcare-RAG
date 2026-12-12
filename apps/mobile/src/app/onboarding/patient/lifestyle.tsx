@@ -26,6 +26,7 @@ function LifestyleForm({ data }: { data: PatientOnboarding }) {
 
   return (
     <FormScreen
+      testID="onboarding-lifestyle"
       title={t('lifestyle.title')}
       subtitle={t('lifestyle.subtitle')}
       step={progress}

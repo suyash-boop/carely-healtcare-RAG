@@ -20,7 +20,7 @@ export default function PatientDone() {
   const medicineCount = data?.medicines.length ?? 0;
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} testID="onboarding-done">
       <MeshBackground />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 16 }}>
         <CareMascot size={190} />
@@ -37,7 +37,7 @@ export default function PatientDone() {
         </View>
       </View>
       <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
-        <Button title={t('done.goHome')} onPress={() => router.replace('/patient/home')} fullWidth />
+        <Button title={t('done.goHome')} onPress={() => router.replace('/patient/home')} testID="onboarding-go-home" fullWidth />
       </View>
     </View>
   );

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,7 +57,7 @@ export function StackScreen({ title, subtitle, children, footer, onBack }: Stack
     <View style={{ flex: 1 }}>
       <MeshBackground />
       <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 18 }}>
-        <IconButton icon="back" label={t('back')} size={44} onPress={back} />
+        <IconButton icon="back" label={t('back')} size={44} onPress={back} testID="stack-back" />
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -135,7 +135,16 @@ function statusTone(a: Appointment): ChipTone {
  * A visit drawn as a ticket: a tinted date stub on the left, torn along a dotted line,
  * then the time, doctor and kind of visit. Today's visit gets a warm stub.
  */
-export function VisitTicket({ appointment: a, onPress }: { appointment: Appointment; onPress?: () => void }) {
+export const VisitTicket = memo(function VisitTicket({
+  appointment: a,
+  onPress,
+  testID,
+}: {
+  appointment: Appointment;
+  /** Gets the appointment back, so a list can pass one stable handler and rows stay memoised. */
+  onPress?: (appointment: Appointment) => void;
+  testID?: string;
+}) {
   const { t } = useTranslation('visits');
   const { weekday, day, month } = splitDateLabel(a.date_label);
   const active = a.status === 'booked';
@@ -153,10 +162,11 @@ export function VisitTicket({ appointment: a, onPress }: { appointment: Appointm
 
   return (
     <PressableScale
-      onPress={onPress}
+      onPress={onPress ? () => onPress(a) : undefined}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : 'summary'}
       accessibilityLabel={spoken}
+      testID={testID}
       style={[{ flexDirection: 'row', borderRadius: 28, backgroundColor: '#FFFFFF' }, shadows.card]}
     >
       <LinearGradient
@@ -172,18 +182,20 @@ export function VisitTicket({ appointment: a, onPress }: { appointment: Appointm
           paddingVertical: 18,
         }}
       >
-        <Text variant="label" color={stubInk}>
+        {/* A fixed-width stub: its big date grows only a little with large text (the whole
+            ticket is read out as one label anyway). */}
+        <Text variant="label" color={stubInk} maxFontSizeMultiplier={1.4}>
           {weekday}
         </Text>
-        <Text variant="bigNumber" color={stubInk} style={{ marginVertical: 2 }}>
+        <Text variant="bigNumber" color={stubInk} maxFontSizeMultiplier={1.15} style={{ marginVertical: 2 }}>
           {day}
         </Text>
-        <Text variant="label" color={stubInk}>
+        <Text variant="label" color={stubInk} maxFontSizeMultiplier={1.4}>
           {month}
         </Text>
       </LinearGradient>
 
-      <View style={{ width: 1, marginVertical: 14, justifyContent: 'space-between' }}>
+      <View style={{ width: 1, marginVertical: 14, justifyContent: 'space-between' }} importantForAccessibility="no-hide-descendants">
         {Array.from({ length: 9 }, (_, i) => (
           <View key={i} style={{ width: 1, height: 5, backgroundColor: colors.line }} />
         ))}
@@ -223,18 +235,26 @@ export function VisitTicket({ appointment: a, onPress }: { appointment: Appointm
       </View>
     </PressableScale>
   );
-}
+});
 
 /* --- Doctors ------------------------------------------------------------------------- */
 
-export function DoctorRow({ doctor, onPress }: { doctor: DoctorCard; onPress?: () => void }) {
+export const DoctorRow = memo(function DoctorRow({
+  doctor,
+  onPress,
+  testID,
+}: {
+  doctor: DoctorCard;
+  onPress?: (doctor: DoctorCard) => void;
+  testID?: string;
+}) {
   const { t } = useTranslation('visits');
   const details = [doctor.specialty_name, doctor.years_experience ? t('years', { n: doctor.years_experience }) : null]
     .filter(Boolean)
     .join(', ');
   return (
     <PressableScale
-      onPress={onPress}
+      onPress={onPress ? () => onPress(doctor) : undefined}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : 'summary'}
       accessibilityLabel={
@@ -242,6 +262,7 @@ export function DoctorRow({ doctor, onPress }: { doctor: DoctorCard; onPress?: (
           ? t('doctorA11yNext', { name: doctor.full_name, details, when: whenLabel12h(doctor.next_available_label) })
           : `${doctor.full_name}, ${details}`
       }
+      testID={testID}
       style={[{ backgroundColor: '#FFFFFF', borderRadius: 24, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }, shadows.soft]}
     >
       <Avatar name={doctor.full_name} size={54} />
@@ -270,7 +291,7 @@ export function DoctorRow({ doctor, onPress }: { doctor: DoctorCard; onPress?: (
       {onPress ? <Icon name="chevronRight" size={18} color={colors.subtle} /> : null}
     </PressableScale>
   );
-}
+});
 
 /* --- Visit type ---------------------------------------------------------------------- */
 
@@ -374,10 +395,12 @@ export function DateStrip({
             accessibilityRole="radio"
             accessibilityState={{ selected: on, disabled: !free }}
             accessibilityLabel={`${d.label}, ${free ? t('freeTimes', { n: free }) : t('noFreeTimesShort')}`}
+            testID="booking-day"
             style={[
               {
                 width: 60,
-                height: 82,
+                minHeight: 82,
+                paddingVertical: 6,
                 borderRadius: 22,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -387,10 +410,10 @@ export function DateStrip({
               on ? shadows.raised : free ? shadows.soft : null,
             ]}
           >
-            <Text variant="caption" color={on ? 'rgba(255,255,255,0.72)' : free ? colors.muted : colors.subtle}>
+            <Text variant="caption" color={on ? 'rgba(255,255,255,0.72)' : free ? colors.muted : colors.subtle} maxFontSizeMultiplier={1.3}>
               {d.weekday}
             </Text>
-            <Text variant="number" color={on ? '#FFFFFF' : free ? colors.ink : colors.subtle} style={{ fontSize: 22 }}>
+            <Text variant="number" color={on ? '#FFFFFF' : free ? colors.ink : colors.subtle} maxFontSizeMultiplier={1.3} style={{ fontSize: 22 }}>
               {d.day}
             </Text>
             <View
@@ -439,10 +462,13 @@ export function SlotGrid({
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={to12h(s.time_label)}
+                  testID="booking-slot"
                   pressedScale={0.93}
                   style={{
                     width: '31.5%',
-                    height: 46,
+                    minHeight: 46,
+                    paddingHorizontal: 4,
+                    paddingVertical: 4,
                     borderRadius: 16,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -451,7 +477,7 @@ export function SlotGrid({
                     borderColor: colors.line,
                   }}
                 >
-                  <Text variant="bodyMedium" color={on ? '#FFFFFF' : colors.ink}>
+                  <Text variant="bodyMedium" color={on ? '#FFFFFF' : colors.ink} maxFontSizeMultiplier={1.5} align="center">
                     {to12h(s.time_label)}
                   </Text>
                 </PressableScale>

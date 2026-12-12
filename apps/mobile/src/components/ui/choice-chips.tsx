@@ -26,11 +26,13 @@ type Props<T extends string> = (SingleProps<T> | MultiProps<T>) & {
   /** Read out by screen readers as the group's name. */
   accessibilityLabel?: string;
   columns?: number;
+  /** Prefix for each pill's testID: `${testID}-${value}`. */
+  testID?: string;
 };
 
 /** Pill choices: one answer (radio) or several (checkbox). Selected pills turn ink. */
 export function ChoiceChips<T extends string>(props: Props<T>) {
-  const { choices, label, columns } = props;
+  const { choices, label, columns, testID } = props;
   const isSelected = (v: T) => (props.multiple ? props.value.includes(v) : props.value === v);
   const toggle = (v: T) => {
     if (props.multiple) {
@@ -41,7 +43,11 @@ export function ChoiceChips<T extends string>(props: Props<T>) {
   };
 
   return (
-    <View style={{ gap: 8 }} accessibilityLabel={props.accessibilityLabel ?? label}>
+    <View
+      style={{ gap: 8 }}
+      accessibilityRole={props.multiple ? undefined : 'radiogroup'}
+      accessibilityLabel={props.accessibilityLabel ?? label}
+    >
       {label ? (
         <Text variant="label" color={colors['ink-soft']}>
           {label}
@@ -57,6 +63,7 @@ export function ChoiceChips<T extends string>(props: Props<T>) {
               accessibilityRole={props.multiple ? 'checkbox' : 'radio'}
               accessibilityState={props.multiple ? { checked: selected } : { selected }}
               accessibilityLabel={c.label}
+              testID={testID ? `${testID}-${c.value}` : undefined}
               style={{
                 minHeight: 44,
                 paddingHorizontal: 16,

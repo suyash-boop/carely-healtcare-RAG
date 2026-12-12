@@ -19,8 +19,12 @@ class SourceOut(BaseModel):
     collection: str | None
     text: str
     cited: bool
-    # Photos the patient attached (kind "photo"): a short-lived link to show it.
+    # Photos the patient attached (kind "photo"): a short-lived link to show it. Library
+    # passages whose document has a picture: the picture's public path, with its credit.
     image_url: str | None = None
+    image_alt: str | None = None
+    image_credit: str | None = None
+    image_source_url: str | None = None
 
 
 class AttachmentOut(BaseModel):

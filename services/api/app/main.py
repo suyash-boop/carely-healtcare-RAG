@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.db import dispose_engine
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.core.ratelimit import RateLimitMiddleware
 from app.core.redis import close_redis
 from app.core.storage import ensure_bucket
 from app.modules.account.router import router as account_router
@@ -63,8 +64,13 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
         generate_unique_id_function=_operation_id,
         docs_url=None if settings.is_production else "/docs",
+        # The API description is for developers; the app's types are generated at build time.
+        openapi_url=None if settings.is_production else "/openapi.json",
         redoc_url=None,
     )
+    # Added before CORS so CORS wraps it: a 429 still carries the CORS headers the app needs
+    # to read it.
+    app.add_middleware(RateLimitMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

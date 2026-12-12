@@ -1,7 +1,9 @@
-import { Image, View } from 'react-native';
+import { Image } from 'expo-image';
+import { View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { useSvgId } from '@/lib/svg-id';
+import { remoteImage } from '@/lib/remote-image';
 
 /** Mixes a hex colour toward another: t=0 gives `a`, t=1 gives `b`. */
 export function mix(a: string, b: string, t: number): string {
@@ -47,7 +49,14 @@ export function MedicineArt({ form, colour, imageUrl, size = 56, label }: Props)
   if (imageUrl) {
     return (
       <View {...a11y} style={{ width: size, height: size, borderRadius: size * 0.3, overflow: 'hidden', backgroundColor: tint }}>
-        <Image source={{ uri: imageUrl }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <Image
+          source={remoteImage(imageUrl)}
+          cachePolicy="memory-disk"
+          transition={200}
+          contentFit="cover"
+          recyclingKey={imageUrl}
+          style={{ width: '100%', height: '100%' }}
+        />
       </View>
     );
   }

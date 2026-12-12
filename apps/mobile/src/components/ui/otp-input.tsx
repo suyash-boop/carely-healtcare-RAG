@@ -15,6 +15,7 @@ type Props = {
   length?: number;
   error?: boolean;
   autoFocus?: boolean;
+  testID?: string;
 };
 
 /** Keeps only digits, capped at the code length. Exported for tests. */
@@ -26,7 +27,7 @@ export function sanitizeCode(input: string, length: number): string {
  * One-time code boxes backed by a single hidden input, so pasting a code and the phone's
  * "from Messages / Mail" autofill both work.
  */
-export function OtpInput({ value, onChange, onComplete, length = 6, error, autoFocus }: Props) {
+export function OtpInput({ value, onChange, onComplete, length = 6, error, autoFocus, testID }: Props) {
   const { t } = useTranslation('auth', { i18n });
   const inputRef = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
@@ -44,6 +45,9 @@ export function OtpInput({ value, onChange, onComplete, length = 6, error, autoF
         return (
           <View
             key={i}
+            // The hidden input below is what screen readers focus; the boxes only draw it.
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
             style={{
               flex: 1,
               maxWidth: 54,
@@ -56,7 +60,9 @@ export function OtpInput({ value, onChange, onComplete, length = 6, error, autoF
               justifyContent: 'center',
             }}
           >
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 24, color: colors.ink }}>{digits[i] ?? ''}</Text>
+            <Text maxFontSizeMultiplier={1.5} style={{ fontFamily: fonts.semibold, fontSize: 24, color: colors.ink }}>
+              {digits[i] ?? ''}
+            </Text>
           </View>
         );
       })}
@@ -77,6 +83,7 @@ export function OtpInput({ value, onChange, onComplete, length = 6, error, autoF
         // No maxLength: a rejected character (a letter, a space from a pasted code) would still
         // count towards it and block the last digit. sanitizeCode caps the length instead.
         accessibilityLabel={t('ui.codeDigits', { length })}
+        testID={testID}
         caretHidden
         style={{ position: 'absolute', opacity: 0, width: '100%', height: '100%' }}
       />

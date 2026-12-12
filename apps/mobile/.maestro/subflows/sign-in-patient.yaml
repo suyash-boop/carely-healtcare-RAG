@@ -1,0 +1,16 @@
+# Launches signed out and signs in as the seeded test patient, ending on the home screen.
+#
+# Needs: APP_ID, EXPO_HOST. PATIENT_EMAIL defaults to the seeded patient.
+appId: ${APP_ID}
+env:
+  PATIENT_EMAIL: asha.rao.test@example.com
+---
+- runFlow: launch.yaml
+- runFlow:
+    file: sign-in-with-email.yaml
+    env:
+      EMAIL: ${PATIENT_EMAIL}
+- extendedWaitUntil:
+    visible:
+      id: "home-greeting"
+    timeout: 30000

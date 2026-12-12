@@ -1,0 +1,41 @@
+# A red-flag message takes over the screen with what to do now and buttons to call for help.
+# (The flow never presses a call button.)
+appId: ${APP_ID}
+name: Emergency takeover
+tags:
+  - assistant
+  - safety
+---
+- runFlow: ../subflows/sign-in-patient.yaml
+
+- tapOn:
+    id: "tab-assistant"
+- extendedWaitUntil:
+    visible:
+      id: "chat-input"
+    timeout: 15000
+- tapOn:
+    id: "chat-input"
+- inputText: "I have crushing chest pain spreading to my left arm"
+- tapOn:
+    id: "chat-send"
+
+- extendedWaitUntil:
+    visible:
+      id: "emergency-takeover"
+    timeout: 60000
+- assertVisible:
+    id: "emergency-title"
+# At least one call button (108 / 112 / Tele-MANAS, depending on the emergency).
+- assertVisible:
+    id: "emergency-call-.*"
+
+# Back to the chat: the emergency stays in the conversation, with a way to reopen it.
+- tapOn:
+    id: "emergency-safe"
+- extendedWaitUntil:
+    visible:
+      id: "assistant-emergency"
+    timeout: 15000
+- assertVisible:
+    id: "emergency-show"

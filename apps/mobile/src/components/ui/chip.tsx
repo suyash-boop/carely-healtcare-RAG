@@ -40,10 +40,17 @@ type Props = {
   check?: boolean;
   size?: 'sm' | 'md';
   onPress?: () => void;
+  /** For chips that act as a filter or tab: read out as selected. */
+  selected?: boolean;
+  accessibilityHint?: string;
+  testID?: string;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Chip({ label, tone = 'neutral', icon, dot, check, size = 'sm', onPress, style }: Props) {
+/** Chips are pills with a fixed height, so their text grows only so far with large system text. */
+const MAX_FONT_SCALE = 1.4;
+
+export function Chip({ label, tone = 'neutral', icon, dot, check, size = 'sm', onPress, selected, accessibilityHint, testID, style }: Props) {
   const t = tones[tone];
   const height = size === 'sm' ? 26 : 36;
   const body = (
@@ -54,6 +61,7 @@ export function Chip({ label, tone = 'neutral', icon, dot, check, size = 'sm', o
       <Text
         variant="label"
         color={t.ink}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
         style={{ fontFamily: size === 'sm' ? fonts.semibold : fonts.medium, fontSize: size === 'sm' ? 12 : 13.5 }}
       >
         {label}
@@ -62,7 +70,7 @@ export function Chip({ label, tone = 'neutral', icon, dot, check, size = 'sm', o
   );
   const chipStyle: StyleProp<ViewStyle> = [
     {
-      height,
+      minHeight: height,
       paddingHorizontal: size === 'sm' ? 10 : 14,
       borderRadius: height / 2,
       backgroundColor: t.bg,
@@ -77,10 +85,24 @@ export function Chip({ label, tone = 'neutral', icon, dot, check, size = 'sm', o
 
   if (onPress) {
     return (
-      <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={chipStyle}>
+      <PressableScale
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={selected === undefined ? undefined : { selected }}
+        // Small chips stay small; the touch area reaches 44pt around them.
+        hitSlop={{ top: (44 - height) / 2, bottom: (44 - height) / 2, left: 4, right: 4 }}
+        testID={testID}
+        style={chipStyle}
+      >
         {body}
       </PressableScale>
     );
   }
-  return <View style={chipStyle}>{body}</View>;
+  return (
+    <View style={chipStyle} testID={testID}>
+      {body}
+    </View>
+  );
 }

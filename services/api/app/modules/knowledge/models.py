@@ -78,6 +78,15 @@ class SourceDocument(UUIDPrimaryKey, Timestamps, Base):
     token_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     embedding_model: Mapped[str | None] = mapped_column(String(60))
     ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A picture shown with answers that cite this document (library documents only), with
+    # its credit: freely licensed images need the author and licence shown.
+    # Loaded by the app straight from where it is published (e.g. Wikimedia Commons).
+    image_url: Mapped[str | None] = mapped_column(String(500))
+    image_alt: Mapped[str | None] = mapped_column(String(300))
+    image_credit: Mapped[str | None] = mapped_column(String(300))
+    image_license: Mapped[str | None] = mapped_column(String(60))
+    image_license_url: Mapped[str | None] = mapped_column(String(300))
+    image_source_url: Mapped[str | None] = mapped_column(String(500))
 
 
 class Chunk(UUIDPrimaryKey, Timestamps, Base):

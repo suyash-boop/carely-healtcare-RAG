@@ -1,0 +1,23 @@
+# Signs up with a brand-new email (maestro.<time>@example.com) and picks the patient role,
+# ending on the first onboarding step. Leaves the email in output.email.
+appId: ${APP_ID}
+---
+- evalScript: ${output.email = 'maestro.' + new Date().getTime() + '@example.com'}
+- runFlow:
+    file: sign-in-with-email.yaml
+    env:
+      EMAIL: ${output.email}
+
+# A new account has no role yet.
+- extendedWaitUntil:
+    visible:
+      id: "screen-role"
+    timeout: 30000
+- tapOn:
+    id: "role-patient"
+- tapOn:
+    id: "form-primary"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-about"
+    timeout: 30000

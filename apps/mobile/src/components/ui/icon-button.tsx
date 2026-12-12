@@ -16,6 +16,10 @@ type Props = {
   size?: number;
   iconSize?: number;
   badge?: boolean;
+  /** Said after the label when what the button does isn't obvious from its name. */
+  hint?: string;
+  disabled?: boolean;
+  testID?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -27,12 +31,16 @@ const bg: Record<Variant, string> = {
   plain: 'transparent',
 };
 
-export function IconButton({ icon, label, onPress, variant = 'surface', size = 48, iconSize, badge, style }: Props) {
+export function IconButton({ icon, label, onPress, variant = 'surface', size = 48, iconSize, badge, hint, disabled, testID, style }: Props) {
   return (
     <PressableScale
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={disabled ? { disabled: true } : undefined}
+      testID={testID}
       hitSlop={size < 44 ? (44 - size) / 2 : undefined}
       pressedScale={0.92}
       style={[

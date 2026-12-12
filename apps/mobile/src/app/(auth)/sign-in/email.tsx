@@ -38,6 +38,7 @@ export default function EmailSignIn() {
 
   return (
     <FormScreen
+      testID="screen-sign-in-email"
       title={t('email.title')}
       subtitle={t('email.subtitle')}
       primary={{ title: t('email.sendCode'), onPress: submit, loading: formState.isSubmitting }}
@@ -61,6 +62,7 @@ export default function EmailSignIn() {
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={fieldState.error?.message}
+            testID="email-input"
           />
         )}
       />

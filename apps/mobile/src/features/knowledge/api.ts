@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
 import { api, errorMessage, type Schemas } from '@/lib/api/client';
-import { deviceFile } from '@/lib/api/device-file';
+import { filePart, uploadForm } from '@/lib/api/upload';
 
 export type KnowledgeOverview = Schemas['KnowledgeOverview'];
 export type Collection = Schemas['CollectionOut'];
@@ -57,17 +57,15 @@ export function useUploadDocument(slug: string) {
       });
       if (picked.canceled || !picked.assets[0]) return null;
       const asset = picked.assets[0];
-      const form = new FormData();
-      if (Platform.OS === 'web' && asset.file) {
-        form.append('file', asset.file, asset.name);
-      } else {
-        form.append('file', deviceFile(asset.uri, asset.name, asset.mimeType ?? 'application/octet-stream'));
-      }
       return unwrap(
-        await api.POST('/admin/knowledge/collections/{slug}/documents', {
-          params: { path: { slug } },
-          body: form as never,
-          bodySerializer: (b) => b as unknown as FormData,
+        await uploadForm<KnowledgeDocument>(`/admin/knowledge/collections/${encodeURIComponent(slug)}/documents`, () => {
+          const form = new FormData();
+          if (Platform.OS === 'web' && asset.file) {
+            form.append('file', asset.file, asset.name);
+          } else {
+            form.append('file', filePart(asset.uri, asset.name, asset.mimeType ?? 'application/octet-stream'));
+          }
+          return form;
         }),
       );
     },

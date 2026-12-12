@@ -6,7 +6,8 @@ const colors = {
   ink: '#0E1320',
   'ink-soft': '#2A3142',
   muted: '#4A5163',
-  subtle: '#6B7384',
+  // Darkened from #6B7384 so captions pass WCAG AA (4.5:1) on the tinted surfaces too.
+  subtle: '#5F6778',
   line: '#E3E6EC',
 
   canvas: '#F3F6F5',

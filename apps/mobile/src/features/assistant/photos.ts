@@ -2,8 +2,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { api, errorMessage } from '@/lib/api/client';
-import { deviceFile } from '@/lib/api/device-file';
+import { errorMessage, type Schemas } from '@/lib/api/client';
+import { filePart, uploadForm } from '@/lib/api/upload';
 import { i18n } from '@/lib/i18n';
 
 /** Photos per message: the server takes up to three. */
@@ -19,17 +19,16 @@ export type AttachedPhoto = {
 };
 
 async function upload(asset: ImagePicker.ImagePickerAsset): Promise<string> {
-  const form = new FormData();
   const type = asset.mimeType ?? 'image/jpeg';
   const name = asset.fileName ?? `photo.${type.split('/')[1] ?? 'jpg'}`;
-  if (Platform.OS === 'web' && asset.file) {
-    form.append('file', asset.file, name);
-  } else {
-    form.append('file', deviceFile(asset.uri, name, type));
-  }
-  const { data, error } = await api.POST('/assistant/attachments', {
-    body: form as never,
-    bodySerializer: (b) => b as unknown as FormData,
+  const { data, error } = await uploadForm<Schemas['AttachmentOut']>('/assistant/attachments', () => {
+    const form = new FormData();
+    if (Platform.OS === 'web' && asset.file) {
+      form.append('file', asset.file, name);
+    } else {
+      form.append('file', filePart(asset.uri, name, type));
+    }
+    return form;
   });
   if (!data) throw new Error(errorMessage(error, i18n.t('assistant:photos.failed')));
   return data.id;

@@ -19,6 +19,7 @@ const hi: Translation<typeof en> = {
   search: 'खोजें',
   searchPlaceholder: 'डॉक्टर या स्पेशलिटी',
   all: 'सभी',
+  specialtyFilter: 'स्पेशलिटी',
   doctorsError: 'डॉक्टरों की सूची नहीं खुल सकी',
   noMatch: 'कोई डॉक्टर नहीं मिला',
   noMatchQuery: 'कोई और नाम या स्पेशलिटी लिखकर देखें।',

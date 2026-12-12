@@ -1,0 +1,10 @@
+#!/bin/sh
+# Healthy while the last successful backup (or, before the first one, the scheduler's start)
+# is younger than BACKUP_MAX_AGE_HOURS (26 by default: one missed night turns it unhealthy).
+ref=/tmp/last-backup-ok
+[ -f "$ref" ] || ref=/tmp/scheduler-started
+[ -f "$ref" ] || exit 1
+then_s=$(cat "$ref")
+now_s=$(date +%s)
+limit=$((${BACKUP_MAX_AGE_HOURS:-26} * 3600))
+[ $((now_s - then_s)) -lt "$limit" ]

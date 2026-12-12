@@ -6,6 +6,7 @@ const hi: Translation<typeof en> = {
   subtitle: 'जाँचे हुए जवाब, स्रोतों के साथ',
   pastConversations: 'पिछली बातचीत',
   menu: 'बातचीत के विकल्प',
+  replyAnnouncement: 'केयर असिस्टेंट का जवाब: {{text}}',
   headline: {
     start: 'आज मैं आपकी',
     accent: 'मदद',
@@ -88,6 +89,7 @@ const hi: Translation<typeof en> = {
   prescriptionNeeded: 'पर्ची ज़रूरी है',
   overTheCounter: 'बिना पर्ची मिलती है',
   listen: 'सुनें',
+  imageSource: 'यह तस्वीर जहाँ से ली गई है, वह पेज खोलता है',
   stop: 'रोकें',
   gettingAudio: 'आवाज़ तैयार हो रही है…',
   readAloud: 'इसे पढ़कर सुनाएँ',

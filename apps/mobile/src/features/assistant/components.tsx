@@ -1,8 +1,17 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Linking, Modal, ScrollView, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { AccessibilityInfo, ActivityIndicator, Linking, Modal, ScrollView, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,6 +24,7 @@ import { PressableScale } from '@/components/ui/pressable-scale';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { absoluteUrl } from '@/features/clinical/api';
+import { remoteImage } from '@/lib/remote-image';
 import { useMessageDoctor } from '@/features/messages/api';
 import { ErrorNote } from '@/features/visits/components';
 import { to12h } from '@/features/visits/format';
@@ -32,6 +42,8 @@ type MedicineCard = {
   form: string;
   colour: string | null;
   image_url: string | null;
+  image_credit?: string | null;
+  image_source_url?: string | null;
   prescription_only: boolean;
   drug_class: string | null;
 };
@@ -95,6 +107,9 @@ export function UserBubble({ text, photos = [] }: { text: string; photos?: ChatM
               key={p.id}
               source={{ uri: absoluteUrl(p.url) ?? undefined }}
               accessibilityLabel={t('photos.yourPhoto')}
+              cachePolicy="memory-disk"
+              transition={200}
+              contentFit="cover"
               style={{ width: photos.length === 1 ? 180 : 96, height: photos.length === 1 ? 180 : 96, borderRadius: 18, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: colors.lavender }}
             />
           ))}
@@ -116,11 +131,21 @@ export function UserBubble({ text, photos = [] }: { text: string; photos?: ChatM
 }
 
 /** The assistant's side: a frosted card with a violet edge (violet means the AI made it). */
-function AssistantShell({ children, tone = 'ai' }: { children: React.ReactNode; tone?: 'ai' | 'plain' | 'alert' }) {
+function AssistantShell({
+  children,
+  tone = 'ai',
+  testID = 'assistant-message',
+}: {
+  children: React.ReactNode;
+  tone?: 'ai' | 'plain' | 'alert';
+  testID?: string;
+}) {
   const edge = tone === 'alert' ? colors.emergency : tone === 'plain' ? 'rgba(124,108,242,0.35)' : colors.violet;
   return (
-    <Animated.View entering={FadeIn.duration(260)} style={{ alignSelf: 'stretch', flexDirection: 'row', gap: 10 }}>
+    <Animated.View entering={FadeIn.duration(260)} style={{ alignSelf: 'stretch', flexDirection: 'row', gap: 10 }} testID={testID}>
       <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         style={{
           width: 30,
           height: 30,
@@ -185,14 +210,14 @@ export function AssistantMessage({
   if (m.kind === 'emergency') {
     const e = meta.emergency as Emergency;
     return (
-      <AssistantShell tone="alert">
+      <AssistantShell tone="alert" testID="assistant-emergency">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon name="alert" size={18} color={colors.emergency} strokeWidth={2.2} />
           <Text variant="subheading" color={colors.urgent} style={{ flex: 1 }}>
             {e.title}
           </Text>
         </View>
-        <Button title={t('showWhatToDo')} variant="secondary" size="md" onPress={() => onEmergency(e)} />
+        <Button title={t('showWhatToDo')} variant="secondary" size="md" onPress={() => onEmergency(e)} testID="emergency-show" />
         {listen}
       </AssistantShell>
     );
@@ -240,6 +265,7 @@ export function AssistantMessage({
     return (
       <AssistantShell>
         <AnswerText text={m.content} order={order} onCite={(label) => onCite(m, label)} />
+        <AnswerPicture message={m} order={order} onOpen={(label) => onCite(m, label)} />
         {medicines.length ? <MedicineRow items={medicines} /> : null}
         {leftOut.length ? (
           <Text variant="caption">
@@ -312,6 +338,7 @@ function Feedback({ value, onChange, listen }: { value: boolean | null; onChange
           accessibilityRole="button"
           accessibilityState={{ selected: value === v }}
           accessibilityLabel={v ? t('helpful') : t('notHelpful')}
+          hitSlop={5}
           style={{
             width: 34,
             height: 34,
@@ -339,19 +366,93 @@ function MedicineRow({ items }: { items: MedicineCard[] }) {
           key={m.id}
           accessible
           accessibilityLabel={`${m.name}, ${m.prescription_only ? t('prescriptionNeeded') : t('overTheCounter')}`}
-          style={{ width: 168, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 10, gap: 8, borderWidth: 1, borderColor: colors.line }}
+          style={{ width: 176, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 8, gap: 8, borderWidth: 1, borderColor: colors.line }}
         >
-          <MedicineArt form={m.form} colour={m.colour} imageUrl={absoluteUrl(m.image_url)} size={48} />
-          <Text variant="label" color={colors.ink} numberOfLines={2} style={{ fontFamily: fonts.semibold }}>
-            {m.name}
-          </Text>
-          <Chip
-            label={m.prescription_only ? t('prescriptionNeeded') : t('overTheCounter')}
-            tone={m.prescription_only ? 'prescription' : 'otc'}
-          />
+          {m.image_url ? (
+            <Image
+              source={remoteImage(m.image_url)}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={200}
+              recyclingKey={m.image_url}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              style={{ width: '100%', height: 112, borderRadius: 12, backgroundColor: '#F2F4F7' }}
+            />
+          ) : (
+            <View style={{ paddingTop: 2, paddingLeft: 2 }}>
+              <MedicineArt form={m.form} colour={m.colour} size={48} />
+            </View>
+          )}
+          <View style={{ gap: 6, paddingHorizontal: 2, paddingBottom: 2 }}>
+            <Text variant="label" color={colors.ink} numberOfLines={2} style={{ fontFamily: fonts.semibold }}>
+              {m.name}
+            </Text>
+            <Chip
+              label={m.prescription_only ? t('prescriptionNeeded') : t('overTheCounter')}
+              tone={m.prescription_only ? 'prescription' : 'otc'}
+            />
+            {m.image_credit ? <Credit text={m.image_credit} url={m.image_source_url} /> : null}
+          </View>
         </View>
       ))}
     </ScrollView>
+  );
+}
+
+/** "Photo: author, licence" for a freely licensed picture; tapping opens its source page. */
+function Credit({ text, url }: { text: string; url?: string | null }) {
+  const { t } = useTranslation('assistant');
+  const label = (
+    <Text variant="caption" numberOfLines={1} style={{ fontSize: 10.5, lineHeight: 14, color: colors.subtle }}>
+      {text}
+    </Text>
+  );
+  if (!url) return label;
+  return (
+    <PressableScale
+      onPress={() => void Linking.openURL(url)}
+      accessibilityRole="link"
+      accessibilityLabel={text}
+      accessibilityHint={t('imageSource')}
+      hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+    >
+      {label}
+    </PressableScale>
+  );
+}
+
+/** The picture from the first cited guide or leaflet that has one: a real, credited image
+ * that makes the answer easier to follow. Tapping it opens that source. */
+function AnswerPicture({ message, order, onOpen }: { message: ChatMessage; order: string[]; onOpen: (label: string) => void }) {
+  const source = order
+    .map((label) => message.sources.find((s) => s.label === label))
+    .find((s) => s?.kind === 'passage' && s.image_url);
+  if (!source?.image_url) return null;
+  return (
+    <View style={{ gap: 6 }}>
+      <PressableScale
+        onPress={() => onOpen(source.label)}
+        accessibilityRole="imagebutton"
+        accessibilityLabel={source.image_alt ?? source.title}
+        accessibilityHint={source.title}
+      >
+        <Image
+          source={remoteImage(source.image_url)}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          transition={250}
+          style={{ width: '100%', aspectRatio: 16 / 10, borderRadius: 18, backgroundColor: '#F2F4F7' }}
+        />
+      </PressableScale>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Icon name="document" size={13} color={colors['violet-deep']} />
+        <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1, color: colors['ink-soft'], fontFamily: fonts.semibold }}>
+          {source.title}
+        </Text>
+      </View>
+      {source.image_credit ? <Credit text={source.image_credit} url={source.image_source_url} /> : null}
+    </View>
   );
 }
 
@@ -376,8 +477,9 @@ function Pill({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
+      hitSlop={{ top: 3, bottom: 3 }}
       style={{
-        height: 38,
+        minHeight: 38,
         paddingHorizontal: 16,
         borderRadius: 19,
         alignItems: 'center',
@@ -389,7 +491,7 @@ function Pill({
       {loading ? (
         <ActivityIndicator size="small" color={dark ? '#FFFFFF' : colors.ink} />
       ) : (
-        <Text variant="label" color={dark ? '#FFFFFF' : colors.ink} style={{ fontFamily: fonts.semibold, fontSize: 13.5 }}>
+        <Text variant="label" color={dark ? '#FFFFFF' : colors.ink} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.semibold, fontSize: 13.5 }}>
           {title}
         </Text>
       )}
@@ -411,13 +513,13 @@ function DateStub({ label, booked, compact }: { label: string; booked: boolean; 
         paddingVertical: compact ? 6 : 10,
       }}
     >
-      <Text variant="caption" color={ink} style={{ fontSize: 11 }}>
+      <Text variant="caption" color={ink} maxFontSizeMultiplier={1.3} style={{ fontSize: 11 }}>
         {weekday}
       </Text>
-      <Text variant="number" color={ink} style={compact ? { fontSize: 18, lineHeight: 22 } : undefined}>
+      <Text variant="number" color={ink} maxFontSizeMultiplier={1.2} style={compact ? { fontSize: 18, lineHeight: 22 } : undefined}>
         {day}
       </Text>
-      <Text variant="caption" color={ink} style={{ fontSize: 11 }}>
+      <Text variant="caption" color={ink} maxFontSizeMultiplier={1.3} style={{ fontSize: 11 }}>
         {month}
       </Text>
     </LinearGradient>
@@ -550,12 +652,14 @@ function BookingChoices({
 
 function Dots() {
   const t = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
-    t.value = withRepeat(withTiming(1, { duration: 900 }), -1, true);
-  }, [t]);
+    // Still dots with reduced motion; the stage text below says what's happening.
+    t.value = reduceMotion ? 1 : withRepeat(withTiming(1, { duration: 900 }), -1, true);
+  }, [t, reduceMotion]);
   const style = useAnimatedStyle(() => ({ opacity: 0.35 + t.value * 0.65 }));
   return (
-    <Animated.View style={[{ flexDirection: 'row', gap: 4 }, style]}>
+    <Animated.View style={[{ flexDirection: 'row', gap: 4 }, style]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {[0, 1, 2].map((i) => (
         <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.violet }} />
       ))}
@@ -567,7 +671,7 @@ export function PendingMessage({ pending }: { pending: Pending }) {
   const { t } = useTranslation('assistant');
   const checking = pending.stage === 'checking';
   return (
-    <AssistantShell>
+    <AssistantShell testID="assistant-pending">
       {pending.text ? (
         <View style={{ opacity: checking ? 0.75 : 1 }}>
           <AnswerText text={pending.text} order={[...new Set(pending.text.match(/\[(?:S|R)\d+\]/g)?.map((x) => x.slice(1, -1)) ?? [])]} />
@@ -596,19 +700,20 @@ function ListenButton({ phase, onPress }: { phase: 'loading' | 'playing' | null;
       accessibilityRole="button"
       accessibilityLabel={phase ? t('stopReading') : t('readAloud')}
       accessibilityState={{ busy: phase === 'loading' }}
+      hitSlop={{ top: 5, bottom: 5, left: 2, right: 2 }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         alignSelf: 'flex-start',
         gap: 7,
-        height: 34,
+        minHeight: 34,
         paddingHorizontal: 12,
         borderRadius: 17,
         overflow: 'hidden',
         backgroundColor: playing ? undefined : colors['violet-soft'],
       }}
     >
-      {playing ? <LinearGradient colors={[...gradients.assistant]} style={{ position: 'absolute', inset: 0 }} /> : null}
+      {playing ? <LinearGradient colors={[...gradients.assistantInk]} style={{ position: 'absolute', inset: 0 }} /> : null}
       {phase === 'loading' ? (
         <ActivityIndicator size="small" color={colors['violet-deep']} />
       ) : playing ? (
@@ -616,7 +721,7 @@ function ListenButton({ phase, onPress }: { phase: 'loading' | 'playing' | null;
       ) : (
         <Icon name="speaker" size={16} color={colors['violet-deep']} strokeWidth={2} />
       )}
-      <Text variant="label" color={playing ? '#FFFFFF' : colors['violet-deep']} style={{ fontSize: 13 }}>
+      <Text variant="label" color={playing ? '#FFFFFF' : colors['violet-deep']} maxFontSizeMultiplier={1.4} style={{ fontSize: 13 }}>
         {phase === 'loading' ? t('gettingAudio') : playing ? t('stop') : t('listen')}
       </Text>
     </PressableScale>
@@ -625,7 +730,7 @@ function ListenButton({ phase, onPress }: { phase: 'loading' | 'playing' | null;
 
 function SoundBars() {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 16 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 16 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {[0, 1, 2, 3].map((i) => (
         <SoundBar key={i} delay={i * 120} />
       ))}
@@ -635,12 +740,18 @@ function SoundBars() {
 
 function SoundBar({ delay }: { delay: number }) {
   const h = useSharedValue(0.35);
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
+    if (reduceMotion) {
+      // Still bars of different heights: reads as "playing" without moving.
+      h.value = 0.45 + (delay / 360) * 0.5;
+      return;
+    }
     const t = setTimeout(() => {
       h.value = withRepeat(withTiming(1, { duration: 380 }), -1, true);
     }, delay);
     return () => clearTimeout(t);
-  }, [delay, h]);
+  }, [delay, h, reduceMotion]);
   const style = useAnimatedStyle(() => ({ height: 16 * h.value }));
   return <Animated.View style={[{ width: 3, borderRadius: 2, backgroundColor: '#FFFFFF' }, style]} />;
 }
@@ -675,6 +786,7 @@ function SourceTabs({ message, initial }: { message: ChatMessage; initial: strin
               key={s.label}
               label={`${order.indexOf(s.label) + 1}. ${sourceName(s)}`}
               tone={s.label === source.label ? 'ai' : 'neutral'}
+              selected={s.label === source.label}
               onPress={() => setCurrent(s.label)}
             />
           ))}
@@ -708,7 +820,9 @@ function SourceBody({ source: s }: { source: Source }) {
           <Image
             source={{ uri: absoluteUrl(s.image_url) ?? undefined }}
             accessibilityLabel={s.title}
-            resizeMode="contain"
+            contentFit="contain"
+            cachePolicy="memory-disk"
+            transition={200}
             style={{ width: '100%', height: 300, borderRadius: 18, backgroundColor: '#F6F4FF' }}
           />
         ) : null}
@@ -726,6 +840,19 @@ function SourceBody({ source: s }: { source: Source }) {
       <Text variant="caption">
         {s.kind === 'record' ? t('fromRecord') : [known ? t(`collection.${known}`) : s.collection, s.heading].filter(Boolean).join(', ')}
       </Text>
+      {s.image_url ? (
+        <View style={{ gap: 4 }}>
+          <Image
+            source={remoteImage(s.image_url)}
+            accessibilityLabel={s.image_alt ?? s.title}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={200}
+            style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#F2F4F7' }}
+          />
+          {s.image_credit ? <Credit text={s.image_credit} url={s.image_source_url} /> : null}
+        </View>
+      ) : null}
       <ScrollView style={{ maxHeight: 300 }}>
         <View style={{ backgroundColor: '#F6F4FF', borderRadius: 16, padding: 14 }}>
           <Text variant="body" color={colors['ink-soft']}>
@@ -749,24 +876,31 @@ export function EmergencyTakeover({ emergency: e, onClose }: { emergency: Emerge
     const key = NUMBER_NAMES[n.number as keyof typeof NUMBER_NAMES];
     return key ? t(`numbers.${key}`) : n.label;
   };
+  const title = e?.title;
+  // Said straight away (not queued): this is the one thing that must interrupt.
+  useEffect(() => {
+    if (title) AccessibilityInfo.announceForAccessibility(title);
+  }, [title]);
   return (
     <Modal visible={e != null} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       {e ? (
-        <LinearGradient colors={[...gradients.emergency]} style={{ flex: 1 }}>
+        <LinearGradient colors={[...gradients.emergency]} style={{ flex: 1 }} accessibilityViewIsModal testID="emergency-takeover">
           <ScrollView
             contentContainerStyle={{ paddingTop: insets.top + 28, paddingBottom: insets.bottom + 28, paddingHorizontal: 22, gap: 20 }}
           >
             <View
               style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
             >
               <Icon name="alert" size={32} color="#FFFFFF" strokeWidth={2.2} />
             </View>
-            <Text variant="display" color="#FFFFFF" accessibilityRole="header">
+            <Text variant="display" color="#FFFFFF" accessibilityRole="header" testID="emergency-title">
               {e.title}
             </Text>
             <View style={{ gap: 12 }}>
               {e.steps.map((step, i) => (
-                <View key={step} style={{ flexDirection: 'row', gap: 12 }}>
+                <View key={step} style={{ flexDirection: 'row', gap: 12 }} accessible accessibilityLabel={`${i + 1}. ${step}`}>
                   <View
                     style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
                   >
@@ -787,9 +921,12 @@ export function EmergencyTakeover({ emergency: e, onClose }: { emergency: Emerge
                   onPress={() => Linking.openURL(`tel:${n.number}`)}
                   accessibilityRole="button"
                   accessibilityLabel={t('call', { label: numberName(n), number: n.number })}
+                  testID={`emergency-call-${n.number}`}
                   style={[
                     {
-                      height: i === 0 ? 62 : 54,
+                      minHeight: i === 0 ? 62 : 54,
+                      paddingHorizontal: 16,
+                      paddingVertical: 8,
                       borderRadius: 31,
                       backgroundColor: i === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.16)',
                       borderWidth: i === 0 ? 0 : 1.5,
@@ -803,7 +940,7 @@ export function EmergencyTakeover({ emergency: e, onClose }: { emergency: Emerge
                   ]}
                 >
                   <Icon name="phone" size={22} color={i === 0 ? colors.urgent : '#FFFFFF'} />
-                  <Text variant="subheading" color={i === 0 ? colors.urgent : '#FFFFFF'} style={{ fontSize: 18 }}>
+                  <Text variant="subheading" color={i === 0 ? colors.urgent : '#FFFFFF'} style={{ fontSize: 18, flexShrink: 1, textAlign: 'center' }}>
                     {t('call', { label: numberName(n), number: n.number })}
                   </Text>
                 </PressableScale>
@@ -813,7 +950,8 @@ export function EmergencyTakeover({ emergency: e, onClose }: { emergency: Emerge
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t('imSafe')}
-              style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 18 }}
+              testID="emergency-safe"
+              style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 18 }}
             >
               <Text variant="label" color="rgba(255,255,255,0.9)" style={{ textDecorationLine: 'underline' }}>
                 {t('imSafe')}

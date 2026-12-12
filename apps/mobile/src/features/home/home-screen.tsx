@@ -58,13 +58,14 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <IconButton icon="menu" label={t('settings')} onPress={() => router.push('/patient/settings')} />
+          <IconButton icon="menu" label={t('settings')} onPress={() => router.push('/patient/settings')} testID="home-settings" />
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <IconButton
               icon="bell"
               label={unread ? t('messagesUnread') : t('messages')}
               badge={unread}
               onPress={() => router.push('/messages')}
+              testID="home-messages"
             />
             <Avatar name={fullName} size={48} />
           </View>
@@ -78,7 +79,7 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
             icon={<Icon name="sparkle" size={15} color="#0E1320" />}
             style={{ alignSelf: 'center' }}
           />
-          <Text variant="display" align="center" style={{ maxWidth: 340 }} accessibilityRole="header">
+          <Text variant="display" align="center" style={{ maxWidth: 340 }} accessibilityRole="header" testID="home-greeting">
             {home.first_name ? t('greetingNamed', { name: home.first_name }) : t('greeting')}
           </Text>
         </View>
@@ -87,6 +88,7 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
           onPress={() => router.push('/assistant')}
           accessibilityRole="button"
           accessibilityLabel={t('talkToAssistant')}
+          testID="home-assistant"
           style={{ alignSelf: 'center', marginVertical: 2 }}
         >
           <CareMascot size={150} />
@@ -160,6 +162,7 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
               <PressableScale
                 onPress={() => router.push('/patient/visits')}
                 accessibilityRole="link"
+                hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
                 style={{ minHeight: 32, justifyContent: 'center' }}
               >
                 <Text variant="label" color={colors['blue-deep']}>
@@ -193,7 +196,7 @@ export function HomeScreen({ home, refreshing = false, onRefresh }: Props) {
                 <Text variant="bodyMedium">{t('noVisit')}</Text>
                 <Text variant="caption">{t('noVisitBody')}</Text>
               </View>
-              <Button title={t('book')} size="md" onPress={() => router.push('/visits/book')} />
+              <Button title={t('book')} size="md" onPress={() => router.push('/visits/book')} testID="home-book" />
             </Card>
           )}
         </View>

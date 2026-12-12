@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -17,7 +17,16 @@ import { clock12h } from '@/features/visits/format';
 /* --- Conversation list --------------------------------------------------------------------- */
 
 /** One conversation: who it's with, the last message, when, and a dot if something's unread. */
-export function ThreadRow({ thread: th, side, onPress }: { thread: Thread; side: 'patient' | 'doctor'; onPress: () => void }) {
+export const ThreadRow = memo(function ThreadRow({
+  thread: th,
+  side,
+  onPress,
+}: {
+  thread: Thread;
+  side: 'patient' | 'doctor';
+  /** Gets the thread back, so a list can pass one stable handler and rows stay memoised. */
+  onPress: (thread: Thread) => void;
+}) {
   const { t } = useTranslation('messages');
   const preview = th.last_preview
     ? th.last_sender === side
@@ -27,9 +36,10 @@ export function ThreadRow({ thread: th, side, onPress }: { thread: Thread; side:
   const time = clock12h(th.last_label ?? '');
   return (
     <PressableScale
-      onPress={onPress}
+      onPress={() => onPress(th)}
       accessibilityRole="button"
       accessibilityLabel={t(th.unread ? 'threadA11yUnread' : 'threadA11y', { name: th.other_name, preview, time })}
+      testID="thread-row"
       pressedScale={0.98}
       style={[
         {
@@ -98,7 +108,7 @@ export function ThreadRow({ thread: th, side, onPress }: { thread: Thread; side:
       </View>
     </PressableScale>
   );
-}
+});
 
 /** Someone you can start a conversation with, in the "New message" sheet. */
 export function ContactRow({ contact: c, onPress, busy }: { contact: Contact; onPress: () => void; busy: boolean }) {
@@ -163,7 +173,7 @@ export function EmptyState({ icon = 'chat', title, body, action }: { icon?: Icon
  * One message. Mine sit on the right in lavender (like questions to the care assistant);
  * theirs on the left on frosted white, with their avatar on the last of a run.
  */
-export function MessageBubble({
+export const MessageBubble = memo(function MessageBubble({
   message: m,
   name,
   showAvatar,
@@ -229,7 +239,7 @@ export function MessageBubble({
       </View>
     </Animated.View>
   );
-}
+});
 
 /** The writing box: a white pill with a round send button, the same as the care assistant's. */
 export function Composer({
@@ -316,7 +326,7 @@ export function Composer({
 export function ConversationStart({ name, detail, note }: { name: string; detail: string | null; note: string }) {
   return (
     <Animated.View entering={FadeIn.duration(260)} style={{ alignItems: 'center', gap: 8, paddingTop: 8, paddingBottom: 6 }}>
-      <Avatar name={name} size={72} />
+      <Avatar name={name} size={72} decorative />
       <Text variant="heading" align="center">
         {name}
       </Text>
@@ -360,13 +370,14 @@ export function DraftButton({ onPress, loading }: { onPress: () => void; loading
       accessibilityRole="button"
       accessibilityLabel={t('draftReply')}
       accessibilityState={{ busy: loading }}
+      hitSlop={{ top: 2, bottom: 2 }}
       style={[
         {
           alignSelf: 'flex-start',
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
-          height: 40,
+          minHeight: 40,
           minWidth: 44,
           paddingHorizontal: 16,
           borderRadius: 20,
@@ -376,7 +387,7 @@ export function DraftButton({ onPress, loading }: { onPress: () => void; loading
       ]}
     >
       <LinearGradient
-        colors={[...gradients.assistant]}
+        colors={[...gradients.assistantInk]}
         start={{ x: 0.1, y: 0 }}
         end={{ x: 0.9, y: 1 }}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}

@@ -23,8 +23,10 @@ describe('OtpInput', () => {
     const input = screen.getByLabelText('6-digit code');
 
     await fireEvent.changeText(input, '48a29');
-    expect(screen.getByText('4')).toBeTruthy();
-    expect(screen.getByText('9')).toBeTruthy();
+    // The boxes only draw the code; screen readers read the hidden input instead.
+    expect(screen.getByText('4', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('9', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText('4')).toBeNull();
     expect(onComplete).not.toHaveBeenCalled();
 
     await fireEvent.changeText(input, '48a2913');

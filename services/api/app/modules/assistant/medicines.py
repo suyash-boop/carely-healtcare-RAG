@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.assistant.llm import MedicineConcern
 from app.modules.patients.models import Patient
 from app.modules.pharmacy.models import Medicine
-from app.modules.pharmacy.service import image_path
+from app.modules.pharmacy.service import image_url
 
 MAX_CARDS = 3
 _WORD = re.compile(r"[a-z0-9]+")
@@ -94,7 +94,9 @@ async def cards_for(
                     "pack": m.pack,
                     "drug_class": m.drug_class,
                     "colour": m.colour,
-                    "image_url": image_path(m.id) if m.images else None,
+                    "image_url": image_url(m),
+                    "image_credit": m.images[0].credit_line if m.images else None,
+                    "image_source_url": m.images[0].source_url if m.images else None,
                     "prescription_only": m.prescription_only,
                 }
             )

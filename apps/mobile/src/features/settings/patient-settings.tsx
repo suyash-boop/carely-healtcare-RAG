@@ -58,7 +58,7 @@ function editStep(route: StepRoute) {
 /** Everything a patient can look at or change about their account, health profile and privacy. */
 export function PatientSettings() {
   const { t } = useTranslation(['settings', 'common']);
-  const { signOut } = useAuth();
+  const { signOut, signOutEverywhere } = useAuth();
   const qc = useQueryClient();
   const onboarding = usePatientOnboarding();
   const prefs = useEmailPreferences();
@@ -122,7 +122,15 @@ export function PatientSettings() {
       <SectionHeader title={t('about.title')} />
       <GroupCard>
         <SettingsRow icon="info" tone="slate" title={t('about.version')} value={Constants.expoConfig?.version ?? '–'} />
-        <SettingsRow icon="logout" tone="slate" title={t('about.signOut')} onPress={() => void signOut()} />
+        <SettingsRow icon="logout" tone="slate" title={t('about.signOut')} onPress={() => void signOut()} testID="settings-sign-out" />
+        <SettingsRow
+          icon="shield"
+          tone="slate"
+          title={t('about.signOutEverywhere')}
+          subtitle={t('about.signOutEverywhereHint')}
+          onPress={() => void signOutEverywhere()}
+          testID="settings-sign-out-everywhere"
+        />
       </GroupCard>
 
       <ExplainSheet

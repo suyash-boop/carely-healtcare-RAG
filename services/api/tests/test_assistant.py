@@ -9,7 +9,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.modules.assistant import llm
 from app.modules.assistant.llm import (
@@ -25,6 +25,7 @@ from app.modules.assistant.llm import (
 from app.modules.assistant.models import AnswerSource, LlmUsage, VerifierResult
 from app.modules.audit.models import AuditEvent
 from app.modules.knowledge import ingestion
+from app.modules.knowledge.models import SourceDocument
 from app.modules.pharmacy.models import Medicine
 from tests.conftest import Harness, sign_in
 from tests.helpers import approved_doctor, db, onboarded_patient
@@ -502,3 +503,55 @@ async def test_medicines_to_avoid_never_get_a_card(api: Harness, chat, brain: Fa
     done = (await send(api, headers, sid, "What helps a fever?"))[-1][1]
     assert [c["generic_name"] for c in done["meta"]["medicines"]] == ["Paracetamol"]
     assert "medicines_left_out" not in done["meta"]
+
+
+# --- Freely licensed pictures shown with answers ---------------------------------------
+
+
+async def test_a_cited_library_document_brings_its_picture_and_credit(
+    api: Harness,
+    chat,
+    brain: FakeBrain,  # type: ignore[no-untyped-def]
+) -> None:
+    headers, sid = chat
+    async with db(api) as s:
+        await s.execute(
+            update(SourceDocument).values(
+                image_url="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Blood_test.jpg/960px-Blood_test.jpg",
+                image_alt="A blood sample being taken from an arm",
+                image_credit="National Cancer Institute",
+                image_license="Public domain",
+                image_source_url="https://commons.wikimedia.org/wiki/File:Blood_test.jpg",
+            )
+        )
+        await s.commit()
+
+    brain.routes = [route()]
+    brain.answers = ["Fast for 10 to 12 hours before a lipid profile [S1]."]
+    brain.verdicts = [verdict()]
+    done = (await send(api, headers, sid, "Can I eat before my cholesterol test?"))[-1][1]
+    [source] = [s for s in done["sources"] if s["label"] == "S1"]
+    assert source["image_url"].startswith("https://upload.wikimedia.org/")
+    assert source["image_alt"] == "A blood sample being taken from an arm"
+    assert source["image_credit"] == "Image: National Cancer Institute, Public domain"
+    assert source["image_source_url"].startswith("https://commons.wikimedia.org/")
+
+
+async def test_patients_own_documents_never_bring_a_picture(
+    api: Harness,
+    chat,
+    brain: FakeBrain,  # type: ignore[no-untyped-def]
+) -> None:
+    headers, sid = chat
+    from app.modules.patients.models import Patient
+
+    async with db(api) as s:
+        doc = await s.scalar(select(SourceDocument))
+        doc.image_url = "https://upload.wikimedia.org/x.jpg"
+        doc.patient_id = await s.scalar(select(Patient.id))
+        await s.commit()
+    brain.routes = [route()]
+    brain.answers = ["Fast for 10 to 12 hours before a lipid profile [S1]."]
+    brain.verdicts = [verdict()]
+    done = (await send(api, headers, sid, "Can I eat before my cholesterol test?"))[-1][1]
+    assert all(src.get("image_url") is None for src in done["sources"])

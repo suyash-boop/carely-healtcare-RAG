@@ -12,7 +12,7 @@ import { Chip } from '@/components/ui/chip';
 import { MeshBackground } from '@/components/ui/mesh-background';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
-import { getGoogleIdToken } from '@/features/auth/google';
+import { getGoogleIdToken, googleSignInAvailable } from '@/features/auth/google';
 import { useAuth } from '@/features/auth/use-auth';
 import { api, errorMessage } from '@/lib/api/client';
 import { colors } from '@/theme/tokens';
@@ -40,7 +40,7 @@ export default function Welcome() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} testID="screen-welcome">
       <MeshBackground />
       <View style={{ flex: 1, paddingTop: insets.top + 24, paddingHorizontal: 24, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
         <CareMascot size={200} />
@@ -65,25 +65,34 @@ export default function Welcome() {
             <Text variant="label" color={colors.urgent}>{error}</Text>
           </View>
         ) : null}
-        <Button
-          title={t('welcome.google')}
-          variant="secondary"
-          icon={<GoogleLogo size={20} />}
-          loading={googleBusy}
-          onPress={continueWithGoogle}
-          fullWidth
-        />
+        {googleSignInAvailable ? (
+          <Button
+            title={t('welcome.google')}
+            variant="secondary"
+            icon={<GoogleLogo size={20} />}
+            loading={googleBusy}
+            onPress={continueWithGoogle}
+            testID="welcome-google"
+            fullWidth
+          />
+        ) : null}
         <Button
           title={t('welcome.email')}
           icon={<Icon name="document" size={18} color="#FFFFFF" />}
           onPress={() => router.push('/sign-in/email')}
+          testID="welcome-email"
           fullWidth
         />
         <Text variant="caption" align="center" style={{ marginTop: 4 }}>
           {t('welcome.terms')}
         </Text>
         {__DEV__ ? (
-          <PressableScale onPress={() => router.push('/dev')} accessibilityRole="button" style={{ alignSelf: 'center', padding: 6 }}>
+          <PressableScale
+            onPress={() => router.push('/dev')}
+            accessibilityRole="button"
+            hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+            style={{ alignSelf: 'center', padding: 6 }}
+          >
             <Text variant="caption" color={colors['blue-deep']}>{t('welcome.devTools')}</Text>
           </PressableScale>
         ) : null}

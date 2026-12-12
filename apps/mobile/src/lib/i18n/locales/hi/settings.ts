@@ -101,6 +101,8 @@ const hi: Translation<typeof en> = {
     title: 'ऐप के बारे में',
     version: 'ऐप वर्ज़न',
     signOut: 'साइन आउट करें',
+    signOutEverywhere: 'सभी डिवाइस से साइन आउट करें',
+    signOutEverywhereHint: 'फ़ोन और कंप्यूटर, हर जगह से साइन आउट हो जाएगा',
   },
 };
 

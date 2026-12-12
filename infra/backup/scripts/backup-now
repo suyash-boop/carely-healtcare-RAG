@@ -1,0 +1,65 @@
+#!/bin/sh
+# Take one backup now: pg_dump -Fc of the app database plus the database roles, checked,
+# copied to every destination, then old backups pruned.
+#
+#   docker compose ... run --rm backup backup-now
+#
+# Layout in each destination:
+#   <root>/daily/<db>-<UTC time>/{db.dump,roles.sql,SHA256SUMS}
+#   <root>/weekly/<same>           (a copy of the backup taken on BACKUP_WEEKLY_DAY)
+# Retention: BACKUP_KEEP_DAILY days of dailies (14), BACKUP_KEEP_WEEKLY weeks of weeklies (8).
+set -eu
+. /usr/local/bin/backup-common
+
+roots=$(backup_roots)
+[ -n "$roots" ] || die "no destination: set BACKUP_S3_BUCKET or BACKUP_TO_LOCAL_STORAGE=true"
+
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+name="${POSTGRES_DB}-${stamp}"
+work="/work/${name}"
+mkdir -p "$work"
+trap 'rm -rf "$work"' EXIT
+
+log "dumping database '${POSTGRES_DB}' from ${PGHOST}"
+pg_dump --format=custom --compress=6 --no-password --dbname="$POSTGRES_DB" --file="$work/db.dump"
+# Roles live outside the database (for example the app's restricted login role). Passwords
+# are not included: the restore sets the app role's password from APP_DB_PASSWORD.
+pg_dumpall --roles-only --no-role-passwords --no-password --file="$work/roles.sql"
+
+# A dump that pg_restore can't read is worse than none: check it before shipping it.
+pg_restore --list "$work/db.dump" >/dev/null
+(cd "$work" && sha256sum db.dump roles.sql >SHA256SUMS)
+size=$(du -h "$work/db.dump" | cut -f1)
+log "dump ok (${size})"
+
+weekly_day="${BACKUP_WEEKLY_DAY:-7}" # 1 = Monday ... 7 = Sunday
+today=$(date +%u)
+
+echo "$roots" | while read -r root; do
+	[ -n "$root" ] || continue
+	case "$root" in store:*) rclone mkdir "${root%%/*}" ;; esac
+	rclone copy "$work" "$root/daily/$name"
+	log "uploaded to ${root}/daily/${name}"
+	if [ "$today" = "$weekly_day" ]; then
+		rclone copy "$work" "$root/weekly/$name"
+		log "uploaded weekly copy to ${root}/weekly/${name}"
+	fi
+	rclone delete --min-age "${BACKUP_KEEP_DAILY:-14}d" "$root/daily" 2>/dev/null || true
+	rclone delete --min-age "$((${BACKUP_KEEP_WEEKLY:-8} * 7))d" "$root/weekly" 2>/dev/null || true
+	rclone rmdirs --leave-root "$root" 2>/dev/null || true
+done
+
+# Uploaded files (documents, photos, audio) from RustFS to the off-site bucket. "copy" never
+# deletes anything at the destination, so a file deleted by mistake can still be recovered.
+if offsite_enabled && [ "${BACKUP_FILES:-true}" = "true" ]; then
+	log "copying uploaded files (bucket ${S3_BUCKET:-hms-files}) off-site"
+	rclone copy "store:${S3_BUCKET:-hms-files}" "$OFFSITE_FILES" --transfers 4
+	log "files copied to ${OFFSITE_FILES}"
+fi
+
+date +%s >/tmp/last-backup-ok
+log "backup ${name} finished"
+
+if [ -n "${BACKUP_PING_URL:-}" ]; then
+	curl -fsS -m 10 --retry 3 "$BACKUP_PING_URL" >/dev/null || log "could not reach BACKUP_PING_URL"
+fi

@@ -54,14 +54,21 @@ function BookForm({ doctor }: { doctor: DoctorCard }) {
       footer={
         <>
           <ErrorNote message={book.error?.message} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1 }}>
+          {/* Wraps so the button drops below the summary when large text needs the room. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+            <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120 }}>
               <Text variant="caption">{visitTypeLabel(type)}</Text>
-              <Text variant="subheading" numberOfLines={1} color={slot ? colors.ink : colors.subtle}>
+              <Text variant="subheading" numberOfLines={2} color={slot ? colors.ink : colors.subtle}>
                 {slot ? `${slot.day}, ${to12h(slot.time_label)}` : t('chooseTime')}
               </Text>
             </View>
-            <Button title={t('confirmBooking')} onPress={confirm} disabled={!startsAt} loading={book.isPending} />
+            <Button
+              title={t('confirmBooking')}
+              onPress={confirm}
+              disabled={!startsAt}
+              loading={book.isPending}
+              testID="booking-confirm"
+            />
           </View>
         </>
       }
@@ -89,6 +96,7 @@ function BookForm({ doctor }: { doctor: DoctorCard }) {
         value={reason}
         onChangeText={setReason}
         maxLength={300}
+        testID="booking-reason"
       />
     </StackScreen>
   );

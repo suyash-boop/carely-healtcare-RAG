@@ -1,0 +1,38 @@
+#!/bin/sh
+# Entry point. With no arguments: wait for BACKUP_TIME (local time in TZ, default 02:30)
+# every day and run backup-now. With arguments: run that command instead, e.g.
+#   backup-now | backup-list [local|offsite] | backup-restore ...
+set -eu
+
+if [ $# -gt 0 ]; then
+	exec "$@"
+fi
+
+. /usr/local/bin/backup-common
+
+trap 'log "stopping"; exit 0' TERM INT
+
+at="${BACKUP_TIME:-02:30}"
+case "$at" in
+[0-2][0-9]:[0-5][0-9]) ;;
+*) die "BACKUP_TIME must look like HH:MM, got '$at'" ;;
+esac
+
+date +%s >/tmp/scheduler-started
+log "scheduler started: daily backup at ${at} (${TZ:-UTC}); destinations: $(backup_roots | tr '\n' ' ')"
+
+if [ "${BACKUP_ON_START:-false}" = "true" ]; then
+	backup-now || log "BACKUP FAILED (see the lines above)"
+fi
+
+while :; do
+	now=$(date +%s)
+	next=$(date -d "$(date +%Y-%m-%d) ${at}" +%s)
+	if [ "$next" -le "$now" ]; then
+		next=$((next + 86400))
+	fi
+	log "next backup at $(date -d "@${next}" '+%Y-%m-%d %H:%M %Z')"
+	sleep $((next - now)) &
+	wait $!
+	backup-now || log "BACKUP FAILED (see the lines above)"
+done

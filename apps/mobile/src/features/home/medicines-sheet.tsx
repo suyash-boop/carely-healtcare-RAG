@@ -91,7 +91,7 @@ function MedicineRow({
         </Text>
         {detail ? <Text variant="caption">{detail}</Text> : null}
         {!asNeeded ? (
-          <View style={{ flexDirection: 'row', gap: 4 }} accessibilityLabel={t('medicines.takenOf', { taken: m.taken_today, total: m.doses_per_day })}>
+          <View style={{ flexDirection: 'row', gap: 4 }} accessible accessibilityLabel={t('medicines.takenOf', { taken: m.taken_today, total: m.doses_per_day })}>
             {Array.from({ length: m.doses_per_day }, (_, i) => (
               <View
                 key={i}
@@ -114,7 +114,8 @@ function MedicineRow({
           disabled={busy}
           accessibilityRole="button"
           accessibilityLabel={t('medicines.undoA11y', { name: m.name })}
-          style={{ height: 36, paddingHorizontal: 10, justifyContent: 'center' }}
+          hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
+          style={{ minHeight: 36, paddingHorizontal: 10, justifyContent: 'center' }}
         >
           <Text variant="label" color={colors.muted}>
             {t('medicines.undo')}

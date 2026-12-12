@@ -1,12 +1,45 @@
-.git
-.venv
-**/__pycache__
-**/.pytest_cache
-**/.ruff_cache
-node_modules
-apps
-infra
-scripts
-*.md
+# Build context for services/api/Dockerfile (context = repository root).
+# Keep it small and free of secrets. infra/web/Dockerfile has its own ignore file
+# (infra/web/Dockerfile.dockerignore), because it needs the mobile app.
+
+# Secrets and local environment
 .env
 .env.*
+**/*.pem
+**/*.key
+
+# VCS, editors, tooling
+.git
+.github
+.claude
+.vscode
+.idea
+**/.DS_Store
+
+# Python caches and virtualenvs
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.email-previews
+
+# Not needed in the API image
+node_modules
+**/node_modules
+apps
+docs
+scripts
+backups
+compose*.yaml
+services/api/tests
+services/api/openapi.json
+
+# Root-level docs only. Do NOT use **/*.md: the knowledge-base samples the seed script
+# loads (services/api/app/modules/knowledge/samples/**/*.md) must stay in the image.
+*.md
+
+# infra: only the health check script goes into the image
+infra/*
+!infra/docker

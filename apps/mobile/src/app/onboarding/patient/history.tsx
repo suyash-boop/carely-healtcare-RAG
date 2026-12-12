@@ -37,6 +37,7 @@ function HistoryForm({ initial }: { initial: Condition[] }) {
 
   return (
     <FormScreen
+      testID="onboarding-history"
       title={t('history.title')}
       subtitle={t('history.subtitle')}
       step={progress}

@@ -58,6 +58,9 @@ export function useContacts(enabled = true) {
   return useQuery({
     queryKey: messageKeys.contacts,
     enabled,
+    // Mounted by the messages hero and again by the "New message" sheet; who you can message
+    // rarely changes (starting a thread invalidates it).
+    staleTime: 2 * 60_000,
     queryFn: async () => unwrap(await api.GET('/messages/contacts')),
   });
 }

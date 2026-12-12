@@ -58,6 +58,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBa
         accessibilityRole="tab"
         accessibilityState={{ selected: focused }}
         accessibilityLabel={title}
+        testID={`tab-${route.name}`}
         pressedScale={0.9}
         style={{
           width: 52,
@@ -119,6 +120,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab }: TabBa
           accessibilityRole="tab"
           accessibilityState={{ selected: centreFocused }}
           accessibilityLabel={descriptors[centre.key]?.options.title ?? t('assistantTab')}
+          testID={`tab-${centre.name}`}
           pressedScale={0.9}
           style={[
             {

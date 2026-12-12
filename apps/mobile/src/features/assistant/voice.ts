@@ -12,8 +12,8 @@ import { Platform } from 'react-native';
 
 import { apiBaseUrl } from '@/lib/api/base-url';
 import { i18n } from '@/lib/i18n';
-import { api, errorMessage } from '@/lib/api/client';
-import { deviceFile } from '@/lib/api/device-file';
+import { api, errorMessage, type Schemas } from '@/lib/api/client';
+import { filePart, uploadForm } from '@/lib/api/upload';
 
 import type { ChatMessage } from './stream';
 
@@ -23,17 +23,17 @@ export const MAX_SECONDS = 30;
 export type VoiceState = 'idle' | 'recording' | 'transcribing';
 
 async function upload(uri: string, durationMs: number): Promise<{ text: string; language: string | null }> {
-  const form = new FormData();
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(uri)).blob();
-    form.append('file', blob, 'question.webm');
-  } else {
-    form.append('file', deviceFile(uri, 'question.m4a', 'audio/m4a'));
-  }
-  form.append('duration_ms', String(Math.round(durationMs)));
-  const { data, error } = await api.POST('/assistant/transcribe', {
-    body: form as never,
-    bodySerializer: (b) => b as unknown as FormData,
+  // On the web the recording is a blob: URL, read once so a retry can send it again.
+  const blob = Platform.OS === 'web' ? await (await fetch(uri)).blob() : null;
+  const { data, error } = await uploadForm<Schemas['TranscriptOut']>('/assistant/transcribe', () => {
+    const form = new FormData();
+    if (blob) {
+      form.append('file', blob, 'question.webm');
+    } else {
+      form.append('file', filePart(uri, 'question.m4a', 'audio/m4a'));
+    }
+    form.append('duration_ms', String(Math.round(durationMs)));
+    return form;
   });
   if (!data) throw new Error(errorMessage(error, i18n.t('assistant:voice.notHeard')));
   return data;

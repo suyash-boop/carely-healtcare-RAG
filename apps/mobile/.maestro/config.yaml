@@ -1,0 +1,4 @@
+# Maestro workspace: `maestro test .maestro` runs every flow in flows/ (subflows/ are only
+# called from flows). See README.md for the env vars every run needs.
+flows:
+  - "flows/*"

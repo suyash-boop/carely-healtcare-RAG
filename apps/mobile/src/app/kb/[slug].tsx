@@ -1,5 +1,6 @@
+import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Icon } from '@/components/icons/icon';
@@ -35,7 +36,7 @@ export default function CollectionScreen() {
   const [open, setOpen] = useState<KnowledgeDocument | null>(null);
   const name = COLLECTION_LABEL[slug] ?? slug;
 
-  return (
+  const screen = (
     <ClinicScreen
       title={name}
       subtitle="PDF, Markdown or text files. Each is split into passages and becomes searchable within a minute or two."
@@ -50,18 +51,40 @@ export default function CollectionScreen() {
           />
         </>
       }
-    >
-      {docs.isPending ? (
-        <ActivityIndicator color={colors.blue} style={{ marginTop: 30 }} />
-      ) : docs.isError ? (
-        <EmptyNote title="Couldn't load documents" body={docs.error.message} />
-      ) : docs.data.length === 0 ? (
-        <EmptyNote title="No documents yet" body="Upload the first one below." />
-      ) : (
-        docs.data.map((d) => <DocRow key={d.id} doc={d} onPress={() => setOpen(d)} />)
+      renderBody={(titleBlock) => (
+        <FlashList
+          data={docs.data ?? []}
+          keyExtractor={(d) => d.id}
+          renderItem={({ item }) => (
+            <View style={{ paddingHorizontal: 18, paddingBottom: 12 }}>
+              <DocRow doc={item} onPress={setOpen} />
+            </View>
+          )}
+          ListHeaderComponent={<View style={{ paddingHorizontal: 18, paddingBottom: 16 }}>{titleBlock}</View>}
+          ListEmptyComponent={
+            <View style={{ paddingHorizontal: 18 }}>
+              {docs.isPending ? (
+                <ActivityIndicator color={colors.blue} style={{ marginTop: 30 }} />
+              ) : docs.isError ? (
+                <EmptyNote title="Couldn't load documents" body={docs.error.message} />
+              ) : (
+                <EmptyNote title="No documents yet" body="Upload the first one below." />
+              )}
+            </View>
+          }
+          refreshing={docs.isRefetching}
+          onRefresh={() => void docs.refetch()}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingTop: 16, paddingBottom: 28 }}
+        />
       )}
+    />
+  );
+  return (
+    <>
+      {screen}
       <DocSheet slug={slug} doc={open} onClose={() => setOpen(null)} />
-    </ClinicScreen>
+    </>
   );
 }
 
@@ -74,13 +97,13 @@ function ago(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-function DocRow({ doc: d, onPress }: { doc: KnowledgeDocument; onPress: () => void }) {
+const DocRow = memo(function DocRow({ doc: d, onPress }: { doc: KnowledgeDocument; onPress: (doc: KnowledgeDocument) => void }) {
   const busy = d.status === 'queued' || d.status === 'processing';
   const bad = d.status === 'failed' || d.status === 'unsupported';
   const done = new Set(d.job?.steps.map((s) => s.step) ?? []);
   return (
     <PressableScale
-      onPress={onPress}
+      onPress={() => onPress(d)}
       accessibilityRole="button"
       accessibilityLabel={`${d.title}, ${d.status === 'ready' ? `${d.chunk_count} passages` : d.status}`}
       style={[{ backgroundColor: '#FFFFFF', borderRadius: 22, padding: 14, gap: 12 }, shadows.soft]}
@@ -134,7 +157,7 @@ function DocRow({ doc: d, onPress }: { doc: KnowledgeDocument; onPress: () => vo
       ) : null}
     </PressableScale>
   );
-}
+});
 
 function DocSheet({ slug, doc, onClose }: { slug: string; doc: KnowledgeDocument | null; onClose: () => void }) {
   const reingest = useReingest(slug);

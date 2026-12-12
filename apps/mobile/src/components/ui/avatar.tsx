@@ -1,5 +1,6 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
 import { avatarTints, fonts } from '@/theme/tokens';
 
@@ -10,6 +11,8 @@ type Props = {
   uri?: string | null;
   size?: number;
   ring?: boolean;
+  /** Hidden from screen readers when the name is already written next to it. */
+  decorative?: boolean;
 };
 
 /** "Vikram Nair" -> "VN"; "Dr Sana Qureshi" -> "SQ". Exported for tests. */
@@ -32,13 +35,14 @@ export function tintFor(name: string) {
   return avatarTints[Math.abs(hash) % avatarTints.length]!;
 }
 
-export function Avatar({ name, uri, size = 44, ring = true }: Props) {
+export function Avatar({ name, uri, size = 44, ring = true, decorative = false }: Props) {
   const tint = tintFor(name);
   const radius = size / 2;
   return (
     <View
-      accessibilityRole="image"
-      accessibilityLabel={name}
+      {...(decorative
+        ? { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const }
+        : { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: name })}
       style={{
         width: size,
         height: size,
@@ -54,7 +58,13 @@ export function Avatar({ name, uri, size = 44, ring = true }: Props) {
       }}
     >
       {uri ? (
-        <Image source={{ uri }} style={{ width: '100%', height: '100%' }} />
+        <Image
+          source={{ uri }}
+          cachePolicy="memory-disk"
+          transition={150}
+          contentFit="cover"
+          style={{ width: '100%', height: '100%' }}
+        />
       ) : (
         <LinearGradient
           colors={[tint.from, tint.to]}
@@ -62,7 +72,11 @@ export function Avatar({ name, uri, size = 44, ring = true }: Props) {
           end={{ x: 0.9, y: 1 }}
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ fontFamily: fonts.bold, fontSize: size * 0.32, color: tint.ink, letterSpacing: 0.2 }}>
+          {/* Fixed circle: the initials scale only a little with large system text. */}
+          <Text
+            maxFontSizeMultiplier={1.2}
+            style={{ fontFamily: fonts.bold, fontSize: size * 0.32, color: tint.ink, letterSpacing: 0.2 }}
+          >
             {initialsOf(name)}
           </Text>
         </LinearGradient>

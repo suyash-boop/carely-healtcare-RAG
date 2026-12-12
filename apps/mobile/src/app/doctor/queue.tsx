@@ -1,7 +1,8 @@
+import { FlashList } from '@shopify/flash-list';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icons/icon';
@@ -11,16 +12,27 @@ import { MeshBackground } from '@/components/ui/mesh-background';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { useDoctorToday, useMarkResultSeen, type QueueResult } from '@/features/clinical/api';
+import { useDoctorToday, useMarkResultSeen, type QueueResult, type QueueVisit } from '@/features/clinical/api';
 import { DayRail, openQueueVisit, QueueCard, ResultCard } from '@/features/clinical/components';
 import { doctorShortName, greeting } from '@/features/clinical/format';
 import { MESSAGES_HREF, useCopilotInbox } from '@/features/copilot/api';
 import { EmptyNote, ErrorNote, SectionTitle } from '@/features/visits/components';
 import { colors, fonts, gradients, shadows } from '@/theme/tokens';
 
+/** Deeper than the app's pink so the white count on it is readable (WCAG AA). */
+const BADGE_PINK = '#D92D5B';
+
 type Tab = 'all' | 'urgent' | 'today' | 'week';
 
 const ACTIVE = new Set(['upcoming', 'now', 'late', 'in_visit']);
+
+/** One row of the list under the tabs. */
+type Row =
+  | { kind: 'title'; key: string; title: string }
+  | { kind: 'result'; key: string; result: QueueResult }
+  | { kind: 'visit'; key: string; visit: QueueVisit; showDate?: boolean }
+  | { kind: 'empty'; key: string; title: string; body: string }
+  | { kind: 'note'; key: string; text: string };
 
 export default function DoctorQueue() {
   const insets = useSafeAreaInsets();
@@ -47,116 +59,127 @@ export default function DoctorQueue() {
     week: groups.week.length + groups.routine.length,
   };
 
-  const showResults = (tab === 'all' || tab === 'urgent' ? groups.flagged : []).concat(
-    tab === 'all' || tab === 'week' ? groups.routine : [],
-  );
-  const showToday = tab === 'all' || tab === 'today';
-  const showWeek = tab === 'week';
-
   const seenCount = groups.visits.filter((v) => v.phase === 'done').length;
+
+  const rows = useMemo<Row[]>(() => {
+    if (!data) return [];
+    const out: Row[] = [];
+    const showResults = (tab === 'all' || tab === 'urgent' ? groups.flagged : []).concat(
+      tab === 'all' || tab === 'week' ? groups.routine : [],
+    );
+    const visit = (v: QueueVisit, showDate?: boolean): Row => ({ kind: 'visit', key: `v-${v.appointment_id}`, visit: v, showDate });
+    if (showResults.length) {
+      out.push({ kind: 'title', key: 't-results', title: 'Results to review' });
+      for (const r of showResults) out.push({ kind: 'result', key: `r-${r.result_id}`, result: r });
+    }
+    if (tab === 'all' || tab === 'today') {
+      out.push({ kind: 'title', key: 't-today', title: 'Today' });
+      if (groups.active.length === 0 && groups.finished.length === 0) {
+        out.push({ kind: 'empty', key: 'e-today', title: 'No patients booked today', body: 'Visits patients book with you show up here, in time order.' });
+      }
+      for (const v of groups.active) out.push(visit(v));
+      if (groups.active.length === 0 && groups.finished.length > 0) {
+        out.push({ kind: 'note', key: 'n-seen', text: 'Everyone booked today has been seen.' });
+      }
+      for (const v of groups.finished) out.push(visit(v));
+    }
+    if (tab === 'week') {
+      out.push({ kind: 'title', key: 't-week', title: 'Rest of the week' });
+      if (groups.week.length === 0) {
+        out.push({ kind: 'empty', key: 'e-week', title: 'Nothing booked yet', body: 'Visits for the next six days appear here.' });
+      }
+      for (const v of groups.week) out.push(visit(v, true));
+    }
+    if (tab === 'urgent' && !groups.flagged.length) {
+      out.push({ kind: 'empty', key: 'e-urgent', title: 'Nothing urgent', body: 'Results outside the typical range land here first.' });
+    }
+    return out;
+  }, [data, tab, groups]);
+
+  const renderRow = (item: Row) => {
+    switch (item.kind) {
+      case 'title':
+        return <SectionTitle>{item.title}</SectionTitle>;
+      case 'result':
+        return <ResultCard result={item.result} onPress={setOpenResult} />;
+      case 'visit':
+        return <QueueCard visit={item.visit} showDate={item.showDate} onPress={openQueueVisit} />;
+      case 'empty':
+        return <EmptyNote title={item.title} body={item.body} />;
+      case 'note':
+        return (
+          <Text variant="label" color={colors['mint-deep']}>
+            {item.text}
+          </Text>
+        );
+    }
+  };
+
+  const header = (
+    <View style={{ gap: 18, paddingHorizontal: 18, paddingBottom: 8 }}>
+      <View style={{ gap: 2 }}>
+        <Text variant="label" color={colors.muted}>
+          {greeting()}
+          {data ? `, ${data.date_label}` : ''}
+        </Text>
+        <Text variant="display" accessibilityRole="header">
+          {data ? doctorShortName(data.doctor_name) : 'Your day'}
+        </Text>
+      </View>
+
+      <NeedsYou />
+
+      {today.isPending ? (
+        <ActivityIndicator color={colors.blue} style={{ marginTop: 40 }} />
+      ) : today.isError ? (
+        <EmptyNote
+          title="Couldn't load your day"
+          body={today.error.message}
+          action={<Button title="Try again" variant="secondary" size="md" onPress={() => today.refetch()} />}
+        />
+      ) : (
+        <>
+          <View style={[{ backgroundColor: '#FFFFFF', borderRadius: 28, padding: 16, gap: 16 }, shadows.card]}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Stat value={groups.visits.length} label={groups.visits.length === 1 ? 'patient today' : 'patients today'} />
+              <Stat value={seenCount} label="seen" />
+              <Stat
+                value={groups.flagged.length + groups.routine.length}
+                label={groups.flagged.length + groups.routine.length === 1 ? 'result to review' : 'results to review'}
+                alert={groups.flagged.length > 0}
+              />
+            </View>
+            {groups.visits.length ? (
+              <DayRail visits={groups.visits} />
+            ) : (
+              <Text variant="caption">
+                {data?.hours_label ? `Clinic hours today: ${data.hours_label}. No one has booked yet.` : 'No clinic hours today.'}
+              </Text>
+            )}
+          </View>
+
+          <UrgencyTabs value={tab} onChange={setTab} counts={counts} />
+        </>
+      )}
+    </View>
+  );
 
   return (
     <View style={{ flex: 1 }}>
       <MeshBackground variant="clinic" />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={today.isRefetching} onRefresh={() => void today.refetch()} />}
-        contentContainerStyle={{
-          paddingTop: insets.top + 18,
-          paddingBottom: insets.bottom + PILL_TAB_BAR_SPACE,
-          paddingHorizontal: 18,
-          gap: 18,
-        }}
-      >
-        <View style={{ gap: 2 }}>
-          <Text variant="label" color={colors.muted}>
-            {greeting()}
-            {data ? `, ${data.date_label}` : ''}
-          </Text>
-          <Text variant="display" accessibilityRole="header">
-            {data ? doctorShortName(data.doctor_name) : 'Your day'}
-          </Text>
-        </View>
-
-        <NeedsYou />
-
-        {today.isPending ? (
-          <ActivityIndicator color={colors.blue} style={{ marginTop: 40 }} />
-        ) : today.isError ? (
-          <EmptyNote
-            title="Couldn't load your day"
-            body={today.error.message}
-            action={<Button title="Try again" variant="secondary" size="md" onPress={() => today.refetch()} />}
-          />
-        ) : (
-          <>
-            <View style={[{ backgroundColor: '#FFFFFF', borderRadius: 28, padding: 16, gap: 16 }, shadows.card]}>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Stat value={groups.visits.length} label={groups.visits.length === 1 ? 'patient today' : 'patients today'} />
-                <Stat value={seenCount} label="seen" />
-                <Stat
-                  value={groups.flagged.length + groups.routine.length}
-                  label={groups.flagged.length + groups.routine.length === 1 ? 'result to review' : 'results to review'}
-                  alert={groups.flagged.length > 0}
-                />
-              </View>
-              {groups.visits.length ? (
-                <DayRail visits={groups.visits} />
-              ) : (
-                <Text variant="caption">
-                  {data?.hours_label ? `Clinic hours today: ${data.hours_label}. No one has booked yet.` : 'No clinic hours today.'}
-                </Text>
-              )}
-            </View>
-
-            <UrgencyTabs value={tab} onChange={setTab} counts={counts} />
-
-            {showResults.length ? (
-              <View style={{ gap: 10 }}>
-                <SectionTitle>Results to review</SectionTitle>
-                {showResults.map((r) => (
-                  <ResultCard key={r.result_id} result={r} onPress={() => setOpenResult(r)} />
-                ))}
-              </View>
-            ) : null}
-
-            {showToday ? (
-              <View style={{ gap: 10 }}>
-                <SectionTitle>Today</SectionTitle>
-                {groups.active.length === 0 && groups.finished.length === 0 ? (
-                  <EmptyNote title="No patients booked today" body="Visits patients book with you show up here, in time order." />
-                ) : null}
-                {groups.active.map((v) => (
-                  <QueueCard key={v.appointment_id} visit={v} onPress={() => openQueueVisit(v)} />
-                ))}
-                {groups.active.length === 0 && groups.finished.length > 0 ? (
-                  <Text variant="label" color={colors['mint-deep']}>
-                    Everyone booked today has been seen.
-                  </Text>
-                ) : null}
-                {groups.finished.map((v) => (
-                  <QueueCard key={v.appointment_id} visit={v} onPress={() => openQueueVisit(v)} />
-                ))}
-              </View>
-            ) : null}
-
-            {showWeek ? (
-              <View style={{ gap: 10 }}>
-                <SectionTitle>Rest of the week</SectionTitle>
-                {groups.week.length === 0 ? (
-                  <EmptyNote title="Nothing booked yet" body="Visits for the next six days appear here." />
-                ) : (
-                  groups.week.map((v) => <QueueCard key={v.appointment_id} visit={v} showDate onPress={() => openQueueVisit(v)} />)
-                )}
-              </View>
-            ) : null}
-
-            {tab === 'urgent' && !groups.flagged.length ? (
-              <EmptyNote title="Nothing urgent" body="Results outside the typical range land here first." />
-            ) : null}
-          </>
+      <FlashList
+        data={rows}
+        keyExtractor={(r) => r.key}
+        getItemType={(r) => r.kind}
+        renderItem={({ item }) => (
+          <View style={{ paddingHorizontal: 18, paddingTop: item.kind === 'title' ? 10 : 0, paddingBottom: 10 }}>{renderRow(item)}</View>
         )}
-      </ScrollView>
+        ListHeaderComponent={header}
+        refreshing={today.isRefetching}
+        onRefresh={() => void today.refetch()}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: insets.bottom + PILL_TAB_BAR_SPACE }}
+      />
 
       <Sheet visible={openResult != null} onClose={() => setOpenResult(null)} title="New result">
         {openResult ? (
@@ -265,8 +288,8 @@ function NeedsYou() {
             <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors['blue-soft'], alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="chat" size={15} color={colors['blue-deep']} />
             </View>
-            <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.pink, alignItems: 'center', justifyContent: 'center' }}>
-              <Text variant="caption" color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 11.5 }}>
+            <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: BADGE_PINK, alignItems: 'center', justifyContent: 'center' }}>
+              <Text variant="caption" color="#FFFFFF" maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.bold, fontSize: 11.5 }}>
                 {unread}
               </Text>
             </View>
@@ -314,7 +337,13 @@ const TABS: { value: Tab; label: string; dot?: string }[] = [
 /** Urgency tabs: the colours are the clinical urgency colours, used nowhere else. */
 function UrgencyTabs({ value, onChange, counts }: { value: Tab; onChange: (t: Tab) => void; counts: Record<Tab, number> }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -18 }}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="tablist"
+      contentContainerStyle={{ gap: 8 }}
+      style={{ marginHorizontal: -18 }}
+    >
       <View style={{ width: 10 }} />
       {TABS.map((t) => {
         const on = t.value === value;
@@ -325,9 +354,10 @@ function UrgencyTabs({ value, onChange, counts }: { value: Tab; onChange: (t: Ta
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${t.label}, ${counts[t.value]}`}
+            hitSlop={{ top: 2, bottom: 2 }}
             style={[
               {
-                height: 40,
+                minHeight: 40,
                 paddingHorizontal: 14,
                 borderRadius: 20,
                 flexDirection: 'row',
@@ -338,8 +368,8 @@ function UrgencyTabs({ value, onChange, counts }: { value: Tab; onChange: (t: Ta
               on ? shadows.raised : shadows.soft,
             ]}
           >
-            {t.dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.dot }} /> : null}
-            <Text variant="label" color={on ? '#FFFFFF' : colors.ink} style={{ fontFamily: fonts.semibold }}>
+            {t.dot ? <View importantForAccessibility="no" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.dot }} /> : null}
+            <Text variant="label" color={on ? '#FFFFFF' : colors.ink} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.semibold }}>
               {t.label}
             </Text>
             <View
@@ -353,7 +383,7 @@ function UrgencyTabs({ value, onChange, counts }: { value: Tab; onChange: (t: Ta
                 backgroundColor: on ? 'rgba(255,255,255,0.18)' : '#F2F4F7',
               }}
             >
-              <Text variant="caption" color={on ? '#FFFFFF' : colors.muted} style={{ fontFamily: fonts.semibold, fontSize: 11.5 }}>
+              <Text variant="caption" color={on ? '#FFFFFF' : colors.muted} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.semibold, fontSize: 11.5 }}>
                 {counts[t.value]}
               </Text>
             </View>

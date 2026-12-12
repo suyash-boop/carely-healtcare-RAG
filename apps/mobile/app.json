@@ -8,9 +8,14 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "tech.crustify.carely",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "tech.crustify.carely",
       "adaptiveIcon": {
         "backgroundColor": "#F3F6F5",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -32,8 +37,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#F3F6F5",
-          "image": "./assets/icon.png",
-          "imageWidth": 120
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
         }
       ],
       "expo-secure-store",
@@ -51,10 +56,12 @@
           "microphonePermission": "Allow $(PRODUCT_NAME) to hear the questions you ask the care assistant out loud."
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "description": "Carely: your hospital in your pocket. Book visits, keep your records, message your doctor and ask the care assistant."
   }
 }

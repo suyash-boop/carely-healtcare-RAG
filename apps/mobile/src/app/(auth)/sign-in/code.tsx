@@ -70,19 +70,26 @@ function CodeForm({ email }: { email: string }) {
 
   return (
     <FormScreen
+      testID="screen-sign-in-code"
       title={t('code.title')}
       subtitle={t('code.subtitle', { email })}
       primary={{ title: t('common:continue'), onPress: () => verify(code), loading: busy, disabled: code.length !== 6 }}
       error={error}
     >
-      <OtpInput value={code} onChange={setCode} onComplete={verify} autoFocus error={!!error} />
+      <OtpInput value={code} onChange={setCode} onComplete={verify} autoFocus error={!!error} testID="otp-input" />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 6 }}>
         <Text variant="body" color={colors.muted}>{t('code.notReceived')}</Text>
         {wait > 0 ? (
           <Text variant="bodyMedium" color={colors.subtle}>{t('code.sendAgainIn', { seconds: wait })}</Text>
         ) : (
-          <PressableScale onPress={resend} accessibilityRole="button" style={{ paddingVertical: 8 }}>
+          <PressableScale
+            onPress={resend}
+            accessibilityRole="button"
+            hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
+            testID="code-resend"
+            style={{ paddingVertical: 8 }}
+          >
             <Text variant="bodyMedium" color={colors['blue-deep']}>{t('code.sendNew')}</Text>
           </PressableScale>
         )}
@@ -93,6 +100,7 @@ function CodeForm({ email }: { email: string }) {
           tone="ai"
           size="md"
           label={t('code.devCode', { code: devCode })}
+          testID="dev-code"
           onPress={() => {
             setCode(devCode);
             verify(devCode);

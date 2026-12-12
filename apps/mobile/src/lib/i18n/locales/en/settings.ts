@@ -99,5 +99,7 @@ export default {
     title: 'About',
     version: 'App version',
     signOut: 'Sign out',
+    signOutEverywhere: 'Sign out of all devices',
+    signOutEverywhereHint: 'Ends every session, on phones and computers',
   },
 } as const;

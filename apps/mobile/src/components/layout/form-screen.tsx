@@ -31,6 +31,8 @@ type Props = {
    * and the main button says "Save".
    */
   editing?: boolean;
+  /** On the screen's root, so end-to-end tests can tell which step is showing. */
+  testID?: string;
 };
 
 /**
@@ -48,18 +50,19 @@ export function FormScreen({
   showBack = true,
   headerRight,
   editing = false,
+  testID,
 }: Props) {
   const { t } = useTranslation('common', { i18n });
   const insets = useSafeAreaInsets();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/welcome'));
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} testID={testID}>
       <MeshBackground />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 20, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
-            {showBack || editing ? <IconButton icon="back" label={t('back')} size={44} onPress={back} /> : null}
+            {showBack || editing ? <IconButton icon="back" label={t('back')} size={44} onPress={back} testID="form-back" /> : null}
             <View style={{ flex: 1 }}>{step && !editing ? <Stepper current={step.current} total={step.total} label={step.label} /> : null}</View>
             {headerRight}
           </View>
@@ -99,13 +102,15 @@ export function FormScreen({
             onPress={primary.onPress}
             loading={primary.loading}
             disabled={primary.disabled}
+            testID="form-primary"
             fullWidth
           />
           {secondary && !editing ? (
             <PressableScale
               onPress={secondary.onPress}
               accessibilityRole="button"
-              style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}
+              testID="form-secondary"
+              style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
             >
               <Text variant="bodyMedium" color={colors.muted}>
                 {secondary.title}

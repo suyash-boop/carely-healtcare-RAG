@@ -4,6 +4,8 @@ export default {
   subtitle: 'Checked answers, with sources',
   pastConversations: 'Past conversations',
   menu: 'Conversation options',
+  /** Read out by screen readers when a reply arrives. */
+  replyAnnouncement: 'Care assistant replied: {{text}}',
   headline: {
     start: 'How can I',
     accent: 'help you',
@@ -86,6 +88,7 @@ export default {
   prescriptionNeeded: 'Prescription needed',
   overTheCounter: 'Over the counter',
   listen: 'Listen',
+  imageSource: 'Opens the page this image comes from',
   stop: 'Stop',
   gettingAudio: 'Getting audio…',
   readAloud: 'Read this aloud',

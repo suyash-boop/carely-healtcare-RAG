@@ -148,6 +148,7 @@ type RowProps = {
   trailing?: ReactNode;
   accessibilityHint?: string;
   subtitleLines?: number;
+  testID?: string;
 };
 
 /** One line of a grouped card: icon tile, title, a value or subtitle, and a chevron. */
@@ -163,6 +164,7 @@ export function SettingsRow({
   trailing,
   accessibilityHint,
   subtitleLines = 2,
+  testID,
 }: RowProps) {
   const body = (
     <>
@@ -206,6 +208,7 @@ export function SettingsRow({
       accessibilityLabel={[title, value, subtitle].filter(Boolean).join(', ')}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ busy: loading, disabled: loading }}
+      testID={testID}
       style={style}
     >
       {body}
@@ -217,7 +220,12 @@ export function SettingsRow({
 export function Toggle({ on, accent = 'mint', disabled }: { on: boolean; accent?: 'mint' | 'violet'; disabled?: boolean }) {
   const fill = accent === 'violet' ? gradients.violet : (['#3CCB93', colors.mint] as const);
   return (
-    <View style={{ width: 50, height: 30, borderRadius: 15, opacity: disabled ? 0.45 : 1 }}>
+    <View
+      // Decorative: the row around it is the switch screen readers announce.
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: 50, height: 30, borderRadius: 15, opacity: disabled ? 0.45 : 1 }}
+    >
       {on ? (
         <LinearGradient colors={fill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 15 }]} />
       ) : (

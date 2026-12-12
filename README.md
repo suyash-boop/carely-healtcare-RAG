@@ -124,3 +124,9 @@ The app's development start screen links to the **design system** screen (`/desi
 1. Add or change models in a module's `models.py`, and import that module in `services/api/app/models.py`.
 2. Generate a migration: `docker compose exec api alembic revision --autogenerate -m "describe the change"`.
 3. Review the file in `services/api/migrations/versions/`, then restart the API (it migrates on start).
+
+## Before a release
+
+- `docker compose exec api python -m app.scripts.release_gate --search` checks emergency detection and search quality (add `--answers 30` to also check 30 answers end to end; that calls Claude and costs about 30 US cents).
+- Deploying to a server: see [DEPLOY.md](DEPLOY.md).
+

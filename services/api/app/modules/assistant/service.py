@@ -15,6 +15,7 @@ import anthropic
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import rls
 from app.core.config import get_settings
 from app.core.db import get_session_factory
 from app.core.errors import ConflictError, NotFoundError
@@ -40,7 +41,9 @@ from app.modules.assistant.schemas import (
     SourceOut,
 )
 from app.modules.audit.service import record
-from app.modules.identity.models import User
+from app.modules.identity.models import Role, User
+from app.modules.knowledge import service as knowledge_service
+from app.modules.knowledge.models import SourceDocument
 from app.modules.patients.models import Patient
 from app.modules.scheduling.schemas import BookIn
 
@@ -113,6 +116,10 @@ async def list_sessions(db: AsyncSession, user: User) -> list[ChatSessionOut]:
 
 async def create_session(db: AsyncSession, user: User) -> ChatSessionOut:
     patient = await _patient(db, user)
+    if patient is None and user.role == Role.PATIENT:
+        raise ConflictError(
+            "Finish setting up your profile to use the assistant.", code="onboarding_incomplete"
+        )
     s = ChatSession(user_id=user.id, patient_id=patient.id if patient else None)
     db.add(s)
     await db.commit()
@@ -127,6 +134,21 @@ async def _own_session(db: AsyncSession, user: User, session_id: uuid.UUID) -> C
     return s
 
 
+def _source_picture(s: AnswerSource, owner: uuid.UUID | None, pictures: dict) -> dict:
+    """A patient's attached photo (a short-lived link), or a library document's picture."""
+    if s.kind == "photo" and s.document_id and owner:
+        return {"image_url": photos.link(s.document_id, owner)}
+    doc = pictures.get(s.document_id) if s.kind == "passage" else None
+    if doc is None:
+        return {}
+    return {
+        "image_url": doc.image_url,
+        "image_alt": doc.image_alt,
+        "image_credit": knowledge_service.image_credit(doc),
+        "image_source_url": doc.image_source_url,
+    }
+
+
 async def _message_out(db: AsyncSession, m: ChatMessage) -> ChatMessageOut:
     sources = (
         await db.scalars(
@@ -137,6 +159,24 @@ async def _message_out(db: AsyncSession, m: ChatMessage) -> ChatMessageOut:
     ).all()
     fb = await db.scalar(select(Feedback).where(Feedback.message_id == m.id))
     owner = await db.scalar(select(ChatSession.user_id).where(ChatSession.id == m.session_id))
+    # Library documents with a picture, for the passages that came from them.
+    passage_docs = {s.document_id for s in sources if s.kind == "passage" and s.document_id}
+    pictures = (
+        {
+            d.id: d
+            for d in (
+                await db.scalars(
+                    select(SourceDocument).where(
+                        SourceDocument.id.in_(passage_docs),
+                        SourceDocument.image_url.is_not(None),
+                        SourceDocument.patient_id.is_(None),
+                    )
+                )
+            ).all()
+        }
+        if passage_docs
+        else {}
+    )
     attachments = (
         await db.scalars(
             select(ChatAttachment)
@@ -160,11 +200,7 @@ async def _message_out(db: AsyncSession, m: ChatMessage) -> ChatMessageOut:
                 collection=s.collection,
                 text=s.text,
                 cited=s.cited,
-                image_url=(
-                    photos.link(s.document_id, owner)
-                    if s.kind == "photo" and s.document_id and owner
-                    else None
-                ),
+                **_source_picture(s, owner, pictures),
             )
             for s in sorted(
                 sources,
@@ -232,6 +268,7 @@ async def stream_turn(
         user = await db.get(User, user_id)
         if user is None:
             return
+        await rls.act_as(db, user)
         chat = await _own_session(db, user, session_id)
         chat_id = chat.id
         patient = await _patient(db, user)

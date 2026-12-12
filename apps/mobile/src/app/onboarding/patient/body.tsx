@@ -65,6 +65,7 @@ export default function Body() {
 
   return (
     <FormScreen
+      testID="onboarding-body"
       title={t('body.title')}
       subtitle={t('body.subtitle')}
       step={progress}
@@ -78,7 +79,7 @@ export default function Body() {
             control={control}
             name="height_cm"
             render={({ field, fieldState }) => (
-              <TextField label={t('body.height')} placeholder="170" keyboardType="decimal-pad" trailing={<Unit>{t('body.cm')}</Unit>} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
+              <TextField testID="body-height" label={t('body.height')} placeholder="170" keyboardType="decimal-pad" trailing={<Unit>{t('body.cm')}</Unit>} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
             )}
           />
         </View>
@@ -87,7 +88,7 @@ export default function Body() {
             control={control}
             name="weight_kg"
             render={({ field, fieldState }) => (
-              <TextField label={t('body.weight')} placeholder="70" keyboardType="decimal-pad" trailing={<Unit>{t('body.kg')}</Unit>} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
+              <TextField testID="body-weight" label={t('body.weight')} placeholder="70" keyboardType="decimal-pad" trailing={<Unit>{t('body.kg')}</Unit>} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
             )}
           />
         </View>

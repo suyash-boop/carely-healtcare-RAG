@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/sign-out-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End every session on every device */
+        post: operations["sign_out_everywhere"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -3231,6 +3248,10 @@ export interface components {
             colour: string | null;
             /** Image Url */
             image_url: string | null;
+            /** Image Credit */
+            image_credit?: string | null;
+            /** Image Source Url */
+            image_source_url?: string | null;
         };
         /** MedicineToday */
         MedicineToday: {
@@ -3877,6 +3898,12 @@ export interface components {
             cited: boolean;
             /** Image Url */
             image_url?: string | null;
+            /** Image Alt */
+            image_alt?: string | null;
+            /** Image Credit */
+            image_credit?: string | null;
+            /** Image Source Url */
+            image_source_url?: string | null;
         };
         /** SourceRef */
         SourceRef: {
@@ -4418,6 +4445,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    sign_out_everywhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

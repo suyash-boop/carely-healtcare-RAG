@@ -63,6 +63,7 @@ function AllergiesForm({ data }: { data: PatientOnboarding }) {
 
   return (
     <FormScreen
+      testID="onboarding-allergies"
       title={t('allergies.title')}
       subtitle={t('allergies.subtitle')}
       step={progress}
@@ -71,6 +72,7 @@ function AllergiesForm({ data }: { data: PatientOnboarding }) {
       error={error}
     >
       <ToggleCard
+        testID="allergies-none"
         title={t('allergies.none')}
         value={none}
         onChange={(v) => {

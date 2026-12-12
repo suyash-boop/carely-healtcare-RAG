@@ -526,3 +526,12 @@ async def get_run(session: AsyncSession, run_id: uuid.UUID) -> EvalRunOut:
     if run is None:
         raise NotFoundError("Run not found.")
     return _run_out(run)
+
+
+# --- Pictures for library documents -------------------------------------------------------
+
+
+def image_credit(doc: SourceDocument) -> str | None:
+    if not doc.image_credit and not doc.image_license:
+        return None
+    return "Image: " + ", ".join(p for p in (doc.image_credit, doc.image_license) if p)

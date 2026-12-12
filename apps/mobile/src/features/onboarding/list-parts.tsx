@@ -62,6 +62,7 @@ export function Suggestions({
               accessibilityRole="checkbox"
               accessibilityState={{ checked: added }}
               accessibilityLabel={labelOf(item)}
+              hitSlop={{ top: 2, bottom: 2 }}
               style={{
                 minHeight: 40,
                 paddingHorizontal: 14,
@@ -126,7 +127,7 @@ export function MiniSegment<T extends string>({
   label: string;
 }) {
   return (
-    <View accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -136,6 +137,7 @@ export function MiniSegment<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${label}: ${o.label}`}
+            hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
             style={{
               minHeight: 36,
               paddingHorizontal: 12,

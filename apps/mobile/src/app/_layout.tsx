@@ -13,6 +13,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { LogBox } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { restoreSession } from '@/features/auth/use-auth';
@@ -21,6 +22,12 @@ import { queryClient } from '@/lib/query-client';
 import { colors } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
+
+// The app never uses ImageBackground (remote images go through expo-image). This warning comes
+// from NativeWind's react-native-css-interop, which reads ImageBackground off 'react-native'
+// to register its className support, and that getter warns in RN 0.88. Hide it from the
+// on-screen LogBox until NativeWind stops touching it; it still prints once to the console.
+LogBox.ignoreLogs(['ImageBackground is deprecated']);
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({

@@ -1,0 +1,117 @@
+# A new patient goes through onboarding: required answers filled in, optional steps
+# skipped, both consents given, then lands on the home screen.
+appId: ${APP_ID}
+name: Patient onboarding
+tags:
+  - onboarding
+---
+- runFlow: ../subflows/launch.yaml
+- runFlow: ../subflows/sign-up-new-patient.yaml
+
+# 1. About you
+- tapOn:
+    id: "about-first-name"
+- inputText: "Maestro"
+- tapOn:
+    id: "about-last-name"
+- inputText: "Tester"
+- tapOn:
+    id: "about-dob"
+- inputText: "15081990"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "about-sex-female"
+    direction: DOWN
+- tapOn:
+    id: "about-sex-female"
+- tapOn:
+    id: "form-primary"
+
+# 2. Body
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-body"
+    timeout: 15000
+- tapOn:
+    id: "body-height"
+- inputText: "168"
+- tapOn:
+    id: "body-weight"
+- inputText: "64"
+- hideKeyboard
+- tapOn:
+    id: "form-primary"
+
+# 3. Health history: skip
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-history"
+    timeout: 15000
+- tapOn:
+    id: "form-secondary"
+
+# 4. Allergies: none known
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-allergies"
+    timeout: 15000
+- tapOn:
+    id: "allergies-none"
+- tapOn:
+    id: "form-primary"
+
+# 5. Medicines: none
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-medicines"
+    timeout: 15000
+- tapOn:
+    id: "medicines-none"
+- tapOn:
+    id: "form-primary"
+
+# 6. Lifestyle: skip
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-lifestyle"
+    timeout: 15000
+- tapOn:
+    id: "form-secondary"
+
+# 7. Emergency contact: skip
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-emergency-contact"
+    timeout: 15000
+- tapOn:
+    id: "form-secondary"
+
+# 8. Consent: the two required ones
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-consent"
+    timeout: 15000
+- tapOn:
+    id: "consent-privacy"
+- scrollUntilVisible:
+    element:
+      id: "consent-terms"
+    direction: DOWN
+- tapOn:
+    id: "consent-terms"
+- tapOn:
+    id: "form-primary"
+
+# Done, then home
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-done"
+    timeout: 20000
+- tapOn:
+    id: "onboarding-go-home"
+- extendedWaitUntil:
+    visible:
+      id: "home-greeting"
+    timeout: 20000
+- assertVisible: "Hi Maestro.*"

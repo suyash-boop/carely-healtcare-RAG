@@ -45,7 +45,7 @@ import { fromMinutes, hoursSummary, toMinutes, usd, WEEKDAYS } from './format';
 
 /** The doctor's profile, hours, notifications and copilot choices. English only. */
 export function DoctorSettings() {
-  const { signOut } = useAuth();
+  const { signOut, signOutEverywhere } = useAuth();
   const qc = useQueryClient();
   const profile = useDoctorOnboarding();
   const prefs = useEmailPreferences();
@@ -104,7 +104,15 @@ export function DoctorSettings() {
           title="Closing your account"
           subtitle="To close your account, contact the hospital’s administrator."
         />
-        <SettingsRow icon="logout" tone="slate" title="Sign out" onPress={() => void signOut()} />
+        <SettingsRow icon="logout" tone="slate" title="Sign out" onPress={() => void signOut()} testID="settings-sign-out" />
+        <SettingsRow
+          icon="shield"
+          tone="slate"
+          title={"Sign out of all devices"}
+          subtitle={"Ends every session, on phones and computers"}
+          onPress={() => void signOutEverywhere()}
+          testID="settings-sign-out-everywhere"
+        />
       </GroupCard>
 
       <ExplainSheet
@@ -428,6 +436,7 @@ function DayRow({ label, day, onChange }: { label: string; day: Day; onChange: (
         accessibilityRole="switch"
         accessibilityLabel={`${label}, open for visits`}
         accessibilityState={{ checked: day.on }}
+        hitSlop={{ top: 6, bottom: 6 }}
         pressedScale={0.98}
         style={{ flexDirection: 'row', alignItems: 'center', minHeight: 32 }}
       >
