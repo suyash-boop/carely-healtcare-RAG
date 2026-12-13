@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { FormScreen } from '@/components/layout/form-screen';
 import { TextField } from '@/components/ui/text-field';
+import { DemoSignIn } from '@/features/auth/demo-sign-in';
 import { usePendingSignIn } from '@/features/auth/pending-sign-in';
 import { api, errorMessage } from '@/lib/api/client';
 
@@ -66,6 +67,8 @@ export default function EmailSignIn() {
           />
         )}
       />
+      {/* TEMPORARY (live demos): shows only while the server has demo sign-in switched on. */}
+      <DemoSignIn />
     </FormScreen>
   );
 }

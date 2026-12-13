@@ -24,6 +24,18 @@ class EmailStartIn(BaseModel):
     email: EmailStr
 
 
+class DemoAccountOut(BaseModel):
+    """An account offered for one-tap demo sign-in (temporary, for live demos)."""
+
+    email: str
+    role: str
+    name: str | None
+
+
+class DemoSignInIn(BaseModel):
+    email: EmailStr
+
+
 class EmailStartOut(BaseModel):
     resend_after_seconds: int
     expires_in_seconds: int

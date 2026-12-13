@@ -41,6 +41,7 @@ RULES = [
     _rule("sign_in_start", "POST", r"^/auth/email/start$", 20, 3600, "ip"),
     _rule("sign_in_verify", "POST", r"^/auth/email/verify$", 30, 600, "ip"),
     _rule("sign_in_google", "POST", r"^/auth/google$", 30, 600, "ip"),
+    _rule("sign_in_demo", "POST", r"^/auth/demo-sign-in$", 30, 600, "ip"),
     _rule("refresh", "POST", r"^/auth/refresh$", 120, 600, "ip"),
     # The assistant and copilot spend money on every call.
     _rule("assistant_message", "POST", r"^/assistant/sessions/[^/]+/messages$", 30, 600),

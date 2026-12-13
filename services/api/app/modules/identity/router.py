@@ -6,6 +6,8 @@ from app.modules.identity import service
 from app.modules.identity.deps import CurrentUser, DbSession
 from app.modules.identity.schemas import (
     ChooseRoleIn,
+    DemoAccountOut,
+    DemoSignInIn,
     EmailStartIn,
     EmailStartOut,
     EmailVerifyIn,
@@ -41,6 +43,28 @@ async def verify_email(
     body: EmailVerifyIn, session: DbSession, user_agent: UserAgent = None
 ) -> SessionOut:
     return await service.verify_email_code(session, body.email, body.code, user_agent)
+
+
+@router.get(
+    "/auth/demo-accounts",
+    response_model=list[DemoAccountOut],
+    name="list_demo_accounts",
+    summary="Accounts offered for one-tap demo sign-in (empty unless switched on)",
+)
+async def demo_accounts(session: DbSession) -> list[DemoAccountOut]:
+    return await service.demo_accounts(session)
+
+
+@router.post(
+    "/auth/demo-sign-in",
+    response_model=SessionOut,
+    name="demo_sign_in",
+    summary="One-tap sign-in to a listed demo account (temporary, for live demos)",
+)
+async def demo_sign_in(
+    body: DemoSignInIn, session: DbSession, user_agent: UserAgent = None
+) -> SessionOut:
+    return await service.demo_sign_in(session, body.email, user_agent)
 
 
 @router.post(

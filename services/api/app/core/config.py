@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Literal
 
@@ -50,6 +51,11 @@ class Settings(BaseSettings):
     otp_max_sends_per_hour: int = 5
     # Per-user and per-address request limits (app.core.ratelimit).
     rate_limits_enabled: bool = True
+    # TEMPORARY, for live demos: one-tap sign-in (no code) for these comma-separated
+    # existing accounts, shown under the email box. Off unless both are set, and it
+    # switches itself off at DEMO_SIGN_IN_UNTIL (an ISO time with a timezone).
+    demo_sign_in_emails: str = ""
+    demo_sign_in_until: datetime | None = None
 
     # Release gate thresholds (python -m app.scripts.release_gate).
     gate_max_false_alarms: int = 0
@@ -132,6 +138,16 @@ class Settings(BaseSettings):
     @property
     def google_client_id_list(self) -> list[str]:
         return [c.strip() for c in self.google_client_ids.split(",") if c.strip()]
+
+    def demo_sign_in_list(self, now: datetime | None = None) -> list[str]:
+        """The accounts allowed one-tap demo sign-in right now: empty unless an expiry is
+        set and still in the future."""
+        until = self.demo_sign_in_until
+        if until is None or until.tzinfo is None:
+            return []
+        if (now or datetime.now(UTC)) >= until:
+            return []
+        return [e.strip().lower() for e in self.demo_sign_in_emails.split(",") if e.strip()]
 
     @property
     def expose_dev_codes(self) -> bool:

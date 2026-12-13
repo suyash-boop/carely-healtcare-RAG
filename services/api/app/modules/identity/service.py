@@ -22,7 +22,13 @@ from app.core.security import (
     otp_matches,
 )
 from app.modules.identity.models import RefreshToken, Role, User
-from app.modules.identity.schemas import EmailStartOut, OnboardingStatus, SessionOut, UserOut
+from app.modules.identity.schemas import (
+    DemoAccountOut,
+    EmailStartOut,
+    OnboardingStatus,
+    SessionOut,
+    UserOut,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +114,61 @@ async def verify_email_code(
 
     await redis.delete(key)
     user = await _get_or_create_user(session, email=email)
+    return await _start_session(session, user, user_agent)
+
+
+# --- Demo sign-in (TEMPORARY: live demos only) -----------------------------------------
+# One tap, no code, for a fixed list of existing accounts set on the server. Off unless
+# DEMO_SIGN_IN_EMAILS and DEMO_SIGN_IN_UNTIL are both set; switches itself off at that time.
+
+
+async def demo_accounts(session: AsyncSession) -> list[DemoAccountOut]:
+    emails = get_settings().demo_sign_in_list()
+    if not emails:
+        return []
+    from app.modules.patients.models import Patient
+    from app.modules.practitioners.models import Practitioner
+
+    # Names live in patient and doctor records, which row-level security hides from a
+    # signed-out request; this read-only lookup of the listed accounts runs as the system.
+    await rls.set_context(session, rls.SYSTEM)
+    users = (await session.scalars(select(User).where(User.email.in_(emails)))).all()
+    by_email = {u.email: u for u in users if u.is_active}
+    out = []
+    for email in emails:  # in the order the server lists them
+        user = by_email.get(email)
+        if user is None:
+            continue
+        name: str | None = None
+        if user.role == Role.DOCTOR:
+            name = await session.scalar(
+                select(Practitioner.full_name).where(Practitioner.user_id == user.id)
+            )
+        elif user.role == Role.PATIENT:
+            row = (
+                await session.execute(
+                    select(Patient.first_name, Patient.last_name).where(Patient.user_id == user.id)
+                )
+            ).first()
+            if row:
+                name = " ".join(p for p in row if p) or None
+        out.append(DemoAccountOut(email=email, role=str(user.role or ""), name=name))
+    await rls.set_context(session, rls.ANONYMOUS)
+    return out
+
+
+async def demo_sign_in(session: AsyncSession, email: str, user_agent: str | None) -> SessionOut:
+    email = _norm(email)
+    if email not in get_settings().demo_sign_in_list():
+        raise UnauthorizedError(
+            "Quick sign-in isn't available for this account.", code="demo_unavailable"
+        )
+    user = await session.scalar(select(User).where(User.email == email))
+    if user is None or not user.is_active:
+        raise UnauthorizedError(
+            "Quick sign-in isn't available for this account.", code="demo_unavailable"
+        )
+    logger.warning("Demo sign-in used (role %s)", user.role)
     return await _start_session(session, user, user_agent)
 
 
