@@ -53,7 +53,7 @@ function VitalsForm({ encounterId, onDone }: { encounterId: string; onDone: () =
   const halfBp = (f.sys === '') !== (f.dia === '');
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }} contentContainerStyle={{ gap: 12 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 520, flexShrink: 1 }} contentContainerStyle={{ gap: 12 }}>
       <Text variant="caption">{t('clinic.vitalsIntro')}</Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
@@ -124,7 +124,7 @@ function LabOrderForm({ encounterId, onDone, alreadyOrdered }: { encounterId: st
 
   return (
     <View style={{ gap: 12 }}>
-      <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 14 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 380, flexShrink: 1 }} contentContainerStyle={{ gap: 14 }}>
         {groups.map(([group, items]) => (
           <View key={group} style={{ gap: 8 }}>
             <Text variant="label" color={colors.subtle}>

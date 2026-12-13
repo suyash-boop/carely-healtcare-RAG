@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,15 +42,19 @@ export function Sheet({ visible, onClose, title, children }: Props) {
               accessibilityLabel={t('close')}
             />
           </Animated.View>
+          {/* Lifts the sheet above the keyboard (edge-to-edge Android doesn't resize for it).
+              box-none: taps above the sheet still reach the backdrop and close it. */}
+          <KeyboardAvoidingView
+            behavior="padding"
+            pointerEvents="box-none"
+            style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', paddingTop: insets.top + 8 }]}
+          >
           <Animated.View
             entering={SLIDE_UP}
             exiting={SLIDE_DOWN}
             accessibilityViewIsModal
             style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 0,
+              maxHeight: '100%',
               backgroundColor: '#FFFFFF',
               borderTopLeftRadius: radii.sheet,
               borderTopRightRadius: radii.sheet,
@@ -78,6 +83,7 @@ export function Sheet({ visible, onClose, title, children }: Props) {
             ) : null}
             {children}
           </Animated.View>
+          </KeyboardAvoidingView>
         </View>
       ) : null}
     </Modal>

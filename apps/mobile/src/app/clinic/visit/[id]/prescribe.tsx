@@ -337,7 +337,7 @@ function ReviewSheet({
             {serious ? <Chip label={`${serious} serious`} tone="urgent" dot /> : null}
             {caution ? <Chip label={`${caution} to be careful with`} tone="today" dot /> : null}
           </View>
-          <ScrollView style={{ maxHeight: 400 }} contentContainerStyle={{ gap: 10 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 400, flexShrink: 1 }} contentContainerStyle={{ gap: 10 }}>
             {review.warnings.map((w, i) => (
               <WarningCard key={i} warning={w} sources={review.sources} />
             ))}

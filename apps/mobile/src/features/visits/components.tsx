@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { memo, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icons/icon';
@@ -53,14 +54,22 @@ export function StackScreen({ title, subtitle, children, footer, onBack }: Stack
   const { t } = useTranslation('common');
   const insets = useSafeAreaInsets();
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/patient/visits')));
+  const [footerHeight, setFooterHeight] = useState(0);
+  const footerBottom = Math.max(insets.bottom, 14) + 6;
+  // How much of the footer shows above the open keyboard (it drops its safe-area padding).
+  const footerOverKeyboard = footer ? footerHeight - footerBottom + 12 : 0;
   return (
     <View style={{ flex: 1 }}>
       <MeshBackground />
       <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 18 }}>
         <IconButton icon="back" label={t('back')} size={44} onPress={back} testID="stack-back" />
       </View>
-      <ScrollView
+      {/* Keeps the focused box above the keyboard (edge-to-edge Android doesn't resize
+          the screen for it); the footer rides on top of the keyboard. */}
+      <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
+        bottomOffset={footerOverKeyboard + 16}
+        extraKeyboardSpace={footerOverKeyboard}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 28, gap: 18 }}
       >
@@ -75,24 +84,27 @@ export function StackScreen({ title, subtitle, children, footer, onBack }: Stack
           ) : null}
         </View>
         {children}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       {footer ? (
-        <View
-          style={[
-            {
-              backgroundColor: 'rgba(255,255,255,0.96)',
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              paddingHorizontal: 18,
-              paddingTop: 14,
-              paddingBottom: Math.max(insets.bottom, 14) + 6,
-              gap: 10,
-            },
-            shadows.card,
-          ]}
-        >
-          {footer}
-        </View>
+        <KeyboardStickyView offset={{ opened: footerBottom - 12 }}>
+          <View
+            onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+            style={[
+              {
+                backgroundColor: 'rgba(255,255,255,0.96)',
+                borderTopLeftRadius: 28,
+                borderTopRightRadius: 28,
+                paddingHorizontal: 18,
+                paddingTop: 14,
+                paddingBottom: footerBottom,
+                gap: 10,
+              },
+              shadows.card,
+            ]}
+          >
+            {footer}
+          </View>
+        </KeyboardStickyView>
       ) : null}
     </View>
   );

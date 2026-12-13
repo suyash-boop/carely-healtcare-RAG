@@ -14,6 +14,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { LogBox } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { restoreSession } from '@/features/auth/use-auth';
@@ -54,10 +55,14 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
-        />
+        {/* Edge-to-edge Android no longer resizes the app for the keyboard; this lets
+            screens move inputs above it themselves (see components/layout/keyboard). */}
+        <KeyboardProvider>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
+          />
+        </KeyboardProvider>
       </SafeAreaProvider>
     </QueryClientProvider>
   );

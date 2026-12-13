@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -55,11 +56,15 @@ export function FormScreen({
   const { t } = useTranslation('common', { i18n });
   const insets = useSafeAreaInsets();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/welcome'));
+  const [footerHeight, setFooterHeight] = useState(96);
+  const footerBottom = Math.max(insets.bottom, 16) + 6;
+  // How much of the footer shows above the open keyboard (it drops its safe-area padding).
+  const footerOverKeyboard = footerHeight - footerBottom + 12;
 
   return (
     <View style={{ flex: 1 }} testID={testID}>
       <MeshBackground />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1 }}>
         <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 20, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
             {showBack || editing ? <IconButton icon="back" label={t('back')} size={44} onPress={back} testID="form-back" /> : null}
@@ -68,8 +73,12 @@ export function FormScreen({
           </View>
         </View>
 
-        <ScrollView
+        {/* Keeps the focused box above the keyboard and the main button riding on it
+            (edge-to-edge Android doesn't resize the screen for the keyboard). */}
+        <KeyboardAwareScrollView
           keyboardShouldPersistTaps="handled"
+          bottomOffset={footerOverKeyboard + 16}
+          extraKeyboardSpace={footerOverKeyboard}
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 22, paddingBottom: 24, gap: 22 }}
           showsVerticalScrollIndicator={false}
         >
@@ -84,9 +93,14 @@ export function FormScreen({
             ) : null}
           </View>
           {children}
-        </ScrollView>
+        </KeyboardAwareScrollView>
 
-        <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) + 6, gap: 10 }}>
+        {/* Over the keyboard the safe-area padding isn't needed: drop it to a small gap. */}
+        <KeyboardStickyView offset={{ opened: footerBottom - 12 }}>
+          <View
+            onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+            style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: footerBottom, gap: 10 }}
+          >
           {error ? (
             <View
               accessibilityLiveRegion="polite"
@@ -117,8 +131,9 @@ export function FormScreen({
               </Text>
             </PressableScale>
           ) : null}
-        </View>
-      </KeyboardAvoidingView>
+          </View>
+        </KeyboardStickyView>
+      </View>
     </View>
   );
 }

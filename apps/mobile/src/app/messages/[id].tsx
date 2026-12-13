@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, ScrollView, View, type ScrollViewInstance } from 'react-native';
+// Edge-to-edge Android doesn't resize for the keyboard; this lifts the composer itself.
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/avatar';
@@ -66,7 +68,7 @@ export default function Conversation() {
   return (
     <View style={{ flex: 1 }}>
       <MeshBackground variant={side === 'doctor' ? 'clinic' : 'patient'} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <IconButton icon="back" label={t('common:back')} size={44} onPress={back} testID="thread-back" />
           {other ? (

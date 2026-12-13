@@ -8,7 +8,7 @@ import {
   type AudioPlayer,
 } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 
 import { apiBaseUrl } from '@/lib/api/base-url';
 import { i18n } from '@/lib/i18n';
@@ -91,6 +91,13 @@ export function useVoiceQuestion(onText: (text: string, language: string | null)
     const permission = await requestRecordingPermissionsAsync();
     if (!permission.granted) {
       setError(i18n.t('assistant:voice.noPermission'));
+      // Once someone taps "Don't allow", the phone stops asking; offer the settings page.
+      if (!permission.canAskAgain && Platform.OS !== 'web') {
+        Alert.alert(i18n.t('assistant:voice.permissionTitle'), i18n.t('assistant:voice.noPermission'), [
+          { text: i18n.t('common:cancel'), style: 'cancel' },
+          { text: i18n.t('assistant:voice.openSettings'), onPress: () => void Linking.openSettings() },
+        ]);
+      }
       return;
     }
     try {

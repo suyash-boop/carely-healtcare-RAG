@@ -338,7 +338,7 @@ function ReviewBody({ doctor, onDone }: { doctor: DoctorReview; onDone: (message
 
   return (
     <>
-      <ScrollView style={{ maxHeight: height * 0.72 }} contentContainerStyle={{ gap: 14, paddingBottom: 4 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ maxHeight: height * 0.72, flexShrink: 1 }} contentContainerStyle={{ gap: 14, paddingBottom: 4 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Avatar name={name} size={64} />
           <View style={{ flex: 1, gap: 4 }}>
@@ -350,6 +350,8 @@ function ReviewBody({ doctor, onDone }: { doctor: DoctorReview; onDone: (message
           </View>
         </View>
 
+        {/* While writing a rejection, only the form shows, so it stays above the keyboard. */}
+        {rejecting ? null : (
         <View style={{ backgroundColor: '#F6F8FC', borderRadius: 22, padding: 6 }}>
           {facts.map((f, i) => (
             <View
@@ -378,8 +380,9 @@ function ReviewBody({ doctor, onDone }: { doctor: DoctorReview; onDone: (message
             </View>
           ))}
         </View>
+        )}
 
-        {doctor.certificate_document_id ? (
+        {rejecting ? null : doctor.certificate_document_id ? (
           <Button
             title="Open registration certificate"
             variant="secondary"

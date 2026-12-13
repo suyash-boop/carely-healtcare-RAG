@@ -115,7 +115,9 @@ export default {
   },
   voice: {
     tooShort: 'Hold on a little longer, then tap the button again when you’ve finished.',
+    permissionTitle: 'Allow the microphone',
     noPermission: 'To ask out loud, allow the microphone in your phone’s settings.',
+    openSettings: 'Open settings',
     micFailed: 'The microphone couldn’t be started. Type your question instead.',
     notHeard: 'I couldn’t hear that. Try again, or type your question.',
     readFailed: 'Reading aloud isn’t working right now.',

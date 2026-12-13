@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { memo, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AllergyPill } from '@/components/health/allergy-pill';
@@ -66,6 +67,10 @@ export function ClinicScreen({ title, subtitle, pinned, children, footer, onBack
   const insets = useSafeAreaInsets();
   const { t } = useTranslation('common');
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/doctor/queue')));
+  const [footerHeight, setFooterHeight] = useState(0);
+  const footerBottom = Math.max(insets.bottom, 14) + 6;
+  // How much of the footer shows above the open keyboard (it drops its safe-area padding).
+  const footerOverKeyboard = footer ? footerHeight - footerBottom + 12 : 0;
   const titleBlock = title ? (
     <View style={{ gap: 4 }}>
       <Text variant="title" accessibilityRole="header">
@@ -91,32 +96,38 @@ export function ClinicScreen({ title, subtitle, pinned, children, footer, onBack
       {renderBody ? (
         renderBody(titleBlock)
       ) : (
-        <ScrollView
+        // Keeps the focused box above the keyboard (edge-to-edge Android doesn't resize for it).
+        <KeyboardAwareScrollView
           keyboardShouldPersistTaps="handled"
+          bottomOffset={footerOverKeyboard + 16}
+          extraKeyboardSpace={footerOverKeyboard}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 28, gap: 16 }}
         >
           {titleBlock}
           {children}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
       {footer ? (
-        <View
-          style={[
-            {
-              backgroundColor: 'rgba(255,255,255,0.97)',
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              paddingHorizontal: 18,
-              paddingTop: 14,
-              paddingBottom: Math.max(insets.bottom, 14) + 6,
-              gap: 10,
-            },
-            shadows.card,
-          ]}
-        >
-          {footer}
-        </View>
+        <KeyboardStickyView offset={{ opened: footerBottom - 12 }}>
+          <View
+            onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+            style={[
+              {
+                backgroundColor: 'rgba(255,255,255,0.97)',
+                borderTopLeftRadius: 28,
+                borderTopRightRadius: 28,
+                paddingHorizontal: 18,
+                paddingTop: 14,
+                paddingBottom: footerBottom,
+                gap: 10,
+              },
+              shadows.card,
+            ]}
+          >
+            {footer}
+          </View>
+        </KeyboardStickyView>
       ) : null}
     </View>
   );
