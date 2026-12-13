@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile,
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from app.core import rls
 from app.core.errors import NotFoundError
 from app.core.security import check_link_token
 from app.modules.assistant import photos, service, voice
@@ -155,6 +156,12 @@ async def attach(
 @router.get("/attachments/{attachment_id}", name="view_photo")
 async def view_photo(attachment_id: uuid.UUID, token: Annotated[str, Query()], session: DbSession):  # type: ignore[no-untyped-def]
     user_id = check_link_token(token, "photo", attachment_id)
+    # The link carries no sign-in header, so act as the user it was made for; otherwise
+    # row-level security hides the photo.
+    user = await session.get(User, user_id)
+    if user is None or not user.is_active:
+        raise NotFoundError("Photo not found.")
+    await rls.act_as(session, user)
     att = await session.get(ChatAttachment, attachment_id)
     if att is None or att.user_id != user_id:
         raise NotFoundError("Photo not found.")

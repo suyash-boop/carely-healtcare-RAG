@@ -6927,6 +6927,25 @@
             ],
             "title": "Full Name"
           },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "default": []
+          },
           "specialty": {
             "anyOf": [
               {
@@ -6937,6 +6956,39 @@
               }
             ],
             "title": "Specialty"
+          },
+          "sub_specialty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub Specialty"
+          },
+          "qualifications": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifications"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Experience"
           },
           "registration_number": {
             "anyOf": [
@@ -6983,9 +7035,39 @@
             ],
             "title": "Hospital"
           },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "consultation_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Consultation Types",
+            "default": []
+          },
           "verification_status": {
             "type": "string",
             "title": "Verification Status"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
           },
           "submitted_at": {
             "anyOf": [
@@ -6998,6 +7080,18 @@
               }
             ],
             "title": "Submitted At"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
           }
         },
         "type": "object",
@@ -7013,7 +7107,8 @@
           "verification_status",
           "submitted_at"
         ],
-        "title": "DoctorReviewOut"
+        "title": "DoctorReviewOut",
+        "description": "What an admin needs to decide on a doctor's registration."
       },
       "DoctorSchedule": {
         "properties": {

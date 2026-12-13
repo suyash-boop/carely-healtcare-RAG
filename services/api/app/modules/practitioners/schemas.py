@@ -118,16 +118,27 @@ class DoctorOnboardingOut(BaseModel):
 
 
 class DoctorReviewOut(BaseModel):
+    """What an admin needs to decide on a doctor's registration."""
+
     id: uuid.UUID
     email: str
     full_name: str | None
+    gender: str | None = None
+    languages: list[str] = []
     specialty: str | None
+    sub_specialty: str | None = None
+    qualifications: str | None = None
+    years_experience: int | None = None
     registration_number: str | None
     registration_council: str | None
     certificate_document_id: uuid.UUID | None
     hospital: str | None
+    department: str | None = None
+    consultation_types: list[str] = []
     verification_status: str
+    rejection_reason: str | None = None
     submitted_at: datetime | None
+    verified_at: datetime | None = None
 
 
 class RejectIn(BaseModel):

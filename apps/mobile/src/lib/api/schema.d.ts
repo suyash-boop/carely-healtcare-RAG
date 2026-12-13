@@ -2541,7 +2541,10 @@ export interface components {
             /** Submitted At */
             submitted_at?: string | null;
         };
-        /** DoctorReviewOut */
+        /**
+         * DoctorReviewOut
+         * @description What an admin needs to decide on a doctor's registration.
+         */
         DoctorReviewOut: {
             /**
              * Id
@@ -2552,8 +2555,21 @@ export interface components {
             email: string;
             /** Full Name */
             full_name: string | null;
+            /** Gender */
+            gender?: string | null;
+            /**
+             * Languages
+             * @default []
+             */
+            languages: string[];
             /** Specialty */
             specialty: string | null;
+            /** Sub Specialty */
+            sub_specialty?: string | null;
+            /** Qualifications */
+            qualifications?: string | null;
+            /** Years Experience */
+            years_experience?: number | null;
             /** Registration Number */
             registration_number: string | null;
             /** Registration Council */
@@ -2562,10 +2578,21 @@ export interface components {
             certificate_document_id: string | null;
             /** Hospital */
             hospital: string | null;
+            /** Department */
+            department?: string | null;
+            /**
+             * Consultation Types
+             * @default []
+             */
+            consultation_types: string[];
             /** Verification Status */
             verification_status: string;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
             /** Submitted At */
             submitted_at: string | null;
+            /** Verified At */
+            verified_at?: string | null;
         };
         /** DoctorSchedule */
         DoctorSchedule: {

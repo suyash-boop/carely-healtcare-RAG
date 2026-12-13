@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, Form, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from app.core import rls
 from app.core.errors import UnauthorizedError
 from app.core.security import DOCUMENT_LINK_MINUTES, check_document_token, create_document_token
 from app.modules.documents import service
@@ -80,6 +81,9 @@ async def open_(
     user = await session.get(User, user_id)
     if user is None or not user.is_active:
         raise UnauthorizedError("This link isn't valid.")
+    # The link carries no sign-in header, so act as the user it was made for; otherwise
+    # row-level security hides the document.
+    await rls.act_as(session, user)
     doc = await service.get_for(session, user, document_id)
     return StreamingResponse(
         service.stream(doc),

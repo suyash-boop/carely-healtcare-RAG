@@ -118,9 +118,20 @@ async def api(database_ready: bool, monkeypatch: pytest.MonkeyPatch) -> AsyncIte
     outer = await conn.begin()
 
     async def session_override() -> AsyncIterator[AsyncSession]:
+        """Sessions for test code (fixtures that seed or inspect rows)."""
         async with AsyncSession(
             bind=conn, expire_on_commit=False, join_transaction_mode="create_savepoint"
         ) as s:
+            yield s
+
+    async def request_session() -> AsyncIterator[AsyncSession]:
+        """Sessions for requests: like get_session, each starts signed out. All requests
+        share one connection and outer transaction here, so without this the previous
+        request's user would leak in and hide routes that never set who's asking."""
+        async with AsyncSession(
+            bind=conn, expire_on_commit=False, join_transaction_mode="create_savepoint"
+        ) as s:
+            rls.mark_anonymous(s)
             yield s
 
     monkeypatch.setattr(redis_module, "_client", fakeredis.FakeAsyncRedis(decode_responses=True))
@@ -133,7 +144,7 @@ async def api(database_ready: bool, monkeypatch: pytest.MonkeyPatch) -> AsyncIte
     monkeypatch.setattr("app.modules.notifications.service._enqueue", capture)
 
     app = create_app()
-    app.dependency_overrides[get_session] = session_override
+    app.dependency_overrides[get_session] = request_session
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield Harness(client=c, session_factory=session_override, emails=emails)
 

@@ -166,28 +166,44 @@ async def submit(session: AsyncSession, p: Practitioner) -> DoctorOnboardingOut:
 # --- Admin review -----------------------------------------------------------------------
 
 
+def _review_out(p: Practitioner, email: str) -> DoctorReviewOut:
+    return DoctorReviewOut(
+        id=p.id,
+        email=email,
+        full_name=p.full_name,
+        gender=p.gender,
+        languages=p.languages or [],
+        specialty=p.specialty,
+        sub_specialty=p.sub_specialty,
+        qualifications=p.qualifications,
+        years_experience=p.years_experience,
+        registration_number=p.registration_number,
+        registration_council=p.registration_council,
+        certificate_document_id=p.certificate_document_id,
+        hospital=p.hospital,
+        department=p.department,
+        consultation_types=p.consultation_types or [],
+        verification_status=p.verification_status,
+        rejection_reason=p.rejection_reason,
+        submitted_at=p.submitted_at,
+        verified_at=p.verified_at,
+    )
+
+
 async def list_for_review(session: AsyncSession, status: str) -> list[DoctorReviewOut]:
+    # Waiting doctors oldest first (first come, first served); decided ones newest first.
+    order = (
+        Practitioner.submitted_at.asc().nulls_last()
+        if status == VerificationStatus.PENDING
+        else Practitioner.verified_at.desc().nulls_last()
+    )
     rows = await session.execute(
         select(Practitioner, User.email)
         .join(User, User.id == Practitioner.user_id)
         .where(Practitioner.verification_status == status)
-        .order_by(Practitioner.submitted_at.asc().nulls_last())
+        .order_by(order)
     )
-    return [
-        DoctorReviewOut(
-            id=p.id,
-            email=email,
-            full_name=p.full_name,
-            specialty=p.specialty,
-            registration_number=p.registration_number,
-            registration_council=p.registration_council,
-            certificate_document_id=p.certificate_document_id,
-            hospital=p.hospital,
-            verification_status=p.verification_status,
-            submitted_at=p.submitted_at,
-        )
-        for p, email in rows.all()
-    ]
+    return [_review_out(p, email) for p, email in rows.all()]
 
 
 async def _pending(session: AsyncSession, practitioner_id: uuid.UUID) -> tuple[Practitioner, User]:
@@ -232,18 +248,7 @@ async def list_one(session: AsyncSession, practitioner_id: uuid.UUID) -> DoctorR
     await session.refresh(p)
     user = await session.get(User, p.user_id)
     assert user is not None
-    return DoctorReviewOut(
-        id=p.id,
-        email=user.email,
-        full_name=p.full_name,
-        specialty=p.specialty,
-        registration_number=p.registration_number,
-        registration_council=p.registration_council,
-        certificate_document_id=p.certificate_document_id,
-        hospital=p.hospital,
-        verification_status=p.verification_status,
-        submitted_at=p.submitted_at,
-    )
+    return _review_out(p, user.email)
 
 
 async def update_schedule(

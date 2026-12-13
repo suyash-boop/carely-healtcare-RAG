@@ -20,6 +20,7 @@ const ICONS: Record<string, { icon: IconName; active?: IconName }> = {
   patients: { icon: 'users' },
   schedule: { icon: 'calendar' },
   // Admin tabs
+  doctors: { icon: 'stethoscope' },
   library: { icon: 'library' },
   search: { icon: 'search' },
   quality: { icon: 'chart' },
