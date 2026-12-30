@@ -1,132 +1,238 @@
-# Carely
+<div align="center">
 
-A multi-agent RAG framework for personalized, reliable healthcare assistance, with hospital
-management: appointments, patient records and a doctor console. One React Native app serves
-patients and doctors; a FastAPI backend runs the hospital modules and the AI agents.
+<img src=".github/assets/banner.webp" alt="Carely: healthcare answers you can check. Three app screens: a cited answer, the patient home and a doctor's view of a patient." width="100%">
 
-- [TECH_STACK.md](TECH_STACK.md): what we use and why
-- [ARCHITECTURE.md](ARCHITECTURE.md): how the pieces fit, the agents, the UI design system, onboarding
-- [ROADMAP.md](ROADMAP.md): the build phases
+<br>
 
-## Repository layout
+![React Native](https://img.shields.io/badge/React_Native-Expo_58-6A4BF0?logo=react&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.13-059669?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-3D6FE8?logo=postgresql&logoColor=white)
+![LangGraph](https://img.shields.io/badge/Agents-LangGraph-1F2433)
+![Claude](https://img.shields.io/badge/LLM-Claude-D97757?logo=anthropic&logoColor=white)
 
+[How it works](#how-an-answer-is-made) &nbsp;|&nbsp; [Features](#what-each-person-gets) &nbsp;|&nbsp; [Run it yourself](#run-it-yourself) &nbsp;|&nbsp; [Documentation](#documentation)
+
+</div>
+
+## What is Carely?
+
+Carely is a hospital app with an AI care assistant built in. Patients book visits, keep their health records and message their doctors. When they have a question, they ask the assistant.
+
+General chatbots answer health questions from memory, so you can't tell a fact from a guess. **Carely's assistant answers only from documents the hospital has approved and the patient's own records.** Every fact carries a number you can tap to read the source. If the documents don't cover the question, it says so and offers to book a doctor.
+
+> [!IMPORTANT]
+> Carely is a student project, not a medical device. Its sample health documents have not been reviewed by clinicians. Don't use it for real medical decisions.
+
+## See it in action
+
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><img src=".github/assets/sources.webp" alt="A sheet showing the hospital document behind an answer" width="200"><br><b>Shows its sources</b><br>Tap a number to read the passage behind a fact</td>
+<td align="center" valign="top" width="25%"><img src=".github/assets/personal.webp" alt="An answer about fever medicine that warns about the patient's penicillin allergy" width="200"><br><b>Knows the patient</b><br>Steers clear of a recorded penicillin allergy</td>
+<td align="center" valign="top" width="25%"><img src=".github/assets/abstain.webp" alt="The assistant saying it can't answer reliably and offering to book a doctor" width="200"><br><b>Says when it can't</b><br>No reliable source means no answer</td>
+<td align="center" valign="top" width="25%"><img src=".github/assets/emergency.webp" alt="A red emergency screen with first steps and an ambulance call button" width="200"><br><b>Reacts to emergencies</b><br>Fixed rules run before any AI model</td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src=".github/assets/hindi.webp" alt="A question and a cited answer in Hindi" width="200"><br><b>Speaks your language</b><br>English, Hindi and 9 more, typed or spoken</td>
+<td align="center" valign="top"><img src=".github/assets/photo.webp" alt="A photo of a medicine strip and the assistant's answer about it" width="200"><br><b>Reads photos</b><br>Medicine strips, prescriptions and reports</td>
+<td align="center" valign="top"><img src=".github/assets/chart.webp" alt="A doctor's view of a patient with allergy warning and AI summary" width="200"><br><b>Briefs the doctor</b><br>A cited summary of the patient's records</td>
+<td align="center" valign="top"><img src=".github/assets/library.webp" alt="The admin knowledge base with its document collections" width="200"><br><b>Learns from documents</b><br>Upload a PDF and it becomes searchable</td>
+</tr>
+</table>
+
+*All people and records in these screenshots are made up.*
+
+## How an answer is made
+
+Several agents share the work, and each has one job. One writes the answer, and a different one checks every sentence of it.
+
+```mermaid
+flowchart TD
+    Q([Patient asks a question]) --> G{Safety rules:<br/>an emergency?}
+    G -- yes --> E[Emergency screen<br/>and an alert to the doctor]
+    G -- no --> R[Router agent<br/>works out what is needed]
+    R -- booking --> B[Finds a doctor and a time<br/>the patient confirms]
+    R -- health question --> S[Retriever<br/>searches documents and patient records]
+    S -- nothing relevant --> N[Says it can't answer<br/>offers a doctor]
+    S --> A[Answer agent<br/>writes only from those sources]
+    A --> V{Verifier agent:<br/>is every sentence backed up?}
+    V -- yes --> O([Answer with sources])
+    V -- fix it --> A
+    V -- still not backed up --> N
+
+    classDef ai fill:#EFEBFF,stroke:#6A4BF0,color:#1F2433
+    classDef stop fill:#FDECEF,stroke:#BE2846,color:#1F2433
+    classDef good fill:#E5F6EE,stroke:#1D8C5A,color:#1F2433
+    class R,A,V ai
+    class E,N stop
+    class O good
 ```
-apps/mobile        Expo (React Native) app for patients and doctors
-services/api       FastAPI modular monolith (hospital modules, AI endpoints)
-services/worker    Celery worker and beat launcher (tasks live in services/api/app/modules/*/tasks.py)
-packages/agents    LangGraph agents (Phase 6)
-infra/             Caddy config
-scripts/           Repo scripts (API client generation)
+
+The search step combines meaning (vectors in pgvector) with exact words (PostgreSQL full-text search), then a reranking model puts the best passages first.
+
+### How well does it do?
+
+Results from the project's own test sets, run on 12 December 2026 against the sample documents:
+
+| What was tested | Result |
+|---|---|
+| The right document is ranked first | 124 of 124 questions |
+| Emergencies caught by the fixed rules | 45 of 45, with no false alarms in 18 everyday questions |
+| Questions answered from start to finish | 27 of 30 |
+| Average time to a checked answer | 5.6 seconds |
+| Average cost of an answer | about 1 US cent |
+
+These sets are small and were written for this project, so treat them as regression tests, not proof of clinical safety.
+
+## What each person gets
+
+<table>
+<tr>
+<td align="center" width="33%"><img src=".github/assets/home.webp" alt="Patient home with health overview" width="220"><br><b>Patients</b></td>
+<td align="center" width="33%"><img src=".github/assets/queue.webp" alt="Doctor's queue with alerts from patient chats" width="220"><br><b>Doctors</b></td>
+<td align="center" width="33%"><img src=".github/assets/quality.webp" alt="Admin screen with search quality and AI spending" width="220"><br><b>Admins</b></td>
+</tr>
+<tr>
+<td valign="top">
+
+- Book, move and cancel visits
+- Medicines, prescriptions, lab results and reports in one place
+- Heart rate, sleep, sugar and dose tracking
+- Care assistant by text, voice or photo
+- Messages with their doctors
+- Patient screens in English and Hindi
+
+</td>
+<td valign="top">
+
+- Day queue and weekly schedule
+- Visit notes, vitals, lab orders and prescriptions
+- AI summary of a patient's history
+- Allergy and interaction check before signing
+- Drafts for notes, replies and handovers, sent only after the doctor approves
+- Alerts when a patient's chat needs a human
+
+</td>
+<td valign="top">
+
+- Review doctor registrations and certificates
+- Upload and manage the assistant's documents
+- See which passages a question finds
+- Measure search and answer quality
+- Watch AI spending against a daily limit
+
+</td>
+</tr>
+</table>
+
+## Architecture
+
+```mermaid
+flowchart LR
+    App["Mobile and web app<br/>React Native, Expo"] -->|HTTPS| Caddy[Caddy]
+    Caddy --> API["FastAPI backend<br/>hospital modules and agents"]
+    API --> PG[("PostgreSQL<br/>records and pgvector")]
+    API --> RD[("Redis<br/>jobs and limits")]
+    API --> FS[("RustFS<br/>private files")]
+    RD --> W["Celery workers<br/>documents, email, reminders"]
+    W --> PG
+    API --> C["Claude<br/>agents and copilot"]
+    API --> V["Voyage AI<br/>embeddings and reranking"]
+    API --> SV["Sarvam AI<br/>speech and translation"]
+    W --> RS["Resend<br/>email"]
 ```
 
-## Prerequisites
+| Layer | Built with |
+|---|---|
+| App | Expo 58, React Native, TypeScript, Expo Router, NativeWind, Reanimated, TanStack Query, Zustand |
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, Celery |
+| Agents | LangGraph with Claude: Haiku 5.5 routes, Sonnet 5.5 writes and verifies, Opus 5.5 summarises long histories |
+| Search | pgvector, PostgreSQL full-text search, Voyage AI embeddings and reranking |
+| Voice | Sarvam AI for speech to text, read-aloud and translation |
+| Data and files | PostgreSQL, Redis, RustFS (S3-compatible) |
 
-- Docker Desktop
-- Node.js 22+ and pnpm 10 (`npm install -g pnpm`)
-- Python 3.13 and [uv](https://docs.astral.sh/uv/) (`pip install uv`)
-- The Expo Go app on your phone, or an Android emulator / iOS simulator
+### Privacy and safety
 
-## First run
+- **Row-level security in the database** keeps each patient's records apart, even if application code has a bug.
+- **Doctors see a patient's records only after that patient books with them.**
+- **Names, phone numbers and ID numbers are removed** from uploaded reports before they are indexed.
+- **AI use of records is the patient's choice**, and can be switched off in Settings.
+- **Every answer is logged** with its sources and the verifier's verdicts, in an audit log that can't be edited.
+
+## Run it yourself
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), Node.js 22 or newer, and pnpm 10 (`npm install -g pnpm@10`).
 
 ```bash
-cp .env.example .env          # adjust if you like; defaults work locally
-pnpm install                  # app dependencies
-uv sync --all-packages        # Python dependencies (for tests, lint and client generation)
-pnpm infra:up                 # Postgres, Redis, storage, API, worker, beat, Caddy
-pnpm mobile                   # Expo dev server; scan the QR code with Expo Go
+git clone https://github.com/suyash-boop/carely-healtcare-RAG.git
+cd carely-healtcare-RAG
+cp .env.example .env     # the defaults work as they are
+pnpm install
+pnpm infra:up            # database, API and workers; the first build takes a few minutes
+pnpm api:seed            # sample doctors, medicines and health documents
+pnpm mobile:web          # opens the app in your browser
 ```
 
-The API applies database migrations on start. Check it at:
+To use your phone instead, run `pnpm mobile` and scan the QR code with Expo Go. Your phone and computer must be on the same Wi-Fi.
 
-- http://localhost:8080/health (through Caddy, the address the app uses)
-- http://localhost:8000/docs (interactive API docs)
-- http://localhost:9001 (storage console)
+**Signing in:** there are no passwords. Enter an email, and in development the app shows you the 6-digit code.
 
-On a phone, the app calls the API on your computer's LAN IP at port 8080 automatically. If your
-setup differs, set `EXPO_PUBLIC_API_URL` (for example in `apps/mobile/.env`).
-
-## Everyday commands
-
-| Command | What it does |
+| To try | Sign in with |
 |---|---|
-| `pnpm infra:up` / `pnpm infra:down` | Start or stop the backend stack |
-| `pnpm infra:logs` | Follow API, worker and beat logs |
-| `pnpm api:test` | Run the API tests |
-| `pnpm api:lint` | Lint and format-check the Python code |
-| `pnpm api:seed` | Load sample data: four approved doctors with weekday hours, a pharmacy catalogue of 37 generic medicines, an admin account (`lab.admin@example.com`), and 76 sample knowledge-base documents (hospital pages, medicine leaflets and everyday-symptom guides) with 124 evaluation questions (ingesting them calls Voyage) |
-| `pnpm gen:api` | Regenerate the app's typed API client after changing the API |
-| `pnpm mobile` / `pnpm mobile:web` | Run the app (device or browser) |
-| `pnpm mobile:typecheck` / `pnpm mobile:lint` / `pnpm mobile:test` | Check and test the app's code |
+| A patient | Any new email address |
+| A doctor | `rohan.mehta@example.com` |
+| An admin | `lab.admin@example.com` |
 
-The app's development start screen links to the **design system** screen (`/design`), which shows every UI component for review on a real device.
+### API keys
 
-## Signing in during development
+Booking, records and messages work without any keys. Add these to `.env` to switch on the AI features:
 
-- Sign in with any email. The API returns the 6-digit code in development only, and the app shows it as **Development code: … Tap to fill**; it is also written to the worker log. Set `RESEND_API_KEY` to send real emails; addresses at reserved domains such as example.com are never sent to, and `EMAIL_REDIRECT_TO` sends every email to one inbox while developing.
-- Preview every email: `uv run python -m app.scripts.email_preview` (from services/api) writes them to `services/api/.email-previews/`; open `index.html`. Add `--send delivered@resend.dev` to send one of each through Resend.
-- Make an admin (admins approve doctors): `docker compose exec api python -m app.scripts.create_admin you@example.com`, then sign in with that email.
-- Admin review is API-only for now: `GET /admin/doctors?status=pending`, `POST /admin/doctors/{id}/approve` or `/reject` (see http://localhost:8000/docs).
-- Google sign-in: the API side is ready (set `GOOGLE_CLIENT_IDS`); the app button needs Google OAuth client IDs and a development build. See `apps/mobile/src/features/auth/google.ts`.
+| Key | Turns on | Cost |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Care assistant and doctor copilot | Paid. Stops at a daily limit you set, $1 for patients by default |
+| `VOYAGE_API_KEY` | Good search results. Without it a basic stand-in is used | Free allowance |
+| `SARVAM_API_KEY` | Voice and Indian languages | Paid. Stops at a limit you set |
+| `RESEND_API_KEY` | Real emails. Without it they are written to the log | Free allowance |
 
-## Appointments
+After changing `.env`, run `docker compose up -d api worker`.
 
-- Free times come from each doctor's weekly hours (set in doctor onboarding), shown in the hospital's timezone: `HOSPITAL_TIMEZONE`, default `Asia/Kolkata`. `HOSPITAL_NAME` is the clinic name the seed data uses.
-- Patients can book from 30 minutes ahead (`BOOKING_MIN_NOTICE_MINUTES`) up to 60 days ahead (`BOOKING_MAX_DAYS_AHEAD`).
-- Celery beat runs the reminder job every 5 minutes. It emails each visit once, when it's within 24 hours. A visit booked less than a day ahead gets only the confirmation.
+## Project layout
 
-## Doctor side and clinical records
+```
+apps/mobile         The app: patient, doctor and admin screens
+services/api        FastAPI backend, one folder per hospital module
+services/worker     Background jobs
+packages/agents     Agent prompts and emergency rules
+infra               Caddy, Docker and database backups
+```
 
-- Sign in as a sample doctor (for example `rohan.mehta@example.com`) to see the queue, patients and schedule. A doctor can open a patient's records only once the patient has booked with them, and only after the doctor is verified.
-- Start a visit from the patient screen on the day it's booked. Notes save when you leave a field. **Notes** stay with the care team; the **diagnosis**, **advice**, vitals, prescription and tests are shown to the patient once you finish the visit, and they get an email (with no clinical details) saying the summary is ready.
-- Signed prescriptions join the patient's medicine list, so the home dose tracker includes them until their last day.
-- Lab results: the sample lab account (`lab.admin@example.com`) enters them with `GET /admin/lab/orders` and `POST /admin/lab/orders/{id}/result`. They wait in the ordering doctor's queue (high or low ones under **Urgent**) until marked as seen. A doctor can also type in a result from a report the patient brought.
-- Medicine photos: `POST /admin/pharmacy/medicines/{id}/images` (admin). Until a medicine has a photo, the app draws its pack (blister strip, bottle, inhaler and so on) in the medicine's colour.
+## Tests
 
-## Knowledge base and search
+```bash
+uv sync --all-packages                      # once; needs Python 3.13 and uv
+pnpm api:test && pnpm api:lint              # backend
+pnpm mobile:test && pnpm mobile:typecheck   # app
+```
 
-- Set `VOYAGE_API_KEY` in `.env` (Voyage AI gives each account 200 million free tokens for embeddings and for reranking). Without it, an offline stand-in embedder runs so everything still works, but search quality isn't meaningful and there's no reranking. Tests always use the stand-in.
-- **Rate limits:** until a payment method is added in the Voyage dashboard, an account is limited to 3 requests and 10,000 tokens a minute. The client waits these out, so seeding and evaluation runs take several minutes rather than failing. Adding a payment method lifts the limits; the free tokens still apply.
-- Sign in as `lab.admin@example.com` to manage it in the app: **Library** (upload PDF, Markdown or text files to a collection; watch them become searchable), **Try a search** (see the passages a question finds, and why), and **Search quality** (run the evaluation sets).
-- Search: `POST /knowledge/search`. Everyone sees the hospital, medicine and guideline collections. A patient's uploaded reports are searchable only by that patient and the doctors they've booked with; their text is redacted (names, phone numbers, addresses, ID numbers) before it's stored or sent to Voyage. Admins see counts for patient documents, never their contents.
-- The sample documents in `services/api/app/modules/knowledge/samples/` are original and **not clinically reviewed**. Replace them with the hospital's own approved material before real use.
+The backend tests need the database from `pnpm infra:up`. No test calls a paid AI service. End-to-end phone flows are in [`apps/mobile/.maestro`](apps/mobile/.maestro/README.md).
 
-## Care assistant
+## Documentation
 
-- Needs `ANTHROPIC_API_KEY` in `.env`. If the API says the key "is not scoped to a workspace", also add `ANTHROPIC_WORKSPACE_ID` (the workspace's ID from console.anthropic.com), or make a key inside a workspace. Restart the API afterwards: `docker compose up -d api worker`.
-- **Claude costs money** (there's no free tier): roughly a third of a US cent to two cents per reply. The assistant stops for the day once estimated spending reaches `CLAUDE_DAILY_BUDGET_USD` (default 1.0). Admins see today's spending under **Search quality**; you can also set a spend limit in the Anthropic console.
-- Models: Haiku 5.5 sorts each message; Sonnet 5.5 writes the answer and a second Sonnet 5.5 call checks every sentence against the sources. Emergencies are caught by fixed rules before any model sees the message.
-- Patients can attach up to three photos to a question (a medicine strip, a prescription, a report). The router, writer and checker all see them; each photo is a source cited as [P1], and the assistant won't diagnose from a photo of the body. Photos are stored privately and shown through short-lived links. A photo adds roughly 1 US cent to an answer.
-- Each reply is saved with its sources, the checker's verdicts, token usage and an append-only audit entry (`audit_events`, protected by a database trigger).
-- Tests never call Claude: they use a scripted stand-in. The admin **Run answer check** button does call Claude, and asks before it spends.
+| Document | What's inside |
+|---|---|
+| [DEVELOPMENT.md](DEVELOPMENT.md) | Commands, settings and how each feature behaves |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System design, agents, security and UI |
+| [TECH_STACK.md](TECH_STACK.md) | What was planned, and why |
+| [DEPLOY.md](DEPLOY.md) | Putting it on a server, backups and updates |
+| [ROADMAP.md](ROADMAP.md) | The build, phase by phase |
 
-## Voice and languages
+## Not done yet
 
-- Needs `SARVAM_API_KEY` in `.env` (from dashboard.sarvam.ai). Without it the mic and **Listen** buttons are hidden and everything else works. Restart the API afterwards: `docker compose up -d api worker`.
-- **Sarvam usage is counted.** The app estimates the cost of every call (speech to text about ₹0.49 a minute, read-aloud about ₹3 per 1,000 characters, translation about ₹2 per 1,000 characters) and stops calling Sarvam once the total reaches `SARVAM_CREDIT_LIMIT_INR`. Set it a little below the credit you have. Read-aloud audio is stored after the first play, so replays cost nothing.
-- The assistant answers in the language the patient writes or speaks: English, Hindi, Bengali, Marathi, Tamil, Telugu, Gujarati, Kannada, Malayalam, Punjabi or Odia. Hindi typed in Roman letters ("mujhe bukhar hai") counts as Hindi. Search always runs in English.
-- Emergency rules also understand Hindi (Devanagari and Roman letters). Messages in other Indian scripts are also checked through a quick English translation before any model sees them.
-- App text: patient screens are in English and Hindi (Settings, then **App language**; the phone's language until a patient picks one). Doctor and admin screens are English only. Text lives in `apps/mobile/src/lib/i18n/locales/`; the Hindi files must have every English key, which TypeScript checks.
-- Tests never call Sarvam: speech, read-aloud and translation are faked, even when `.env` has a key.
+- Google sign-in needs OAuth client IDs before its button appears
+- Video visits can be booked, but the call itself isn't built in
+- Messages refresh every few seconds; there are no push notifications
+- Doctor and admin screens are in English only
 
-## Doctor copilot and messages
+## Credits
 
-- Uses the same `ANTHROPIC_API_KEY`. Its spending has its own daily cap, `COPILOT_DAILY_BUDGET_USD` (default 2.0), separate from the patients' assistant; admins see both under **Search quality**.
-- **Patient summary** (patient screen): Sonnet 5.5 writes a cited summary of the records (Opus 5.5 when the history is long), then a checker reads every point against the records and removes what they don't back up. It's reused until the records change. Roughly 1 to 2 US cents.
-- **Prescription check** (before signing): Claude reads the patient's allergies, medicines, conditions and results plus the hospital's drug documents, and lists serious and caution warnings with their sources. Signing past a serious warning needs an explicit "Sign anyway", which is recorded on the prescription. The simple allergy name match from Phase 4 still runs underneath.
-- **Drafts** the doctor edits: visit write-ups (diagnosis, advice for the patient, clinical summary), shift handovers, and replies to patients' messages. Nothing is sent or saved without the doctor.
-- **Messages**: patients can message any doctor they've booked with; doctors their patients. The list refreshes every few seconds (no push notifications yet).
-- **Alerts**: emergencies, questions the assistant couldn't answer, and requests to talk to a doctor go to the doctor the patient last saw (or has booked) and show in their queue.
-- The copilot only works for patients who allowed AI use of their records (the same switch as the care assistant, now in Settings too).
-- Tests never call Claude: the copilot is faked like the assistant.
-
-## Adding a database change
-
-1. Add or change models in a module's `models.py`, and import that module in `services/api/app/models.py`.
-2. Generate a migration: `docker compose exec api alembic revision --autogenerate -m "describe the change"`.
-3. Review the file in `services/api/migrations/versions/`, then restart the API (it migrates on start).
-
-## Before a release
-
-- `docker compose exec api python -m app.scripts.release_gate --search` checks emergency detection and search quality (add `--answers 30` to also check 30 answers end to end; that calls Claude and costs about 30 US cents).
-- Deploying to a server: see [DEPLOY.md](DEPLOY.md).
-
+Photos of medicines and conditions come from Wikimedia Commons, under the licences shown next to each picture in the app.
